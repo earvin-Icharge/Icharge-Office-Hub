@@ -159,6 +159,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER use up a one-time token on a GET; show a page with a Continue button and sign in on the POST.
 - Check: Open the link twice with a plain request, then tap Continue: it must still sign in.
 
+### L-015 · 2026-12-01 · Full check · [testing]
+- What happened: The all-pages test ran 30 minutes and was stopped with no result; its page-status check was also blind.
+- Root cause: It waited for "network idle", but the app polls in the background so idle never comes; and since loading screens were added, hidden pages answer 200 (the "404" is in the page).
+- Rule: NEVER wait for network idle in page tests (wait for load plus the app's own element), ALWAYS judge hidden pages by the page heading, and ALWAYS save results as the test goes.
+- Check: A 7-role sweep finishes in under 5 minutes and marks /nope-page as hidden.
+
 ## Archive
 
 ### L-012 · 2026-11-26 · Testing · [testing]
