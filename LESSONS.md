@@ -10,6 +10,9 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS run the Done Check (LESSONS-SPEC.md Section 5) before saying "done".
 - NEVER rewrite 01-SPEC.md / SPEC.md. Edit in place, and only when asked.
 - ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done (phone layouts broke 4 times: L-002, L-010, L-011, L-013).
+- ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
+- ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
+- ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle (X-003, repeated x7).
 
 ## Starter Rules (Next.js + Supabase + Vercel)
 
@@ -182,6 +185,58 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: There is no test Leader account, so Leader-only screens were tested with the real one; the scan script even defaulted to it.
 - Rule: NEVER sign a test in as a real person; use TEST- accounts only, and ask Earvin for a test account when a role has none.
 - Check: scripts/check-text-fits.mjs refuses any account that does not start with TEST-.
+
+## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
+
+Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
+
+### X-001 · 2026-12-01 · Both apps · [deploy]
+- What happened: Both live sites answer "402 Payment required – DEPLOYMENT_DISABLED" (Office Hub since about 30 Nov). It was found by chance while testing Office Hub 1.0.6.
+- Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
+- Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
+- Check: Each live address answers 200; turning a test address off makes the alert fire.
+
+### X-002 · 2026-12-01 · Both apps · [testing]
+- What happened: "Guards" were reported as added (openExact, clickTo in the browser test helper), but they are not in either repo. Only check-text-fits.mjs and check-json-params.mjs are saved.
+- Root cause: The browser test helper was kept in the chat's scratch folder, which is lost when the chat or cloud machine ends.
+- Rule: ALWAYS save every test helper and guard in the repo (e.g. scripts/e2e/) and run it from there; a guard that is not in git does not exist.
+- Check: git grep finds the guard's name in the repo before the lesson says "Guard added".
+
+### X-003 · 2026-12-01 · Both apps · [testing] · REPEATED x7
+- What happened: Browser tests judged the wrong thing 7 times (Sunny L-012, L-013 ×2, OH-007 repeat; Office L-007, L-015, L-018).
+- Root cause: Each app wrote its own test code from scratch: English button text, fixed pauses, "network idle", no address check, real accounts.
+- Rule: ALWAYS build the shared browser test helper in Phase 1 (open exact address, click-and-wait for address, wait for the app's own element, no English text, TEST- accounts only, save results as it goes) and copy it to every new app.
+- Check: The helper stops the test when the address or account is wrong.
+
+### X-004 · 2026-12-01 · Both apps · [login] · REPEATED x5
+- What happened: Login broke on real devices 5 times (Office L-004 app cookies, L-006 fingerprint, L-014 chat-preview links; Sunny L-014 boss's phone and Internet Explorer; OH-004 risk in Sunny's APKs).
+- Root cause: Login was tested only in a desktop test browser.
+- Rule: ALWAYS test login in Phase 1, and again before go-live, on: a real Android phone browser, the Android app (close and reopen), a link opened from chat/email, and the boss's own device and browser.
+- Check: The login checklist in the build status file is ticked for each of the four.
+
+### X-005 · 2026-12-01 · Both apps · [testing]
+- What happened: Test accounts were missing or wrong: no test Leader, so a real account was used (Office L-018); test logins made in the wrong order (Sunny L-007); test rows broke table rules (Office L-017).
+- Root cause: Test accounts and test data were added late, one role at a time.
+- Rule: ALWAYS seed a TEST- account for every role (boss/Leader included) in Phase 1, and run database tests in a transaction that is rolled back.
+- Check: The seed script lists one TEST- login per role in the spec.
+
+### X-006 · 2026-12-01 · Both apps · [other]
+- What happened: Scripts rewrote whole files: a migration builder read its own output (Office L-016); adding 2 texts rewrote 4 message files (Sunny L-016).
+- Root cause: Scripts loaded and wrote files back whole instead of changing only the new lines.
+- Rule: NEVER let a script rewrite a whole file the project keeps; change only the needed lines and read git diff before saving or applying.
+- Check: git diff --stat shows only the intended lines.
+
+### X-007 · 2026-12-01 · Both apps · [server]
+- What happened: Saves failed with no error until the first full click-through (Sunny L-017, days after the screens were built); cron calls were blocked by the login gate after go-live (Office L-001).
+- Root cause: Database tests and screens were checked separately; no one clicked every save end to end when each phase finished.
+- Rule: ALWAYS end each phase with a browser click-through of every save on its screens and read the saved row back, before starting the next phase.
+- Check: The build status file lists each phase's click-through as done, with date.
+
+### X-008 · 2026-12-01 · Both apps · [other]
+- What happened: The Office Hub build chat has run since 25 Nov; each new message re-reads about 286,000 tokens of history, making every step slower and costlier.
+- Root cause: One chat was used for every release instead of one chat per task.
+- Rule: ALWAYS start a new chat for each release or feature (named with the folder number), and keep the build status file current so the new chat resumes cleanly.
+- Check: A new chat can say what is next by reading only the build status file and LESSONS.md.
 
 ## Archive
 
