@@ -28,6 +28,7 @@ export async function TaskList({ tasks, me, empty }: { tasks: TaskRow[]; me: str
             <span className="min-w-[120px] text-[13px] text-muted">{format.dateTime(new Date(task.due_at), { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
             <PriorityLabel priority={task.priority} />
             {task.assign_state === "requested" ? <Pill tone="wait">{t("requested")}</Pill>
+              : task.status === "done" && task.approval_state === "pending" ? <Pill tone="wait">{t("reviewPending", { name: task.assigner?.name ?? "—" })}</Pill>
               : <TaskStatusPill status={task.status} overdue={isOverdue(task)} unacknowledged={!task.acknowledged_at && task.owner_id === me} />}
           </div>
         </li>

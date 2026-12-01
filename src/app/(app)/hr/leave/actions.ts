@@ -21,10 +21,8 @@ export async function cancelLeave(f: FormData) {
   done("/hr/leave", (await rpc("cancel_leave", { p_id: s(f, "id") })).error, "cancelled");
 }
 export async function setBalance(f: FormData) {
-  done(`/hr/leave?tab=balances`, (await rpc("set_leave_balance", { p_profile: s(f, "profile_id"), p_type: s(f, "type_id"), p_year: Number(s(f, "year")), p_entitled: Number(s(f, "entitled")), p_adjustment: Number(s(f, "adjustment") || 0), p_note: s(f, "note") })).error, "saved");
-}
-export async function saveLeaveType(f: FormData) {
-  done(`/hr/leave/holidays`, (await rpc("save_leave_type", { p_id: s(f, "id") || null, p: { name: s(f, "name").replace(/\s*\n+\s*/g, " "), yearly_days: Number(s(f, "yearly_days")), paid: f.get("paid") === "on", active: f.get("active") === "on" || !s(f, "id") } })).error, "saved");
+  // The yearly days are fixed (5 once regular); HR only adds or takes away days for one person, with a note.
+  done(`/hr/leave?tab=balances&year=${Number(s(f, "year"))}`, (await rpc("set_leave_balance", { p_profile: s(f, "profile_id"), p_type: s(f, "type_id"), p_year: Number(s(f, "year")), p_entitled: null, p_adjustment: Number(s(f, "adjustment") || 0), p_note: s(f, "note") })).error, "saved");
 }
 export async function saveHoliday(f: FormData) {
   // From the calendar: go back to the same day there.

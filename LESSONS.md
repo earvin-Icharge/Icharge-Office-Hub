@@ -165,6 +165,18 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER wait for network idle in page tests (wait for load plus the app's own element), ALWAYS judge hidden pages by the page heading, and ALWAYS save results as the test goes.
 - Check: A 7-role sweep finishes in under 5 minutes and marks /nope-page as hidden.
 
+### L-016 · 2026-12-01 · Release 1.0.6 · [database]
+- What happened: Rebuilding the new migration file failed, and an old version of one function was applied again.
+- Root cause: The script that copies "the latest version of each function" read its own output file, which was already in the migrations folder.
+- Rule: NEVER generate a migration from the migrations folder while its own file is in it; move the file out first, then compare old and new before applying.
+- Check: After a rebuild, diff the old and new file: only the intended lines differ.
+
+### L-017 · 2026-12-01 · Release 1.0.6 · [testing]
+- What happened: The database test run needed four tries although the fixes were right.
+- Root cause: Test data broke table rules (a done task needs a completion note), and a reminder was run "as" its own receiver, who is never notified.
+- Rule: ALWAYS read a table's checks before writing test rows, and run scheduled jobs in tests as someone who is not the receiver. ALWAYS test database rules in a transaction that is rolled back, so live data and real inboxes are untouched.
+- Check: The test prints PASS/FAIL lines and the row counts are the same before and after.
+
 ## Archive
 
 ### L-012 · 2026-11-26 · Testing · [testing]

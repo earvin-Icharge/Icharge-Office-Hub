@@ -6,7 +6,7 @@ const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px]
 const label = "flex flex-col gap-1.5 text-[13px] font-semibold";
 type C = { id?: string; name?: string; type?: string; business?: string; owner_id?: string; contact_name?: string | null; contact_phone?: string | null; status?: string; is_key_account?: boolean; kiosks?: string[] };
 
-export async function ClientForm({ client, canChangeOwner }: { client?: C; canChangeOwner: boolean }) {
+export async function ClientForm({ client, canChangeOwner, canSetKey }: { client?: C; canChangeOwner: boolean; canSetKey: boolean }) {
   const t = await getTranslations("clients");
   const tb = await getTranslations("business");
   const people = await getPeople();
@@ -24,7 +24,9 @@ export async function ClientForm({ client, canChangeOwner }: { client?: C; canCh
         <label className={label}>{t("f.phone")}<input name="contact_phone" type="tel" defaultValue={c.contact_phone ?? ""} className={field} /></label>
       </div>
       <label className={label}>{t("f.kiosks")}<textarea name="kiosks" rows={3} defaultValue={(c.kiosks ?? []).join("\n")} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /><span className="text-xs font-normal text-muted">{t("f.kiosksHelp")}</span></label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_key_account" defaultChecked={!!c.is_key_account} className="h-4 w-4 accent-[#2F6B0A]" />{t("f.key")}</label>
+      {canSetKey
+        ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_key_account" defaultChecked={!!c.is_key_account} className="h-4 w-4 accent-[#2F6B0A]" />{t("f.key")}</label>
+        : <p className="text-xs text-muted">{c.is_key_account ? t("f.keyYes") : t("f.keyLeader")}</p>}
       <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{c.id ? t("save") : t("create")}</button>
     </form>
   );

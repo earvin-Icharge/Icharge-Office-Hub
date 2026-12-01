@@ -17,7 +17,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
     <>
       <h1 className="font-display text-[26px] font-bold min-[700px]:text-[30px]">{t("newClient").replace("+ ", "")}</h1>
       <Flash error={(await searchParams).error} />
-      <section className="max-w-[760px] rounded-[14px] border border-line bg-white p-5"><ClientForm canChangeOwner={viewer.level === "leader" || !!bdHead} /></section>
+      <section className="max-w-[760px] rounded-[14px] border border-line bg-white p-5"><ClientForm canChangeOwner={viewer.level === "leader" || !!bdHead} canSetKey={viewer.level === "leader"} /></section>
     </>
   );
 }

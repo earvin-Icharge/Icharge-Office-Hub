@@ -37,7 +37,12 @@ export async function myDayTasks(me: string, business: string) {
     base().eq("owner_id", me).gte("due_at", today.start).lt("due_at", weekEnd).order("due_at"),
     base().eq("owner_id", me).lt("due_at", nowIso).order("due_at"),
     base().eq("owner_id", me).eq("status", "waiting").order("due_at"),
-    base().eq("assigned_by", me).neq("owner_id", me).order("due_at"),
+    // Assigned by me: open ones, plus done ones still waiting for my review.
+    (() => {
+      let q = supabase.from("tasks").select(TASK_LIST_SELECT).is("deleted_at", null).eq("assign_state", "accepted").or(`status.in.${OPEN},and(status.eq.done,approval_state.eq.pending)`);
+      if (business !== "all") q = q.eq("business", business);
+      return q.eq("assigned_by", me).neq("owner_id", me).order("due_at");
+    })(),
   ]);
   const cast = (r: { data: unknown }) => (r.data ?? []) as TaskRow[];
   return { today: cast(todayR), week: cast(weekR), overdue: cast(overdueR), waiting: cast(waitingR), assigned: cast(assignedR) };

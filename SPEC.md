@@ -105,7 +105,7 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 - Sign-in: type the work email → the app emails a **6-digit code** → type the code → signed in.
 - The code works once and expires after **10 minutes**. After **5 wrong codes** the email is locked for **15 minutes**. A new code can be requested after 60 seconds.
 - Receiving the code proves the person controls an iCharge mailbox.
-- Staying signed in: **30 days** on the same phone or computer (setting), then a new code is needed. Signing out, deactivation or an access change ends the session.
+- Staying signed in: **90 days** on the same phone or computer (setting), then a new code is needed. Signing out, deactivation or an access change ends the session. (Owner decision 1 Dec 2026: 90 days, was 30.)
 - The code email is in English and 简体中文, from the Office Hub sender address, and contains only the code and its expiry time.
 
 **Access requests (first sign-in)**
@@ -227,7 +227,7 @@ For BD to keep track of their own clients: iCharge venue partners (malls, hospit
 **Profit sharing (the agreed terms)**
 - **iCharge venues:** the venue's share in % and its basis (gross rental sales or gross operating profit) and payout timing.
 - **iScreen advertisers:** what the client pays (₱ per kiosk per month or package) and the term.
-- **BD person's profit share:** filled in from the BD commission plan: 2% for small accounts (1–9 kiosks), 5% for 10+ kiosks, 10% for key or multi-branch accounts, of gross operating profit, paid while the kiosks stay online. iScreen ad commission: [X]% of the first 3 months of the ad contract (Finance to confirm). A different rate needs a Leader's approval. **Who sees it:** the BD person's commission is visible only to that BD person (own clients) and Leaders — not the BD head, Finance or other staff.
+- **BD person's profit share:** filled in from the BD commission plan: 2% for small accounts (1–9 kiosks), 5% for 10+ kiosks, 10% for key or multi-branch accounts, of gross operating profit, paid while the kiosks stay online. iScreen ad commission: [X]% of the first 3 months of the ad contract (Finance to confirm). A different rate needs a Leader's approval. **Who sees it:** the BD person's commission is visible only to that BD person (own clients) and Leaders — not the BD head, Finance or other staff. **Owner decision (1 Dec 2026):** only a Leader marks a client as a key or multi-branch account; a BD share is saved without approval only at the plan rate, in percent, on the plan's basis.
 - **History is never lost:** every change to a percentage keeps the old value, the new value, the date, who changed it and why.
 
 **What was discussed**
@@ -243,7 +243,7 @@ For BD to keep track of their own clients: iCharge venue partners (malls, hospit
 
 **Screens**
 - Clients page: My clients / My team (BD head) switch, business switch, tiles (clients, renewals in 90 days, not signed yet, zero-usage alerts), renewal reminder banner, client list, client detail with the two percentages side by side, contract, special terms and the discussion log.
-- Finance gets a monthly payout export: per client, the venue share due. The BD share due per BD person is in the Leader's export only.
+- Finance gets a monthly payout export: per client, the venue share due. The BD share due per BD person is in the Leader's export only. **Owner decision (1 Dec 2026):** a month is paid at the rate in force on the last day of that month, not today's rate.
 
 
 ### 4.9 Customer service: cases and KPIs
@@ -316,7 +316,7 @@ Fields: employee ID, name, position, department, supervisor, employment status (
 - **Managers see status only** ("Location verified" or the distance), never GPS points or selfies.
 - **Location is read only at the moment of time-in and time-out.** No tracking during the day.
 - A change of WFH address needs HR approval before the new pin is used.
-- Shift schedules per employee; late and undertime minutes calculated automatically.
+- Shift schedules per employee; late and undertime minutes calculated automatically. **Owner decisions (1 Dec 2026):** when the phone is online the official time is the server's clock (the phone's time is kept only for a record saved without signal, which is flagged for HR); no late or undertime on a holiday or an approved leave day; an HR correction recalculates late and undertime.
 - Missing time-out is flagged for the employee and HR.
 - **No signal:** the time-in is stored on the phone with the phone's time, GPS point and selfie, and uploaded when the connection returns. The record keeps both the phone time and the time the server received it; a gap over 30 minutes (setting) is flagged for HR.
 - HR can correct an attendance record only with a reason; the correction is in the audit log.
@@ -324,7 +324,7 @@ Fields: employee ID, name, position, department, supervisor, employment status (
 - Monthly attendance export for payroll (Excel), available to HR, Finance and the Leader.
 
 ### 5.3 Leave
-- Leave types and yearly balances are set in Settings by HR. **Owner decision (26 Nov 2026):** everyone gets **5 days of Service Incentive Leave a year** and no other leave to file, except the legal leaves for those who qualify (Maternity, Paternity, Solo Parent). Incentive leave cannot go over what is left (approved + pending). Unused days are paid in cash at year end: on 31 December HR and Finance are reminded to download the unused-days list for payroll; every 1 January starts again at 5 days (no carry-over).
+- Leave types and yearly balances are set in Settings by HR. **Owner decision (26 Nov 2026):** everyone gets **5 days of Service Incentive Leave a year** and no other leave to file, except the legal leaves for those who qualify (Maternity, Paternity, Solo Parent). Incentive leave cannot go over what is left (approved + pending). Unused days are paid in cash at year end: on 31 December HR and Finance are reminded to download the unused-days list for payroll; every 1 January starts again at 5 days (no carry-over). **Owner decisions (1 Dec 2026):** the 5 days start once the person is a **regular** employee (employment status Regular; from the regularization date); leave types are **locked** (nobody edits them in the app; HR can still add or remove days for one person with a note); **HR or a Leader can cancel approved leave** and the days return; leave for a past year cannot be filed.
 - Employee files leave → their Manager approves or declines (with reason) → HR sees it and the balance updates. Managers' and HR users' leave goes to the Leader.
 - Finance sees balances and approved leave for payroll, read only.
 - Holidays (regular and special non-working) are maintained in Settings and skipped in leave and reminder counts.

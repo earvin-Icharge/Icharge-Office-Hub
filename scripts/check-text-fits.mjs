@@ -75,13 +75,15 @@ const report = [];
 for (const [W, mobile] of [[360, true], [1280, false]]) {
   const ctx = await b.newContext({ viewport: { width: W, height: 800 }, isMobile: mobile, hasTouch: mobile });
   const pg = await ctx.newPage();
-  for (const path of PUBLIC) { await pg.goto(BASE + path, { waitUntil: "networkidle" }); const r = await pg.evaluate(FIND); r.forEach((x) => report.push(`${W} ${path} :: ${x}`)); }
+  for (const path of PUBLIC) { await pg.goto(BASE + path, { waitUntil: "load" }); await pg.waitForTimeout(400); const r = await pg.evaluate(FIND); r.forEach((x) => report.push(`${W} ${path} :: ${x}`)); }
   const { data: p } = await admin.from("profiles").select("id, email").eq("employee_id", WHO).single();
   const { data } = await admin.auth.admin.generateLink({ type: "magiclink", email: p.email });
-  await pg.goto(`${BASE}/auth/confirm?token_hash=${data.properties.hashed_token}&type=magiclink`); await pg.waitForLoadState("networkidle");
+  await pg.goto(`${BASE}/auth/confirm?token_hash=${data.properties.hashed_token}&type=magiclink`);
+  // The link page has a Continue button (L-014); never wait for "network idle", the app polls in the background (L-015).
+  await pg.click("button[type=submit]"); await pg.waitForURL((u) => !u.pathname.startsWith("/auth"), { timeout: 30000 });
   const key = (await ctx.cookies()).find((c) => c.name === "oh_device")?.value;
   for (const path of PAGES) {
-    await pg.goto(BASE + path, { waitUntil: "networkidle" }); await pg.waitForTimeout(250);
+    await pg.goto(BASE + path, { waitUntil: "load" }); await pg.waitForSelector("main h1", { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(400);
     if (process.env.OPEN) await pg.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
     const r = await pg.evaluate(FIND); r.forEach((x) => report.push(`${W} ${path} :: ${x}`));
     

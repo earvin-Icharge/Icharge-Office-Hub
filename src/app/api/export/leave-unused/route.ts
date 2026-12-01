@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getViewer } from "@/lib/viewer";
+import { downloadViewer } from "@/lib/export-guard";
 import { toCsv } from "@/lib/csv";
 
 /** Unused incentive leave per employee for a year, for payroll's cash conversion: HR, Finance, Leader (checked in the database too). */
 export async function GET(request: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer || !(viewer.hr || viewer.finance || viewer.level === "leader")) return new NextResponse("Not allowed", { status: 403 });
+  const viewer = await downloadViewer();
+  if (viewer instanceof NextResponse) return viewer;
+  if (!(viewer.hr || viewer.finance || viewer.level === "leader")) return new NextResponse("Not allowed", { status: 403 });
   const year = Number(request.nextUrl.searchParams.get("year"));
   if (!Number.isInteger(year) || year < 2020 || year > 2100) return new NextResponse("Bad year", { status: 400 });
   const supabase = await createClient();

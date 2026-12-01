@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getViewer } from "@/lib/viewer";
+import { allRows, downloadViewer } from "@/lib/export-guard";
+import { isCsStaff } from "@/lib/nav";
 import { toCsv } from "@/lib/csv";
 
 const d8 = (x: string | null) => (x ? new Date(new Date(x).getTime() + 8 * 3600_000).toISOString().slice(0, 16).replace("T", " ") : "");
@@ -10,8 +11,9 @@ const d8 = (x: string | null) => (x ? new Date(new Date(x).getTime() + 8 * 3600_
  * Rows come through the signed-in person's own access rules (RLS), so each export holds only what they may see.
  */
 export async function GET(request: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return new NextResponse("Not allowed", { status: 403 });
+  const viewer = await downloadViewer();
+  if (viewer instanceof NextResponse) return viewer;
+  if (isCsStaff(viewer)) return new NextResponse("Not allowed", { status: 403 }); // CS staff have no Reports page
   const q = request.nextUrl.searchParams;
   const kind = q.get("kind") ?? "tasks", business = q.get("business") ?? "all", dept = q.get("dept") ?? "", person = q.get("person") ?? "";
   const from = /^\d{4}-\d{2}-\d{2}$/.test(q.get("from") ?? "") ? q.get("from")! : "2000-01-01";
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest) {
     let r = supabase.from("tasks").select("ref, title, business, status, priority, owner_id, assigned_by, due_at, completed_at, acknowledged_at, project:projects!tasks_project_id_fkey(name)")
       .is("deleted_at", null).gte("due_at", `${from}T00:00:00+08:00`).lte("due_at", `${to}T23:59:59+08:00`).order("due_at");
     if (business !== "all") r = r.eq("business", business);
-    const data = ((await r).data ?? []) as unknown as { ref: number; title: string; business: string; status: string; priority: string; owner_id: string; assigned_by: string; due_at: string; completed_at: string | null; acknowledged_at: string | null; project: { name: string } | null }[];
+    const data = (await allRows(r.order("ref"))) as unknown as { ref: number; title: string; business: string; status: string; priority: string; owner_id: string; assigned_by: string; due_at: string; completed_at: string | null; acknowledged_at: string | null; project: { name: string } | null }[];
     header = ["Task", "Title", "Business", "Project", "Owner", "Assigned by", "Due", "Status", "Priority", "Acknowledged", "Completed", "On time"];
     rows = data.filter((x) => inScope(x.owner_id)).map((x) => [`T-${x.ref}`, x.title, x.business, x.project?.name ?? "", name(x.owner_id), name(x.assigned_by), d8(x.due_at), x.status, x.priority,
       d8(x.acknowledged_at), d8(x.completed_at), x.completed_at ? (x.completed_at <= x.due_at ? "yes" : "no") : ""]);
@@ -42,11 +44,11 @@ export async function GET(request: NextRequest) {
       .is("deleted_at", null).gte("reported_at", `${from}T00:00:00+08:00`).lte("reported_at", `${to}T23:59:59+08:00`);
     if (business !== "all") r = r.eq("business", business);
     header = ["Issue", "Title", "Type", "Business", "Kiosk / location", "Severity", "Owner", "Reported", "Resolved", "Within fix target", "Status"];
-    rows = (((await r).data ?? []) as unknown as { ref: number; title: string; business: string; status: string; severity: string; kiosk_id: string | null; location: string | null; owner_id: string | null; reported_at: string; resolved_at: string | null; fix_due: string; type: { name: string } | null }[])
+    rows = ((await allRows(r.order("reported_at").order("ref"))) as unknown as { ref: number; title: string; business: string; status: string; severity: string; kiosk_id: string | null; location: string | null; owner_id: string | null; reported_at: string; resolved_at: string | null; fix_due: string; type: { name: string } | null }[])
       .filter((x) => !person && !dept ? true : inScope(x.owner_id))
       .map((x) => [`ISS-${x.ref}`, x.title, x.type?.name ?? "", x.business, x.kiosk_id ?? x.location ?? "", x.severity, name(x.owner_id), d8(x.reported_at), d8(x.resolved_at), x.resolved_at ? (x.resolved_at <= x.fix_due ? "yes" : "no") : "", x.status]);
   } else if (kind === "attendance") {
-    const data = (await supabase.from("attendance").select("profile_id, day, mode, time_in, time_out, late_minutes, undertime_minutes, location_ok, in_distance_m, flags").gte("day", from).lte("day", to).order("day")).data ?? [];
+    const data = await allRows(supabase.from("attendance").select("profile_id, day, mode, time_in, time_out, late_minutes, undertime_minutes, location_ok, in_distance_m, flags").gte("day", from).lte("day", to).order("day").order("profile_id"));
     header = ["Employee ID", "Name", "Date", "Mode", "Time in", "Time out", "Late (min)", "Undertime (min)", "Location", "Flags"];
     rows = data.filter((x) => inScope(x.profile_id)).map((x) => [byId.get(x.profile_id)?.employee_id ?? "", name(x.profile_id), x.day, x.mode, d8(x.time_in).slice(11), d8(x.time_out).slice(11), x.late_minutes, x.undertime_minutes,
       x.location_ok ? "verified" : x.in_distance_m != null ? `${x.in_distance_m} m away` : "", (x.flags ?? []).join(" ")]);

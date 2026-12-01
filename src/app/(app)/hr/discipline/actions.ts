@@ -13,7 +13,9 @@ const go = (path: string, error: { message: string } | null, ok: string): never 
 
 export async function fileIncident(f: FormData) {
   const { data, error } = await rpc("file_incident", { p_profile: s(f, "profile_id"), p_date: s(f, "case_date") || null, p_description: s(f, "description") });
-  go(error ? "/hr/discipline" : `/hr/discipline/${data}`, error, "saved");
+  // A Manager may file a report but not open the case afterwards (HR handles it): send them back to the list, not to "page not found".
+  const canOpen = !error && !!(await (await createClient()).from("disciplinary_cases").select("id").eq("id", data).maybeSingle()).data;
+  go(canOpen ? `/hr/discipline/${data}` : "/hr/discipline", error, canOpen ? "saved" : "filed");
 }
 export async function issueDiscipline(f: FormData) {
   const { data, error } = await rpc("issue_discipline", { p_profile: s(f, "profile_id"), p_type: s(f, "type"), p_date: s(f, "case_date") || null, p_description: s(f, "description"),

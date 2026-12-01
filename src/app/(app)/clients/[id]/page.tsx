@@ -187,7 +187,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           )}
           {canEdit && (
             <details className={card}><summary className="cursor-pointer text-sm font-bold">{t("edit")}</summary>
-              <ClientForm client={{ ...c, kiosks: kioskIds }} canChangeOwner={viewer.level === "leader" || !!bdHead} /></details>
+              <ClientForm client={{ ...c, kiosks: kioskIds }} canChangeOwner={viewer.level === "leader" || !!bdHead} canSetKey={viewer.level === "leader"} /></details>
           )}
         </aside>
       </div>

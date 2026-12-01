@@ -95,6 +95,7 @@ export async function removeAllDevices(f: FormData) {
     .update({ removed_at: new Date().toISOString(), passkey_credential_id: null, passkey_public_key: null, pin_hash: null, quick_method: null })
     .eq("profile_id", id).is("removed_at", null);
   await db.from("push_subscriptions").delete().eq("profile_id", id);
+  await db.from("fcm_tokens").delete().eq("profile_id", id); // Android app alerts stop too (lost phone)
   await db.from("audit_log").insert({ actor_id: viewer!.id, action: "devices_removed_all", table_name: "user_devices", subject_profile_id: id, new: { by: viewer!.name } });
   done("people", null, "okDevicesRemoved");
 }

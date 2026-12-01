@@ -50,19 +50,52 @@ export async function editNote(f: FormData) {
   const { error } = await (await createClient()).rpc("edit_client_note", { p_note: s(f, "note_id"), p_text: s(f, "text"), p_tag: s(f, "tag") });
   back(id, error, "saved");
 }
-/** CSV: kiosk_id, month (YYYY-MM or YYYY-MM-DD), rentals, sales. */
+/** One CSV line into cells; handles "quoted, cells" and doubled quotes. */
+function csvCells(line: string) {
+  const out: string[] = [];
+  let cur = "", quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cur += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") { out.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+/** "12,345.50", "₱1,200" or "PHP 300" into a number; null when it is not a number. */
+function amount(v: string | undefined) {
+  const x = (v ?? "").replace(/[₱,\s]|php/gi, "");
+  if (x === "") return 0;
+  const n = Number(x);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+/** CSV: kiosk_id, month (YYYY-MM or YYYY-MM-DD), rentals, sales. Nothing is saved unless every row is readable. */
 export async function uploadUsage(f: FormData) {
+  const fail = (m: string): never => redirect("/clients/usage?error=" + encodeURIComponent(m));
   const file = f.get("file");
-  if (!(file instanceof File)) redirect("/clients/usage?error=Choose%20a%20CSV%20file.");
-  const text = (await (file as File).text()).replace(/^﻿/, "");
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const head = lines[0].toLowerCase().split(",").map((h) => h.trim());
+  if (!(file instanceof File) || file.size === 0) fail("Choose a CSV file.");
+  const text = (await (file as File).text()).replace(/^\uFEFF/, "");
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2) fail("The file has no rows.");
+  const head = csvCells(lines[0]).map((h) => h.toLowerCase());
   const idx = (k: string) => head.indexOf(k);
-  if (idx("kiosk_id") < 0 || idx("month") < 0 || idx("rentals") < 0) redirect("/clients/usage?error=" + encodeURIComponent("Columns needed: kiosk_id, month, rentals, sales"));
-  const rows = lines.slice(1).map((l) => l.split(",").map((x) => x.trim())).map((c) => ({
-    kiosk_id: c[idx("kiosk_id")], month: (c[idx("month")].length === 7 ? `${c[idx("month")]}-01` : c[idx("month")]), rentals: Number(c[idx("rentals")] || 0),
-    sales: idx("sales") >= 0 ? Number(c[idx("sales")] || 0) : 0,
-  })).filter((r) => r.kiosk_id && /^\d{4}-\d{2}-\d{2}$/.test(r.month));
+  if (idx("kiosk_id") < 0 || idx("month") < 0 || idx("rentals") < 0) fail("Columns needed: kiosk_id, month, rentals, sales");
+  const rows: { kiosk_id: string; month: string; rentals: number; sales: number }[] = [];
+  const bad: string[] = [];
+  lines.slice(1).forEach((line, i) => {
+    const c = csvCells(line);
+    const kiosk = c[idx("kiosk_id")] ?? "", m = c[idx("month")] ?? "";
+    const month = /^\d{4}-\d{2}$/.test(m) ? `${m}-01` : m;
+    const rentals = amount(c[idx("rentals")]), sales = idx("sales") >= 0 ? amount(c[idx("sales")]) : 0;
+    if (!kiosk || !/^\d{4}-\d{2}-\d{2}$/.test(month) || rentals === null || sales === null || !Number.isInteger(rentals)) bad.push(String(i + 2));
+    else rows.push({ kiosk_id: kiosk, month, rentals, sales });
+  });
+  if (bad.length) fail(`Nothing was uploaded. Fix these rows first (month as YYYY-MM, numbers only): ${bad.slice(0, 15).join(", ")}${bad.length > 15 ? "…" : ""}`);
   const { data, error } = await (await createClient()).rpc("upload_kiosk_usage", { p_rows: rows });
   redirect(`/clients/usage?${error ? `error=${encodeURIComponent(error.message)}` : `n=${data}`}`);
 }

@@ -25,7 +25,8 @@ export async function flushQueue(): Promise<{ sent: number; errors: string[] }> 
   try { items = await queued(); } catch { return { sent, errors }; }
   for (const q of items.sort((a, b) => a.created - b.created)) {
     try {
-      const r = await sendClock(q.kind, q.payload as ClockPayload, q.selfie);
+      // queued: this record waited on the phone, so the server keeps the phone's time and flags it for HR.
+      const r = await sendClock(q.kind, { ...(q.payload as ClockPayload), queued: true }, q.selfie);
       await dequeue(q.id);
       if (r.ok) sent++; else errors.push(r.error);
     } catch {

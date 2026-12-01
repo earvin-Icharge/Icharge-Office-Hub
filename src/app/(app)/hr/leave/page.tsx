@@ -16,13 +16,15 @@ type Req = { id: string; profile_id: string; type_id: string; start_date: string
 type Unused = { profile_id: string; employee_id: string | null; name: string; department: string | null; entitled: number; used: number; pending: number; unused: number };
 type Sum = { type_id: string; code: string; name: string; entitled: number; adjustment: number; used: number; pending: number; available: number };
 
-export default async function LeavePage({ searchParams }: { searchParams: Promise<{ tab?: string; ok?: string; error?: string; req?: string }> }) {
+export default async function LeavePage({ searchParams }: { searchParams: Promise<{ tab?: string; year?: string; ok?: string; error?: string; req?: string }> }) {
   const viewer = await getViewer();
   if (!viewer) redirect("/pending");
   const t = await getTranslations("leave");
   const format = await getFormatter();
   const sp = await searchParams;
   const year = Number(new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 4));
+  // Balances list (HR / Finance): any year from 2026, so last year's cash list stays reachable in January.
+  const listYear = /^\d{4}$/.test(sp.year ?? "") && Number(sp.year) >= 2026 && Number(sp.year) <= year ? Number(sp.year) : year;
   const d = (x: string) => format.dateTime(new Date(`${x}T12:00:00Z`), { day: "numeric", month: "short" });
   const supabase = await createClient();
   const hrView = viewer.hr || viewer.level === "leader";
@@ -40,7 +42,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
   const req = sp.req ? (all.find((r) => r.id === sp.req) ?? pending.find((r) => r.id === sp.req)) : null;
   const duringTasks = async (r: Req) => (await supabase.from("tasks").select("id, title, due_at").eq("owner_id", r.profile_id).is("deleted_at", null).in("status", ["todo", "in_progress", "waiting"])
     .gte("due_at", `${r.start_date}T00:00:00+08:00`).lte("due_at", `${r.end_date}T23:59:59+08:00`)).data ?? [];
-  const reqRow = async (r: Req, opts: { who?: boolean; decide?: boolean; cancel?: boolean } = {}) => {
+  const reqRow = async (r: Req, opts: { who?: boolean; decide?: boolean; cancel?: boolean; hrCancel?: boolean } = {}) => {
     const tasks = opts.decide || req?.id === r.id ? await duringTasks(r) : [];
     return (
       <li key={r.id} className="flex flex-col gap-2 border-t border-line px-4 py-3 first:border-t-0">
@@ -50,6 +52,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
             {r.approver_id && r.status === "pending" && <span className="text-xs text-muted">{t("approver", { name: name(r.approver_id) })}</span>}
             <Pill tone={r.status === "approved" ? "ok" : r.status === "pending" ? "wait" : "plain"}>{t(`status.${r.status}`)}</Pill>
             {opts.cancel && r.status === "pending" && <form action={cancelLeave}><input type="hidden" name="id" value={r.id} /><button className="h-8 rounded-lg border border-field bg-white px-2.5 text-xs font-semibold">{t("cancel")}</button></form>}
+            {opts.hrCancel && (r.status === "approved" || r.status === "pending") && (viewer.level === "leader" || r.profile_id !== viewer.id) && <form action={cancelLeave}><input type="hidden" name="id" value={r.id} /><button className="h-8 rounded-lg border border-[#FCA5A5] bg-white px-2.5 text-xs font-semibold text-danger">{t("cancelApproved")}</button></form>}
           </span>
         </div>
         {r.decline_reason && <p className="text-xs text-danger">{r.decline_reason}</p>}
@@ -73,7 +76,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
   // HR / Finance: one list of everyone's incentive leave (one query).
   const silType = (types ?? []).find((x) => x.code === "sil");
   const unused = sp.tab === "balances" && (hrView || viewer.finance)
-    ? (((await supabase.rpc("unused_incentive_leave", { p_year: year })).data ?? []) as Unused[]) : [];
+    ? (((await supabase.rpc("unused_incentive_leave", { p_year: listYear })).data ?? []) as Unused[]) : [];
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -88,10 +91,14 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
         <section className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-white p-4">
             <div className="min-w-0 flex-[1_1_240px]">
-              <h2 className="text-base font-bold">{t("silTitle", { year })}</h2>
+              <h2 className="flex flex-wrap items-center gap-2 text-base font-bold">
+                {listYear > 2026 && <Link href={`/hr/leave?tab=balances&year=${listYear - 1}`} aria-label={t("prevYear")} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-field bg-white">‹</Link>}
+                {t("silTitle", { year: listYear })}
+                {listYear < year && <Link href={`/hr/leave?tab=balances&year=${listYear + 1}`} aria-label={t("nextYear")} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-field bg-white">›</Link>}
+              </h2>
               <p className="text-sm text-muted">{t("silHrHelp")}</p>
             </div>
-            <a href={`/api/export/leave-unused?year=${year}`} className="inline-flex h-11 items-center rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("exportUnused")}</a>
+            <a href={`/api/export/leave-unused?year=${listYear}`} className="inline-flex h-11 items-center rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("exportUnused")}</a>
           </div>
           <ul className="overflow-hidden rounded-[14px] border border-line bg-white">
             {unused.map((u) => {
@@ -114,8 +121,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
                     <details>
                       <summary className="w-fit cursor-pointer text-xs font-semibold text-leaf">{t("editBalance")}</summary>
                       <form action={setBalance} className="mt-2 flex flex-wrap items-end gap-2">
-                        <input type="hidden" name="profile_id" value={u.profile_id} /><input type="hidden" name="type_id" value={silType.id} /><input type="hidden" name="year" value={year} />
-                        <label className="flex flex-col gap-1 text-xs font-semibold">{t("entitled")}<input name="entitled" type="number" step="0.5" min="0" defaultValue={u.entitled} className="h-10 w-24 rounded-[10px] border border-field px-3 text-sm" /></label>
+                        <input type="hidden" name="profile_id" value={u.profile_id} /><input type="hidden" name="type_id" value={silType.id} /><input type="hidden" name="year" value={listYear} />
                         <label className="flex flex-col gap-1 text-xs font-semibold">{t("adjust")}<input name="adjustment" type="number" step="0.5" defaultValue={0} className="h-10 w-24 rounded-[10px] border border-field px-3 text-sm" /></label>
                         <label className="flex min-w-[160px] flex-1 flex-col gap-1 text-xs font-semibold">{t("note")}<input name="note" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
                         <button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("save")}</button>
@@ -136,7 +142,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
                 <span className="font-display text-2xl font-bold">{t("available", { n: x.available - x.pending })}</span>
                 <Battery percent={x.entitled + x.adjustment ? ((x.available - x.pending) / (x.entitled + x.adjustment)) * 100 : 0} label={`${x.name}: ${x.available}`} />
                 <span className="text-xs text-muted">{t("used", { n: x.used })}{x.pending ? ` · ${t("pending", { n: x.pending })}` : ""}</span>
-                {x.code === "sil" && <span className="text-xs text-ink-2">{t("silNote")}</span>}
+                {x.code === "sil" && <span className="text-xs text-ink-2">{x.entitled > 0 ? t("silNote") : t("silNotRegular")}</span>}
               </div>
             ))}
           </div>
@@ -162,7 +168,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
           {all.length > 0 && (
             <section className="overflow-hidden rounded-[14px] border border-line bg-white">
               <h2 className="px-4 pt-4 pb-2 text-base font-bold">{t("all")}</h2>
-              <ul>{await Promise.all(all.filter((r) => r.profile_id !== viewer.id).slice(0, 100).map((r) => reqRow(r, { who: true })))}</ul>
+              <ul>{await Promise.all(all.filter((r) => r.profile_id !== viewer.id).slice(0, 100).map((r) => reqRow(r, { who: true, hrCancel: hrView })))}</ul>
             </section>
           )}
         </>

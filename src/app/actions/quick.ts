@@ -9,7 +9,7 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
-import { deviceNameFrom, getDevice, newDeviceKey, quickMethodOf, readDeviceKey, touchDevice, type DeviceRow } from "@/lib/device";
+import { authSettings, deviceGate, deviceNameFrom, getDevice, newDeviceKey, quickMethodOf, readDeviceKey, touchDevice, type DeviceRow } from "@/lib/device";
 import { checkPin, hashPin, pinProblem } from "@/lib/pin";
 import { sendPush } from "@/lib/push";
 import { CHALLENGE_COOKIE, challengeCookieOptions, relyingParty } from "@/lib/webauthn";
@@ -39,6 +39,12 @@ async function me() {
   return { viewer, device, key };
 }
 
+/** Same as me(), but not while this device is locked: a locked screen must not let anyone set a new PIN or fingerprint. */
+async function meUnlocked() {
+  const m = await me();
+  return m && deviceGate(m.device, await authSettings()) === "ok" ? m : null;
+}
+
 async function saveQuick(device: DeviceRow, fields: Partial<DeviceRow>) {
   const next = { ...device, ...fields };
   await createAdminClient().from("user_devices").update({ ...fields, quick_method: quickMethodOf(next) }).eq("id", device.id);
@@ -58,7 +64,7 @@ async function takeChallenge() {
 // ---------------------------------------------------------------- set up (signed in)
 
 export async function passkeyRegisterOptions() {
-  const m = await me();
+  const m = await meUnlocked();
   if (!m) return { ok: false, error: "signedOut" } as Fail;
   const rp = await relyingParty();
   const options = await generateRegistrationOptions({
@@ -76,7 +82,7 @@ export async function passkeyRegisterOptions() {
 }
 
 export async function passkeyRegisterVerify(response: RegistrationResponseJSON): Promise<Ok | Fail> {
-  const m = await me();
+  const m = await meUnlocked();
   if (!m) return { ok: false, error: "signedOut" };
   const challenge = await takeChallenge();
   if (!challenge) return { ok: false, error: "expired" };
@@ -115,7 +121,7 @@ export async function nativeBioChallenge(): Promise<Ok<{ challenge: string }> | 
 }
 
 export async function nativeBioRegister(publicKey: string, signature: string): Promise<Ok | Fail> {
-  const m = await me();
+  const m = await meUnlocked();
   if (!m) return { ok: false, error: "signedOut" };
   const challenge = await takeChallenge();
   if (!challenge) return { ok: false, error: "expired" };
@@ -136,7 +142,7 @@ export async function nativeBioUnlock(signature: string): Promise<Ok | Fail> {
 }
 
 export async function setPin(pin: string, confirm: string): Promise<Ok | Fail> {
-  const m = await me();
+  const m = await meUnlocked();
   if (!m) return { ok: false, error: "signedOut" };
   const problem = pinProblem(pin);
   if (problem) return { ok: false, error: problem };
@@ -147,7 +153,7 @@ export async function setPin(pin: string, confirm: string): Promise<Ok | Fail> {
 }
 
 export async function removeQuickSignIn(): Promise<Ok | Fail> {
-  const m = await me();
+  const m = await meUnlocked();
   if (!m) return { ok: false, error: "signedOut" };
   await saveQuick(m.device, { passkey_credential_id: null, passkey_public_key: null, passkey_counter: 0, pin_hash: null, failed_pins: 0 });
   await audit(m.viewer.id, "quick_signin_removed", m.viewer.id, { device: m.device.device_name });

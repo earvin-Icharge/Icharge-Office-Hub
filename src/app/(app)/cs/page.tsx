@@ -25,22 +25,24 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
   const teamView = (lead || viewer.level === "leader") && sp.view !== "mine";
   const csPerson = !!(lead || inCs || viewer.level === "leader");
 
-  let q = supabase.from("cs_cases_v").select("id, ref, channel, customer_name, kiosk_id, type_code, status, owner_id, created_at, first_reply_at, solved_at").is("deleted_at", null).order("created_at", { ascending: false }).limit(300);
-  if (!teamView && csPerson) q = q.eq("owner_id", viewer.id);
-  if (sp.kiosk) q = q.eq("kiosk_id", sp.kiosk);
-  const all = ((await q).data ?? []) as Row[];
+  // Every case still open is always loaded (old ones must not drop out of sight); solved ones: the newest 300.
+  const load = (solved: boolean) => {
+    let q = supabase.from("cs_cases_v").select("id, ref, channel, customer_name, kiosk_id, type_code, status, owner_id, created_at, first_reply_at, solved_at").is("deleted_at", null).order("created_at", { ascending: false });
+    q = solved ? q.eq("status", "solved").limit(300) : q.neq("status", "solved").limit(1000);
+    if (!teamView && csPerson) q = q.eq("owner_id", viewer.id);
+    if (sp.kiosk) q = q.eq("kiosk_id", sp.kiosk);
+    return q;
+  };
+  const [active, solved] = await Promise.all([load(false), load(true)]);
+  const all = ([...(active.data ?? []), ...(solved.data ?? [])] as Row[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const [{ data: types }, { data: targets }, { data: kpis }] = await Promise.all([
     supabase.from("cs_case_types").select("code, name_en, name_zh, fix_minutes"),
     supabase.from("cs_targets").select("kpi, target"),
     csPerson ? supabase.rpc("cs_kpis", { p_profile: teamView ? null : viewer.id, p_month: new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10) }) : Promise.resolve({ data: null }),
   ]);
   const type = (code: string) => types?.find((x) => x.code === code);
-  const openIds = all.filter((c) => c.status === "open").map((c) => c.id);
-  const { data: lastEvents } = openIds.length ? await supabase.from("cs_case_events").select("case_id, kind, at").in("case_id", openIds).in("kind", ["customer", "reply"]).order("at", { ascending: false }) : { data: [] };
-  const lastKind = new Map<string, string>();
-  for (const e of lastEvents ?? []) if (!lastKind.has(e.case_id)) lastKind.set(e.case_id, e.kind);
   const rows = all.filter((c) => tab === "all" ? true : tab === "solved" ? c.status === "solved" : tab === "waiting" ? ["waiting_customer", "waiting_finance", "sent_to_ops"].includes(c.status)
-    : c.status === "open" && (!c.first_reply_at || lastKind.get(c.id) === "customer"));
+    : c.status === "open"); // every open case needs the agent: a reply, or closing it (for example after Finance paid a refund)
   const days = [...Array(7)].map((_, i) => new Date(Date.now() + 8 * 3600_000 - (6 - i) * 86400_000).toISOString().slice(0, 10));
   const perDay = days.map((d) => all.filter((c) => new Date(new Date(c.created_at).getTime() + 8 * 3600_000).toISOString().slice(0, 10) === d).length);
   const max = Math.max(1, ...perDay);

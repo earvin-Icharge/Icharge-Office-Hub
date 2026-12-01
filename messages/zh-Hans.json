@@ -747,7 +747,9 @@
       "status": "状态",
       "key": "重点或多分店客户",
       "kiosks": "设备编号",
-      "kiosksHelp": "每行一个，或用逗号分隔。"
+      "kiosksHelp": "每行一个，或用逗号分隔。",
+      "keyYes": "重点客户（由领导设定）。",
+      "keyLeader": "只有领导可以将客户标记为重点或多分店客户。"
     },
     "create": "添加客户",
     "save": "保存",
@@ -836,7 +838,7 @@
     "newCase": "+ 新建工单",
     "mine": "我的工单",
     "team": "客服团队",
-    "tabReply": "待我回复",
+    "tabReply": "待处理",
     "tabWaiting": "等待中",
     "tabSolved": "已解决",
     "tabAll": "全部",
@@ -1134,7 +1136,13 @@
       "saved": "已保存。",
       "reviewed": "已标记审核。",
       "wfh": "已发送给人事。"
-    }
+    },
+    "corrected": "已更正",
+    "phoneLine": "手机时间 {phone} · 收到时间 {received}",
+    "alreadyYesterday": "您昨天 {time} 已上班打卡（{mode}），尚未下班打卡。",
+    "prevMonth": "上个月",
+    "nextMonth": "下个月",
+    "rows": "{n} 条记录"
   },
   "leave": {
     "note": "备注",
@@ -1144,10 +1152,10 @@
     "colUsed": "已用",
     "colDays": "天数",
     "exportUnused": "未使用天数（薪资用 Excel）",
-    "silHrHelp": "每人每年 5 天。年底未使用的天数交给薪资部门折算现金；1 月 1 日起每人重新为 5 天。",
+    "silHrHelp": "正式员工每年 5 天（转正前为 0）。年底未使用的天数交薪资折算现金；1 月 1 日重新从 5 天开始。",
     "silTitle": "{year} 年服务奖励假",
     "ifQualify": "{name}（符合条件者）",
-    "silNote": "每年 5 天。未使用的天数在年底折算现金。",
+    "silNote": "转正后每年 5 天。未使用的天数在年底折算现金。",
     "silName": "服务奖励假",
     "title": "请假",
     "balances": "我的假期余额 {year}",
@@ -1214,7 +1222,12 @@
     "noHolidays": "尚未添加节假日。",
     "holidayDate": "日期",
     "holidayKind": "类型",
-    "typesHelp": "员工申请服务奖励假（每年 5 天）。法定假期适用于符合条件者。"
+    "typesHelp": "员工申请服务奖励假（每年 5 天）。法定假期适用于符合条件者。",
+    "cancelApproved": "取消休假",
+    "silNotRegular": "转正后才可使用奖励休假。",
+    "prevYear": "上一年",
+    "nextYear": "下一年",
+    "typesLocked": "由老板确定：正式员工每年 5 天奖励休假，另加法定假期。此处不可更改。"
   },
   "disc": {
     "title": "纪律记录",
@@ -1261,7 +1274,8 @@
     "ok": {
       "saved": "已保存。",
       "ack": "已确认收到。",
-      "response": "回复已发送。"
+      "response": "回复已发送。",
+      "filed": "报告已发送给人事。"
     }
   },
   "perf": {
@@ -1496,12 +1510,12 @@
       "selfie_days": "自拍在此之后删除。",
       "location_days": "定位点在此之后删除（当天结果保留）。",
       "shifts": "可选：排班的人按班次时间计算。",
-      "ack_hours": "新任务须在此工作小时内确认，否则提醒分配人。",
+      "ack_hours": "新任务须在此工作小时内确认，否则提醒任务负责人（满 1 个工作日后提醒其主管）。",
       "quiet": "此时段只发送紧急提醒。",
       "digest_time": "每日摘要在此时间发送。",
       "lock_hours": "应用关闭超过此时长后，需指纹或 PIN。",
       "email_code_days": "每台设备在此之后需要新的邮箱验证码。",
-      "session_days": "设备保持登录的时长。",
+      "session_days": "设备保持登录的时长，之后需要新的邮箱验证码。",
       "ceo_profile_id": "本人请假无需审批。",
       "iscreen_bd_commission": "iScreen 客户的 BD 佣金。仅限领导。",
       "cs_anonymize_years": "旧工单中的客户姓名和电话在此之后删除。",

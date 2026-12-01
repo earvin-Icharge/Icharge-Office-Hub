@@ -20,7 +20,7 @@ export async function startSelfieUpload() {
   return { ok: true as const, path, token: data.token };
 }
 
-export type ClockPayload = { mode?: string; field_site_id?: string; field_other_reason?: string; lat?: number | null; lng?: number | null; accuracy?: number | null; device_time?: string | null; selfie_path?: string | null; reason?: string };
+export type ClockPayload = { mode?: string; field_site_id?: string; field_other_reason?: string; lat?: number | null; lng?: number | null; accuracy?: number | null; device_time?: string | null; selfie_path?: string | null; reason?: string; queued?: boolean };
 
 export async function clockIn(p: ClockPayload) {
   const { data, error } = await (await createClient()).rpc("time_in", { p });
@@ -43,7 +43,8 @@ export async function correctAttendance(f: FormData) {
     time_in: fromManilaInput(s(f, "time_in")), time_out: fromManilaInput(s(f, "time_out")) ?? "", late_minutes: s(f, "late_minutes"), undertime_minutes: s(f, "undertime_minutes"),
   } });
   revalidatePath("/hr/attendance");
-  redirect(`/hr/attendance?tab=${s(f, "tab") || "all"}&${error ? `error=${encodeURIComponent(error.message)}` : "ok=saved"}`);
+  const month = /^\d{4}-\d{2}$/.test(s(f, "month")) ? `&month=${s(f, "month")}` : "";
+  redirect(`/hr/attendance?tab=${s(f, "tab") || "all"}${month}&${error ? `error=${encodeURIComponent(error.message)}` : "ok=saved"}`);
 }
 /** HR / Leader (logged) or the employee: open the selfie through a 60-second link. */
 export async function openProof(f: FormData) {

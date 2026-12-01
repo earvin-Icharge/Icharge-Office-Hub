@@ -12,6 +12,7 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 |---|---|
 | Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@ |
 | Settings: office pin, field sites, CEO, iScreen BD commission % | Location checks, leave approval, BD plan |
+| HR: set each employee's status to Regular (with the regularization date) | Incentive leave (5 days) starts only for regular employees |
 | Deactivate the four plus-address test accounts | Spec 14.1 |
 
 ## Where things are

@@ -747,7 +747,9 @@
       "status": "Status",
       "key": "Key or multi-branch account",
       "kiosks": "Kiosk IDs",
-      "kiosksHelp": "One per line or separated by commas."
+      "kiosksHelp": "One per line or separated by commas.",
+      "keyYes": "Key account (set by a Leader).",
+      "keyLeader": "Only a Leader can mark a client as a key or multi-branch account."
     },
     "create": "Add client",
     "save": "Save",
@@ -836,7 +838,7 @@
     "newCase": "+ New case",
     "mine": "My cases",
     "team": "CS team",
-    "tabReply": "Needs my reply",
+    "tabReply": "To do",
     "tabWaiting": "Waiting",
     "tabSolved": "Solved",
     "tabAll": "All",
@@ -1134,7 +1136,13 @@
       "saved": "Saved.",
       "reviewed": "Marked reviewed.",
       "wfh": "Sent to HR."
-    }
+    },
+    "corrected": "Corrected",
+    "phoneLine": "Phone {phone} · received {received}",
+    "alreadyYesterday": "You timed in yesterday at {time} ({mode}) and have not timed out yet.",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "rows": "{n} records"
   },
   "leave": {
     "note": "Note",
@@ -1144,10 +1152,10 @@
     "colUsed": "Used",
     "colDays": "Days",
     "exportUnused": "Unused days for payroll (Excel)",
-    "silHrHelp": "5 days a year for everyone. At year end, unused days go to payroll for cash; on 1 January everyone starts again at 5.",
+    "silHrHelp": "5 days a year for regular employees (0 until regularized). At year end, unused days go to payroll for cash; on 1 January everyone starts again at 5.",
     "silTitle": "Incentive leave {year}",
     "ifQualify": "{name} (if you qualify)",
-    "silNote": "5 days a year. Unused days are paid in cash at the end of the year.",
+    "silNote": "5 days a year once you are a regular employee. Unused days are paid in cash at the end of the year.",
     "silName": "Incentive leave",
     "title": "Leave",
     "balances": "My balances {year}",
@@ -1214,7 +1222,12 @@
     "noHolidays": "No holidays added yet.",
     "holidayDate": "Date",
     "holidayKind": "Kind",
-    "typesHelp": "Staff file Incentive leave (5 days a year). Legal leaves are for those who qualify."
+    "typesHelp": "Staff file Incentive leave (5 days a year). Legal leaves are for those who qualify.",
+    "cancelApproved": "Cancel leave",
+    "silNotRegular": "Incentive leave starts once you are a regular employee.",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "typesLocked": "Fixed by the owner: 5 incentive leave days a year for regular employees, plus the legal leaves. These cannot be changed here."
   },
   "disc": {
     "title": "Disciplinary records",
@@ -1261,7 +1274,8 @@
     "ok": {
       "saved": "Saved.",
       "ack": "Receipt acknowledged.",
-      "response": "Response sent."
+      "response": "Response sent.",
+      "filed": "Report sent to HR."
     }
   },
   "perf": {
@@ -1496,12 +1510,12 @@
       "selfie_days": "Selfies are deleted after this.",
       "location_days": "GPS points are deleted after this (the day's result stays).",
       "shifts": "Optional: people on a shift use its hours instead of the working week.",
-      "ack_hours": "A new task must be accepted within this many working hours, or the assigner is reminded.",
+      "ack_hours": "A new task must be acknowledged within this many working hours, or its owner is reminded (then their Manager after 1 working day).",
       "quiet": "Only urgent alerts go out in these hours.",
       "digest_time": "The daily summary arrives at this time.",
       "lock_hours": "After the app is closed this long, it asks for fingerprint or PIN.",
       "email_code_days": "Each device needs a new email code after this.",
-      "session_days": "How long a device stays signed in.",
+      "session_days": "How long a device stays signed in before a new email code is needed.",
       "ceo_profile_id": "Their own leave needs no approval.",
       "iscreen_bd_commission": "BD commission for iScreen clients. Leaders only.",
       "cs_anonymize_years": "Customer names and numbers in old cases are removed after this.",

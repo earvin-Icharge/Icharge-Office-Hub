@@ -1,0 +1,4 @@
+-- Release 1.0.6: fixes from the full check of 1 Dec 2026 and the owner's decisions of that day.
+insert into public.app_releases (version, released_at, whats_new_en, whats_new_zh) values ('1.0.6', now(),
+'Leave: the 5 incentive leave days start once you are a regular employee; HR or a Leader can cancel approved leave. Time in: the official time is now our own clock; no late or undertime on holidays or approved leave; HR corrections recalculate late minutes. Tasks: tasks waiting for your review show under Assigned and get a daily reminder; a cancelled repeating task stops. Payouts use the rate of that month. Stay signed in for 90 days. Plus about 20 smaller fixes.',
+'休假：转正后才有每年 5 天奖励休假；人事或领导可取消已批准的休假。打卡：正式时间以系统时钟为准；节假日和已批准休假日不计迟到或早退；人事更正后自动重算迟到分钟。任务：等待您审核的任务显示在“我分配的”中并每日提醒；已取消的重复任务不再重复。分成按当月比例计算。登录保持 90 天。另有约 20 项小修复。') on conflict (version) do nothing;
