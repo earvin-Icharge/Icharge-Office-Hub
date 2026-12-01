@@ -74,7 +74,7 @@ function amount(v: string | undefined) {
   const n = Number(x);
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
-/** CSV: kiosk_id, month (YYYY-MM or YYYY-MM-DD), rentals, sales. Nothing is saved unless every row is readable. */
+/** CSV: kiosk_id, month (YYYY-MM or YYYY-MM-DD), rentals, sales. Readable rows are saved; each unreadable row is named so it can be fixed and uploaded again. */
 export async function uploadUsage(f: FormData) {
   const fail = (m: string): never => redirect("/clients/usage?error=" + encodeURIComponent(m));
   const file = f.get("file");
@@ -95,7 +95,8 @@ export async function uploadUsage(f: FormData) {
     if (!kiosk || !/^\d{4}-\d{2}-\d{2}$/.test(month) || rentals === null || sales === null || !Number.isInteger(rentals)) bad.push(String(i + 2));
     else rows.push({ kiosk_id: kiosk, month, rentals, sales });
   });
-  if (bad.length) fail(`Nothing was uploaded. Fix these rows first (month as YYYY-MM, numbers only): ${bad.slice(0, 15).join(", ")}${bad.length > 15 ? "…" : ""}`);
+  const skipped = bad.length ? `&skipped=${encodeURIComponent(bad.slice(0, 30).join(", ") + (bad.length > 30 ? "…" : ""))}` : "";
+  if (rows.length === 0) fail("No row could be read. Month must be YYYY-MM and rentals and sales must be numbers.");
   const { data, error } = await (await createClient()).rpc("upload_kiosk_usage", { p_rows: rows });
-  redirect(`/clients/usage?${error ? `error=${encodeURIComponent(error.message)}` : `n=${data}`}`);
+  redirect(`/clients/usage?${error ? `error=${encodeURIComponent(error.message)}` : `n=${data}${skipped}`}`);
 }

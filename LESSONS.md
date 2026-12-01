@@ -177,6 +177,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS read a table's checks before writing test rows, and run scheduled jobs in tests as someone who is not the receiver. ALWAYS test database rules in a transaction that is rolled back, so live data and real inboxes are untouched.
 - Check: The test prints PASS/FAIL lines and the row counts are the same before and after.
 
+### L-018 · 2026-12-01 · Release 1.0.6 · [testing]
+- What happened: Page tests and the text-fit scan signed in as Earvin's real Leader account (nothing was changed, but the rule says never).
+- Root cause: There is no test Leader account, so Leader-only screens were tested with the real one; the scan script even defaulted to it.
+- Rule: NEVER sign a test in as a real person; use TEST- accounts only, and ask Earvin for a test account when a role has none.
+- Check: scripts/check-text-fits.mjs refuses any account that does not start with TEST-.
+
 ## Archive
 
 ### L-012 · 2026-11-26 · Testing · [testing]

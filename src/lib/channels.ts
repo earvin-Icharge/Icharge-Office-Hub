@@ -11,9 +11,11 @@ export async function sendEmail(to: string, subject: string, text: string) {
       body: JSON.stringify({ from: process.env.EMAIL_FROM ?? "iCharge Office Hub <onboarding@resend.dev>", to: [to], subject, text }),
       signal: AbortSignal.timeout(10_000),
     });
+    if (!res.ok) console.error(`Email not sent (mail service answered ${res.status}): ${(await res.text()).slice(0, 200)}`);
     return res.ok;
-  } catch {
-    return false; // mail service not reachable: the caller tries again later
+  } catch (e) {
+    console.error("Email not sent (mail service not reachable):", e); // the caller tries again later
+    return false;
   }
 }
 

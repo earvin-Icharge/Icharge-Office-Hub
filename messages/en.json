@@ -831,7 +831,8 @@
       "term": "Term saved.",
       "note": "Note added.",
       "contract": "Contract saved."
-    }
+    },
+    "uploadSkipped": "Not saved, fix and upload again — file rows: {rows} (month must be YYYY-MM; rentals and sales must be numbers)."
   },
   "cs": {
     "title": "Customer service",

@@ -11,7 +11,9 @@ const { createClient } = require("@supabase/supabase-js");
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://localhost:3107";
-const WHO = process.env.WHO || "IC-0001";
+// Tests never act as a real person (LESSONS: use the marked test accounts). Leader-only pages need WHO set to a test Leader account.
+const WHO = process.env.WHO || "TEST-HR";
+if (!WHO.startsWith("TEST-")) { console.error("Refusing to run as a real account. Use a TEST- account."); process.exit(1); }
 const first = async (t, f = (q) => q) => (await f(admin.from(t).select("id")).limit(1).maybeSingle()).data?.id;
 const emp = await first("profiles", (q) => q.eq("employee_id", "TEST-STF"));
 const PAGES = process.env.ONLY ? process.env.ONLY.split(",") : ["/today", "/tasks", "/tasks/new", "/calendar", "/projects", "/projects/new", "/meetings", "/meetings/new", "/issues", "/issues/new", "/issues/report", "/issues/types",

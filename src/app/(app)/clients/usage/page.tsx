@@ -7,7 +7,7 @@ import { getViewer } from "@/lib/viewer";
 import { uploadUsage } from "../actions";
 
 export const metadata = { title: "Kiosk usage" };
-export default async function UsagePage({ searchParams }: { searchParams: Promise<{ n?: string; error?: string }> }) {
+export default async function UsagePage({ searchParams }: { searchParams: Promise<{ n?: string; skipped?: string; error?: string }> }) {
   const viewer = await getViewer();
   if (!viewer || !(viewer.level === "leader" || viewer.finance || viewer.headOf.includes("ops"))) notFound();
   const t = await getTranslations("clients");
@@ -21,6 +21,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
       <Link href="/clients" className="text-sm font-semibold text-leaf">← {t("title")}</Link>
       <h1 className="font-display text-[26px] font-bold min-[700px]:text-[30px]">{t("usage")}</h1>
       <Flash ok={sp.n ? t("uploaded", { n: Number(sp.n) }) : null} error={sp.error} />
+      {sp.skipped && !sp.error && <Flash error={t("uploadSkipped", { rows: sp.skipped })} />}
       <form action={uploadUsage} className="flex max-w-[640px] flex-col gap-3 rounded-[14px] border border-line bg-white p-5">
         <p className="text-sm text-muted">{t("usageHelp")}</p>
         <input type="file" name="file" accept=".csv,text/csv" required className="text-sm" />
