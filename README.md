@@ -10,6 +10,8 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 ## Still to do (needs the owner)
 | Item | Why |
 |---|---|
+| **Vercel billing: the live site answers "402 DEPLOYMENT_DISABLED" since about 30 Nov 2026** (vercel.com/icharge1 › Settings › Billing) | Nobody can open the site; 1.0.6 is pushed but not deployed; no alerts or emails go out |
+| Sign in with Microsoft: the Entra app is registered (3 Dec 2026). Enter its client ID, secret value and tenant URL in Supabase › Authentication › Sign In / Providers › Azure, then test on a real phone and in the Android app | The button on the sign-in page shows only when the provider is on |
 | Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@ |
 | Settings: office pin, field sites, CEO, iScreen BD commission % | Location checks, leave approval, BD plan |
 | HR: set each employee's status to Regular (with the regularization date) | Incentive leave (5 days) starts only for regular employees |
