@@ -1,0 +1,131 @@
+name: Uptime alert
+
+# Outside check of the live site (LESSONS X-001). It runs on GitHub, so it still works when Vercel or Supabase is down.
+#   Down      -> opens the issue "Office Hub is DOWN", assigned to the owner (GitHub emails the owner).
+#   Still down -> one "still down" comment every 6 hours.
+#   Up again  -> comments "back up" and closes the issue.
+# A change to this file or to scripts/uptime-check.sh also sends one TEST alert, to prove alerts arrive.
+# Note: GitHub pauses scheduled checks after 60 days with no change in the repository; any commit restarts them.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *" # every 15 minutes
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Address to check (leave empty for the live site)"
+        required: false
+  push:
+    branches: [main]
+    paths: [".github/workflows/uptime.yml", "scripts/uptime-check.sh"]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+env:
+  LIVE_URL: https://icharge-office-hub.vercel.app/api/health
+  TEST_URL: https://icharge-office-hub.vercel.app/api/health-test-not-there
+  INPUT_URL: ${{ inputs.url }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  OWNER: ${{ github.repository_owner }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the live site
+        id: live
+        run: |
+          url="${INPUT_URL:-$LIVE_URL}"
+          if line="$(bash scripts/uptime-check.sh "$url")"; then state=up; else state=down; fi
+          echo "$line"
+          {
+            echo "state=$state"
+            echo "url=$url"
+            echo "line<<END_OF_LINE"
+            echo "$line"
+            echo "END_OF_LINE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Raise or clear the alert
+        env:
+          STATE: ${{ steps.live.outputs.state }}
+          URL: ${{ steps.live.outputs.url }}
+          LINE: ${{ steps.live.outputs.line }}
+        run: |
+          set -euo pipefail
+          now="$(TZ=Asia/Manila date '+%d %b %Y, %I:%M %p') (Manila time)"
+          gh label create site-down --color B60205 --description "The live site is down (made by the uptime alert)" --force > /dev/null
+          number="$(gh issue list --label site-down --state open --json number --jq '.[0].number // empty')"
+          if [ "$STATE" = "down" ]; then
+            if [ -z "$number" ]; then
+              {
+                echo "The outside check could not get a healthy answer from Office Hub."
+                echo
+                echo "- **Checked:** $URL"
+                echo "- **Time:** $now"
+                echo "- **Answer:**"
+                echo
+                echo '```'
+                echo "$LINE"
+                echo '```'
+                echo
+                echo "| Answer | What it usually means | Where to look |"
+                echo "|---|---|---|"
+                echo "| HTTP 402, DEPLOYMENT_DISABLED | Vercel has blocked the account (billing) | https://vercel.com/icharge1/~/settings/billing |"
+                echo "| HTTP 503, \"database\":false | The Supabase database is not answering | https://supabase.com/dashboard/project/dgxzdrrhcyjbomcadunu |"
+                echo "| No answer, or HTTP 500 and above | Vercel outage or a broken release | https://www.vercel-status.com |"
+                echo
+                echo "This issue closes by itself when the site is back up."
+              } > body.md
+              gh issue create --title "Office Hub is DOWN" --label site-down --assignee "$OWNER" --body-file body.md
+            else
+              last="$(gh issue view "$number" --json updatedAt --jq .updatedAt)"
+              if [ $(( $(date +%s) - $(date -d "$last" +%s) )) -ge 21600 ]; then
+                printf 'Still down at %s.\n\n```\n%s\n```\n' "$now" "$LINE" > body.md
+                gh issue comment "$number" --body-file body.md
+              fi
+            fi
+          elif [ -n "$number" ]; then
+            gh issue comment "$number" --body "Back up at $now. Closing."
+            gh issue close "$number"
+          fi
+
+      - name: Send one TEST alert (only when this check itself was changed)
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          now="$(TZ=Asia/Manila date '+%d %b %Y, %I:%M %p') (Manila time)"
+          if line="$(TRIES=1 bash scripts/uptime-check.sh "$TEST_URL")"; then
+            echo "The test address answered as healthy, so the check cannot tell up from down: $line"
+            exit 1
+          fi
+          gh label create uptime-test --color 0E8A16 --description "Test of the uptime alert (nothing is wrong)" --force > /dev/null
+          {
+            echo "**Nothing is wrong.** This is a test of the Office Hub uptime alert, sent because the check was set up or changed."
+            echo
+            echo "- **Time:** $now"
+            echo "- A real alert has the title \"Office Hub is DOWN\" and arrives the same way as this one."
+            echo "- The check runs every 15 minutes."
+            echo
+            echo "What the check saw for the test address (a page that does not exist):"
+            echo
+            echo '```'
+            echo "$line"
+            echo '```'
+          } > body.md
+          link="$(gh issue create --title "TEST: Office Hub uptime alert (nothing is wrong)" --label uptime-test --assignee "$OWNER" --body-file body.md)"
+          gh issue close "$link" --comment "Test finished. Closing."
+
+      - name: Mark this run as failed when the site is down
+        if: steps.live.outputs.state == 'down'
+        run: exit 1
