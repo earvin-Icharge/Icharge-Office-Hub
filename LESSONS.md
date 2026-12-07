@@ -186,6 +186,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER sign a test in as a real person; use TEST- accounts only, and ask Earvin for a test account when a role has none.
 - Check: scripts/check-text-fits.mjs refuses any account that does not start with TEST-.
 
+### L-019 · 2026-12-07 · Release 1.0.6 · [server]
+- What happened: Failed invite emails were not tried again by themselves, although 1.0.6 said "tried again every hour". Found on the first live check after the site came back.
+- Root cause: The retry rule was changed in the app's delivery route only; the database job that decides whether to call that route still skipped any email that had failed once.
+- Rule: ALWAYS change a rule in every place that decides it (database job and app route) in the same commit, and ALWAYS run a scheduled job end to end on the live site before saying it works.
+- Check: After a release, the database's call log shows a 200 answer from the route and the row's try count goes up.
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.

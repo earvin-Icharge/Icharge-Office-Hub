@@ -3,14 +3,14 @@
 Work + HR app for iCharge staff. The full plan is in [SPEC.md](SPEC.md).
 
 ## Build status
-All steps 1–12 of SPEC.md are built. Current website version: 1.0.6 (1 Dec 2026: fixes from the full check; see `supabase/migrations/20261201000033_full_check_fixes.sql`). Live at icharge-office-hub.vercel.app since 25 Nov 2026. Android app: direct download at /download (see mobile/README.md). Step 13 store apps (Capacitor) stay optional.
+All steps 1–12 of SPEC.md are built. Current website version: 1.0.6 (1 Dec 2026: fixes from the full check; see `supabase/migrations/20261201000033_full_check_fixes.sql`). Live at icharge-office-hub.vercel.app since 25 Nov 2026. (Down 30 Nov to 7 Dec 2026: Vercel account block; Vercel Pro and Supabase Pro paid 7 Dec, 1.0.6 deployed the same day.) Android app: direct download at /download (see mobile/README.md). Step 13 store apps (Capacitor) stay optional.
 
 Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails).
 
 ## Still to do (needs the owner)
 | Item | Why |
 |---|---|
-| **Vercel billing: the live site answers "402 DEPLOYMENT_DISABLED" since about 30 Nov 2026** (vercel.com/icharge1 › Settings › Billing) | Nobody can open the site; 1.0.6 is pushed but not deployed; no alerts or emails go out |
+| Outside uptime check for the live address that alerts the owner (LESSONS X-001) | The 30 Nov block was found by chance |
 | Sign in with Microsoft: the Entra app is registered (3 Dec 2026). Enter its client ID, secret value and tenant URL in Supabase › Authentication › Sign In / Providers › Azure, then test on a real phone and in the Android app | The button on the sign-in page shows only when the provider is on |
 | Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@ |
 | Settings: office pin, field sites, CEO, iScreen BD commission % | Location checks, leave approval, BD plan |
