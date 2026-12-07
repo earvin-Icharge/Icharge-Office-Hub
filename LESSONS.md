@@ -30,7 +30,8 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 
 ### Before building
 - ALWAYS search for an existing app, page or feature before making a new one. [#154]
-- ALWAYS ask these in one message before the first code of a new app: phone app or website; exact phone (photo of Settings → About phone); one or several devices; logo and exact app name; push notifications; paid APIs (cost per run). [pre-flight, #151, #156, #157]
+- ALWAYS ask these in one message before the first code of a new app: where it must run (Android app, iPhone/iOS app, web browser on phone, web browser on computer: one, several or all); exact phone (photo of Settings → About phone); one or several devices; logo and exact app name; push notifications; paid APIs (cost per run). [pre-flight, #151, #156, #157]
+- ALWAYS write the platform answer as a "Platforms" line at the top of the spec and the build status file, and state it again at the start of each phase and before any new feature ("works on: Android app + web"). NEVER assume a platform that is not on that line. [Earvin, 2026-12-07]
 - ALWAYS map every numbered spec section to a build phase, and name any section no phase covers. [#152]
 - ALWAYS search the app for a word before using it as a new screen or button name. [#189]
 
