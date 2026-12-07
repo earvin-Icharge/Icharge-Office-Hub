@@ -192,6 +192,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS change a rule in every place that decides it (database job and app route) in the same commit, and ALWAYS run a scheduled job end to end on the live site before saying it works.
 - Check: After a release, the database's call log shows a 200 answer from the route and the row's try count goes up.
 
+### L-020 · 2026-12-07 · Uptime alert · [testing]
+- What happened: The "database down" test of the new health address passed twice when it should have failed.
+- Root cause: The old test server was still running (the stop command used the wrong process name), so the new server with the test setting never started and the old one answered.
+- Rule: ALWAYS stop a test server by its real process name (next-server) and confirm the port is free before starting another; a test that passes when it must fail means the test setting did not arrive.
+- Check: The start log has no "address already in use", and the failing case really fails.
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
@@ -201,6 +207,7 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
 - Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
 - Check: Each live address answers 200; turning a test address off makes the alert fire.
+- Office Hub, 2026-12-07: done. /api/health plus .github/workflows/uptime.yml (every 15 minutes); the test alert fired as issue 1.
 
 ### X-002 · 2026-12-01 · Both apps · [testing]
 - What happened: "Guards" were reported as added (openExact, clickTo in the browser test helper), but they are not in either repo. Only check-text-fits.mjs and check-json-params.mjs are saved.

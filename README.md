@@ -10,7 +10,7 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 ## Still to do (needs the owner)
 | Item | Why |
 |---|---|
-| Outside uptime check for the live address that alerts the owner (LESSONS X-001) | The 30 Nov block was found by chance |
+| Owner: confirm the TEST uptime alert of 7 Dec 2026 reached your inbox (GitHub issue 1) | A real "Office Hub is DOWN" alert arrives the same way |
 | Sign in with Microsoft: the Entra app is registered (3 Dec 2026). Enter its client ID, secret value and tenant URL in Supabase › Authentication › Sign In / Providers › Azure, then test on a real phone and in the Android app | The button on the sign-in page shows only when the provider is on |
 | Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@ |
 | Settings: office pin, field sites, CEO, iScreen BD commission % | Location checks, leave approval, BD plan |
@@ -27,6 +27,7 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 | English / Chinese text | `messages/en.json`, `messages/zh-Hans.json` |
 | Test accounts and test sign-in link (builder only, never deployed) | `scripts/seed.ts`, `scripts/test-login.ts` |
 | Apply a database file (builder only) | `scripts/db-apply.sh` |
+| Uptime alert: GitHub checks `/api/health` every 15 minutes and opens the issue "Office Hub is DOWN" for the owner (since 7 Dec 2026) | `.github/workflows/uptime.yml`, `scripts/uptime-check.sh`, `src/app/api/health/route.ts` |
 
 ## Builder commands
 ```bash
