@@ -14,7 +14,7 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 | Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@ |
 | Settings: office pin, field sites, CEO, iScreen BD commission % | Location checks, leave approval, BD plan |
 | HR: set each employee's status to Regular (with the regularization date) | Incentive leave (5 days) starts only for regular employees |
-| Deactivate the four plus-address test accounts | Spec 14.1 |
+| Deactivate the seven plus-address test accounts (TEST-MGR, TEST-HR, TEST-FIN, TEST-STF, TEST-BD, TEST-CS, TEST-LDR) after the trial | Spec 14.1 |
 
 ## Where things are
 | What | Where |
@@ -31,8 +31,9 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 ## Builder commands
 ```bash
 npm run dev                 # run on http://localhost:3000
-npm run seed                # create departments + the 5 test accounts
-npm run test-login staff    # one-time sign-in link: manager | hr | finance | staff
+npm run seed                # create departments + all test accounts (OVERWRITES their listed fields)
+npm run seed -- TEST-LDR    # add or reset ONE test account, nothing else is touched
+npm run test-login staff    # one-time sign-in link: manager | hr | finance | staff | bd | cs | leader
 ```
 Secrets go in `.env.local` (see `.env.example`). Never commit it.
 

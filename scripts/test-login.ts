@@ -1,8 +1,8 @@
 /**
  * Prints a one-time sign-in link for a TEST account (SPEC.md 14.1).
- *   npm run test-login manager|hr|finance|staff
+ *   npm run test-login manager|hr|finance|staff|bd|cs|leader
  * Runs only on the builder's computer. Never deployed (.vercelignore).
- * Refuses every email except the four plus-address test accounts.
+ * Refuses every email except the plus-address test accounts.
  */
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
@@ -14,12 +14,15 @@ const ALLOWED: Record<string, string> = {
   hr: "earvin+hr@icharge.com.ph",
   finance: "earvin+finance@icharge.com.ph",
   staff: "earvin+staff@icharge.com.ph",
+  bd: "earvin+bd@icharge.com.ph",
+  cs: "earvin+cs@icharge.com.ph",
+  leader: "earvin+leader@icharge.com.ph",
 };
 
 const group = (process.argv[2] ?? "").toLowerCase();
 const email = ALLOWED[group];
 if (!email) {
-  console.error("Use one of: manager, hr, finance, staff. (Only the four test accounts are allowed.)");
+  console.error("Use one of: manager, hr, finance, staff, bd, cs, leader. (Only the test accounts are allowed.)");
   process.exit(1);
 }
 

@@ -464,10 +464,13 @@ Menu items a person can't use are hidden.
   | HR | earvin+hr@icharge.com.ph |
   | Finance | earvin+finance@icharge.com.ph |
   | Staff | earvin+staff@icharge.com.ph |
+  | BD (Manager) | earvin+bd@icharge.com.ph |
+  | Customer service (Staff) | earvin+cs@icharge.com.ph |
+  | Leader, for automated tests only (added 7 Dec 2026, so tests never sign in as a real person) | earvin+leader@icharge.com.ph |
 
 - Created by a seed script in step 1a (department, supervisor and level already set), so testing does not depend on the approval flow.
 - **Getting a code for a test account:** if the company mail delivers plus addresses to earvin@, the code arrives there. If not (or while Resend only sends to earvin@), the builder runs a **local test script** (`npm run test-login <group>`) that prints a one-time sign-in link for that test account using the Supabase admin key. The script runs only on the builder's computer, is never deployed, and works only for the plus addresses above.
-- Before launch: the four plus-address accounts are deactivated (kept in the audit log); earvin@ stays as the real Leader-level account.
+- Before launch: all plus-address accounts are deactivated (kept in the audit log); earvin@ stays as the real Leader-level account.
 
 ## 15. Acceptance checks
 

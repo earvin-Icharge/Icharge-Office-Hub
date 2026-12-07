@@ -185,6 +185,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: There is no test Leader account, so Leader-only screens were tested with the real one; the scan script even defaulted to it.
 - Rule: NEVER sign a test in as a real person; use TEST- accounts only, and ask Earvin for a test account when a role has none.
 - Check: scripts/check-text-fits.mjs refuses any account that does not start with TEST-.
+- 2026-12-07: Earvin approved a test Leader. TEST-LDR exists; use WHO=TEST-LDR for Leader-only pages.
 
 ### L-019 · 2026-12-07 · Release 1.0.6 · [server]
 - What happened: Failed invite emails were not tried again by themselves, although 1.0.6 said "tried again every hour". Found on the first live check after the site came back.
@@ -197,6 +198,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The old test server was still running (the stop command used the wrong process name), so the new server with the test setting never started and the old one answered.
 - Rule: ALWAYS stop a test server by its real process name (next-server) and confirm the port is free before starting another; a test that passes when it must fail means the test setting did not arrive.
 - Check: The start log has no "address already in use", and the failing case really fails.
+
+### L-021 · 2026-12-07 · Test Leader · [testing]
+- What happened: The first all-pages scan as the new Test Leader ran out of time with nothing to show; every page read "no heading".
+- Root cause: A new account's first sign-in lands on the privacy notice, so no page opened; and the scan printed nothing until the end, so the cause was hidden.
+- Rule: ALWAYS take a new test account through first sign-in (privacy notice) before testing with it, and ALWAYS print each page's heading as a scan goes.
+- Check: scripts/check-text-fits.mjs prints one line per page with its heading; none says "no heading" or "404" for a page the role may open.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 

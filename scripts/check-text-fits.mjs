@@ -3,7 +3,7 @@
 // Run against a local build:  npm run build && npx next start -p 3107   then
 //   node scripts/check-text-fits.mjs            (all pages)
 //   OPEN=1 ONLY=/settings,/hr/checklists node scripts/check-text-fits.mjs   (with every Edit section opened)
-// Signs in as the Leader (IC-0001) with the service key from .env.local and removes its test device afterwards.
+// Signs in as a TEST- account (WHO=TEST-LDR for Leader-only pages) with the service key from .env.local and removes its test device afterwards.
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 require("dotenv").config({ path: new URL("../.env.local", import.meta.url).pathname, quiet: true });
@@ -83,12 +83,15 @@ for (const [W, mobile] of [[360, true], [1280, false]]) {
   await pg.goto(`${BASE}/auth/confirm?token_hash=${data.properties.hashed_token}&type=magiclink`);
   // The link page has a Continue button (L-014); never wait for "network idle", the app polls in the background (L-015).
   await pg.click("button[type=submit]"); await pg.waitForURL((u) => !u.pathname.startsWith("/auth"), { timeout: 30000 });
+  // A test account's first sign-in lands on the privacy notice: agree, as a new employee would (test accounts only, see WHO above).
+  if (new URL(pg.url()).pathname === "/privacy") { await pg.click("section form button"); await pg.waitForURL((u) => u.pathname !== "/privacy", { timeout: 30000 }); console.error(`${WHO} agreed to the privacy notice -> ${new URL(pg.url()).pathname}`); }
   const key = (await ctx.cookies()).find((c) => c.name === "oh_device")?.value;
   for (const path of PAGES) {
     await pg.goto(BASE + path, { waitUntil: "load" }); await pg.waitForSelector("main h1", { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(400);
     if (process.env.OPEN) await pg.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
     const r = await pg.evaluate(FIND); r.forEach((x) => report.push(`${W} ${path} :: ${x}`));
-    
+    // Progress as it goes (L-015), with the page heading so a hidden page ("404") is seen.
+    console.error(`${W} ${path} :: ${r.length} problem(s) :: ${await pg.locator("main h1").first().textContent({ timeout: 2000 }).catch(() => "no heading")}`);
   }
   await pg.evaluate(() => fetch("/auth/signout", { method: "POST" })).catch(() => {});
   if (key) await admin.from("user_devices").delete().eq("device_key", key).eq("profile_id", p.id);

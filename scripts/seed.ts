@@ -1,7 +1,8 @@
 /**
- * Creates the departments and the five test accounts (SPEC.md 14.1).
+ * Creates the departments and the test accounts (SPEC.md 14.1).
  * Runs only on the builder's computer:  npm run seed
- * Safe to run again: it updates what is already there.
+ * Safe to run again: it updates what is already there (it OVERWRITES the listed fields of every account below).
+ * To add or reset ONE account and touch nothing else:  npm run seed -- TEST-LDR
  */
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
@@ -44,7 +45,14 @@ const ACCOUNTS: Account[] = [
   { email: "earvin+staff@icharge.com.ph", name: "Test Staff", employee_id: "TEST-STF", position: "Operations associate", dept: "ops", access_level: "staff", supervisor: "earvin+manager@icharge.com.ph" },
   { email: "earvin+bd@icharge.com.ph", name: "Test BD", employee_id: "TEST-BD", position: "BD supervisor", dept: "bd", access_level: "manager", heads: "bd" },
   { email: "earvin+cs@icharge.com.ph", name: "Test CS", employee_id: "TEST-CS", position: "Customer service associate", dept: "cs", access_level: "staff" },
+  { email: "earvin+leader@icharge.com.ph", name: "Test Leader", employee_id: "TEST-LDR", position: "Test account (Leader screens)", dept: null, access_level: "leader" },
 ];
+
+// Optional: employee IDs to seed (e.g. TEST-LDR). With a list, departments and every other account are left alone.
+const ONLY = process.argv.slice(2).map((x) => x.toUpperCase());
+const TODO = ONLY.length ? ACCOUNTS.filter((a) => ONLY.includes(a.employee_id)) : ACCOUNTS;
+if (ONLY.length && TODO.length !== ONLY.length) throw new Error(`Unknown employee ID in: ${ONLY.join(", ")}`);
+if (TODO.some((a) => a.supervisor && !ACCOUNTS.some((b) => b.email === a.supervisor))) throw new Error("Supervisor not in the list");
 
 async function findUserId(email: string) {
   for (let page = 1; page < 50; page++) {
@@ -58,13 +66,17 @@ async function findUserId(email: string) {
 }
 
 async function main() {
-  const { error: deptErr } = await db.from("departments").upsert(DEPARTMENTS, { onConflict: "code" });
-  if (deptErr) throw deptErr;
+  if (!ONLY.length) {
+    const { error: deptErr } = await db.from("departments").upsert(DEPARTMENTS, { onConflict: "code" });
+    if (deptErr) throw deptErr;
+  }
   const { data: depts } = await db.from("departments").select("id, code");
   const deptId = (code: string | null) => (code ? depts!.find((d) => d.code === code)!.id : null);
 
   const ids: Record<string, string> = {};
-  for (const a of ACCOUNTS) {
+  // Sign-in users: the chosen accounts, plus their supervisors (looked up only, never changed).
+  const need = ACCOUNTS.filter((a) => TODO.includes(a) || TODO.some((t) => t.supervisor === a.email));
+  for (const a of need) {
     let id = await findUserId(a.email);
     if (!id) {
       const { data, error } = await db.auth.admin.createUser({ email: a.email, email_confirm: true });
@@ -74,7 +86,7 @@ async function main() {
     ids[a.email] = id;
   }
 
-  for (const a of ACCOUNTS) {
+  for (const a of TODO) {
     const { error } = await db.from("profiles").upsert(
       {
         id: ids[a.email],
