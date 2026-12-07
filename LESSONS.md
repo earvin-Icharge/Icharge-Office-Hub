@@ -12,7 +12,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done (phone layouts broke 4 times: L-002, L-010, L-011, L-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
-- ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle (X-003, repeated x7).
+- ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 
 ## Starter Rules (Next.js + Supabase + Vercel)
 
@@ -121,12 +121,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS use the phone's own fingerprint prompt in the app (QuickUnlock), and NEVER show one message for every kind of failure.
 - Check: Run the simulated-phone test: set up, wrong signature refused, right one unlocks.
 
-### L-007 · 2026-11-26 · Testing · [testing]
-- What happened: A browser test failed although the app was right.
-- Root cause: [role="alert"] also matches Next.js's empty route announcer, and fixed pauses raced the server.
-- Rule: ALWAYS target the app's own element (p[role="alert"]) and wait for the result, never a fixed pause.
-- Check: Run the test twice; both runs must pass.
-
 ### L-008 · 2026-11-25 · Database · [database]
 - What happened: Several SQL functions failed when first applied.
 - Root cause: Set-returning functions inside CASE; `text[] || 'x'` read as an array; a security_invoker view could not read hidden columns.
@@ -163,11 +157,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER use up a one-time token on a GET; show a page with a Continue button and sign in on the POST.
 - Check: Open the link twice with a plain request, then tap Continue: it must still sign in.
 
-### L-015 · 2026-12-01 · Full check · [testing]
+### L-015 · 2026-12-01 · Full check · [testing] · REPEATED x2
 - What happened: The all-pages test ran 30 minutes and was stopped with no result; its page-status check was also blind.
 - Root cause: It waited for "network idle", but the app polls in the background so idle never comes; and since loading screens were added, hidden pages answer 200 (the "404" is in the page).
-- Rule: NEVER wait for network idle in page tests (wait for load plus the app's own element), ALWAYS judge hidden pages by the page heading, and ALWAYS save results as the test goes.
-- Check: A 7-role sweep finishes in under 5 minutes and marks /nope-page as hidden.
+- Rule: NEVER wait for a fixed pause or network idle in page tests; wait for the result itself (the app's own element, e.g. p[role="alert"], not [role="alert"]). ALWAYS judge hidden pages by the page heading, and ALWAYS print each result as the test goes (merged L-007).
+- Check: A 7-role sweep finishes in under 5 minutes and marks /nope-page as hidden; run each test twice, both must pass.
+- Repeat 2026-12-07 (L-021): the Test Leader scan printed nothing until the end, so a stuck first sign-in stayed hidden. Guard: scripts/check-text-fits.mjs now prints each page and its heading as it goes.
 
 ### L-016 · 2026-12-01 · Release 1.0.6 · [database]
 - What happened: Rebuilding the new migration file failed, and an old version of one function was applied again.
@@ -215,7 +210,7 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
 - Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
 - Check: Each live address answers 200; turning a test address off makes the alert fire.
-- Office Hub, 2026-12-07: done. /api/health plus .github/workflows/uptime.yml (every 15 minutes); the test alert fired as issue 1.
+- Office Hub, 2026-12-07: done. /api/health plus .github/workflows/uptime.yml (every 15 minutes); the test alert fired as issue 1. Cause confirmed: Vercel account block, cleared when Vercel Pro and Supabase Pro were paid on 7 Dec.
 
 ### X-002 · 2026-12-01 · Both apps · [testing]
 - What happened: "Guards" were reported as added (openExact, clickTo in the browser test helper), but they are not in either repo. Only check-text-fits.mjs and check-json-params.mjs are saved.
@@ -260,6 +255,13 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Check: A new chat can say what is next by reading only the build status file and LESSONS.md.
 
 ## Archive
+
+### L-007 · 2026-11-26 · Testing · [testing]
+- What happened: A browser test failed although the app was right.
+- Root cause: [role="alert"] also matches Next.js's empty route announcer, and fixed pauses raced the server.
+- Rule: ALWAYS target the app's own element (p[role="alert"]) and wait for the result, never a fixed pause.
+- Check: Run the test twice; both runs must pass.
+- Archived 2026-12-07: merged into L-015 (same rule: wait for the result, never a pause).
 
 ### L-012 · 2026-11-26 · Testing · [testing]
 - What happened: The first text-overflow scan missed problems found by eye.
