@@ -14,6 +14,18 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 
+## Every app: start and finish (follow always)
+
+Start: before the first code of any app, phase or release.
+- ALWAYS read this file (Top Rules, "Before building", Cross-project lessons) first, and tell Earvin the 3–5 rules that apply before building.
+- ALWAYS ask the pre-flight questions and confirm the platforms and the account (office or family) before creating anything (see "Before building").
+- ALWAYS keep one chat per app and per release; NEVER do or report another app's work in an app's chat.
+
+Finish: after each phase, each release, and when an app is finished.
+- ALWAYS do a lessons review before saying it is finished: go through the chat, commits, failed commands, fixes that took more than one try, and everything Earvin corrected or reported, and record every one as a lesson now (LESSONS-SPEC.md Section 2 lists what counts).
+- ALWAYS mark repeats (REPEATED xN, add a guard, move to Top Rules), and mark any lesson that can happen in other apps "Cross-app" in the report, so a lessons chat copies it to every app's LESSONS.md as X-xxx.
+- ALWAYS write "Lessons review done: date, N new lessons" in the build status file, and give Earvin the Section 6 table; if none, say "No new lessons this session."
+
 ## Starter Rules (Next.js + Supabase + Vercel)
 
 - ALWAYS make database changes as migration files, never by editing in the Supabase dashboard only.
