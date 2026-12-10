@@ -3,9 +3,9 @@
 Work + HR app for iCharge staff. The full plan is in [SPEC.md](SPEC.md).
 
 ## Build status
-All steps 1–12 of SPEC.md are built. Current website version: 1.0.6 (1 Dec 2026: fixes from the full check; see `supabase/migrations/20261201000033_full_check_fixes.sql`). Live at icharge-office-hub.vercel.app since 25 Nov 2026. (Down 30 Nov to 7 Dec 2026: Vercel account block; Vercel Pro and Supabase Pro paid 7 Dec, 1.0.6 deployed the same day.) Android app: direct download at /download (see mobile/README.md). Step 13 store apps (Capacitor) stay optional.
+All steps 1–12 of SPEC.md are built. Current website version: 1.0.7 (10 Dec 2026: working hours typed by HR, "At work" attendance, What's new shown once per version; 1.0.6 was the 1 Dec 2026 fixes from the full check, `supabase/migrations/20261201000033_full_check_fixes.sql`). Live at icharge-office-hub.vercel.app since 25 Nov 2026. (Down 30 Nov to 7 Dec 2026: Vercel account block; Vercel Pro and Supabase Pro paid 7 Dec, 1.0.6 deployed the same day.) Android app: direct download at /download (see mobile/README.md). Step 13 store apps (Capacitor) stay optional.
 
-Lessons review done: 10 Dec 2026 (attendance "At work" change), 0 new lessons.
+Lessons review done: 10 Dec 2026 (attendance "At work" change; What's new box, release 1.0.7), 1 new lesson (L-029).
 
 Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails).
 
@@ -48,7 +48,7 @@ Secrets go in `.env.local` (see `.env.example`). Never commit it.
 
 ## Releasing a new version
 1. Raise `APP_VERSION` in `src/lib/version.ts`.
-2. Add a row to `app_releases` with the same version and What's new (English + 简体中文).
+2. Add a row to `app_releases` with the same version and What's new (English + 简体中文). Do both for every publish that changes what people see or a rule; the box shows once per version on each device (LESSONS L-029).
 3. Push to a branch: Vercel makes a private test link. Check it.
 4. Merge to `main`: it goes live, and open apps show "New version ready · Update now".
 5. Problem? Vercel › Deployments › previous one › Instant Rollback.

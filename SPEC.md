@@ -131,7 +131,7 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 
 ### 3.6 App updates (OTA)
 - **Everyone gets updates over the air:** a new version goes live when the builder pushes it to `main` (Vercel). No reinstall, no app store.
-- **Update button for staff:** when a new version is ready, a banner shows **"New version ready · Update now"**. One tap saves any unsent time-in or form, reloads the app and shows **"What's new"** (2–5 lines, English and 简体中文).
+- **Update button for staff:** when a new version is ready, a banner shows **"New version ready · Update now"**. One tap saves any unsent time-in or form, reloads the app and shows **"What's new"** (2–5 lines, English and 简体中文). The box shows once for each version on each device, until "Got it" is tapped; an update with the same version number shows nothing, so every publish that changes what people see gets a new version number and its own What's new.
 - **Never interrupts:** the banner waits while someone is in the middle of a time-in, selfie or form; nothing is lost.
 - **Settings › App updates (Leader only):**
   - Current version, release date and "What's new" text (written by the builder with each release).

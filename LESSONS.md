@@ -261,6 +261,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: When a page has more than one way to do something and one is not working yet, ALWAYS name the exact button to press and say which one not to use.
 - Check: Every sign-in step names the button ("Sign in with Microsoft").
 
+### L-029 · 2026-12-10 · App updates · [deploy]
+- What happened: The "What's new in version 1.0.6" box came back after every "Update now" tap; Earvin saw it many times, with text that was out of date after the 10 Dec changes.
+- Root cause: I published several updates after 1.0.6 without raising the version number or writing What's new (the release steps say to do both); and the app showed the box after every Update tap, even for a version the device had already seen.
+- Rule: ALWAYS raise APP_VERSION and add its app_releases row in the same commit as any publish that changes what people see or a rule; NEVER show What's new for a version the device has already seen.
+- Check: `node scripts/e2e/whats-new.mjs` prints ALL PASS (on the old version its checks C and D fail). Guard: that test; README "Releasing a new version" step 2.
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.

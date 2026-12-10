@@ -9,7 +9,6 @@ import { saveFcmToken } from "@/app/actions/quick";
 import { hasNativeAlerts, nativeAlertToken } from "@/lib/native";
 
 const CHECK_EVERY_MS = 5 * 60 * 1000;
-const WHATS_NEW_PENDING = "oh_whats_new_pending";
 const SEEN_VERSION = "oh_seen_version";
 
 type VersionInfo = { version: string; build: string; minVersion: string | null; whatsNew: { version: string; en: string; zh: string } | null };
@@ -104,17 +103,18 @@ export function AppRuntime() {
     nativeAlertToken().then((token) => { if (token) saveFcmToken(token).catch(() => undefined); }).catch(() => undefined);
   }, []);
 
-  // What's new: after tapping Update, or the first time this version opens on this device.
+  // What's new: once for each version on each device, until "Got it" is tapped. Never on a device's first visit, and never
+  // again for a version already seen: "Update now" loads a newer build, which often has the same version number (LESSONS L-029).
   useEffect(() => {
-    const pending = store("get", WHATS_NEW_PENDING);
+    store("del", "oh_whats_new_pending"); // flag left behind by versions up to 1.0.6
     const seen = store("get", SEEN_VERSION);
-    store("set", SEEN_VERSION, APP_VERSION);
-    if (!pending && (!seen || seen === APP_VERSION)) return;
-    store("del", WHATS_NEW_PENDING);
+    if (seen === APP_VERSION) return;
+    if (!seen) { store("set", SEEN_VERSION, APP_VERSION); return; }
     fetch(`/api/version?v=${APP_VERSION}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((info: VersionInfo) => {
         if (info.whatsNew) setWhatsNew({ version: info.whatsNew.version, text: locale === "zh-Hans" ? info.whatsNew.zh : info.whatsNew.en });
+        else store("set", SEEN_VERSION, APP_VERSION);
       })
       .catch(() => undefined);
   }, [locale]);
@@ -145,7 +145,7 @@ export function AppRuntime() {
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-2">
               {whatsNew.text.split("\n").filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}
             </ul>
-            <button type="button" onClick={() => setWhatsNew(null)} className="mt-1 h-11 rounded-xl bg-charge text-base font-bold text-forest">{t("gotIt")}</button>
+            <button type="button" onClick={() => { store("set", SEEN_VERSION, APP_VERSION); setWhatsNew(null); }} className="mt-1 h-11 rounded-xl bg-charge text-base font-bold text-forest">{t("gotIt")}</button>
           </div>
         </div>
       )}
