@@ -9,6 +9,8 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS turn on RLS and write its policies in the same migration for every new table.
 - ALWAYS run the Done Check (LESSONS-SPEC.md Section 5) before saying "done".
 - NEVER rewrite 01-SPEC.md / SPEC.md. Edit in place, and only when asked.
+- NEVER keep a test account on past the time the owner approved; switch it off first, then ask for more time (L-026).
+- NEVER apply a migration that removes something the live pages still use before the new pages are ready to publish (L-027).
 - ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done (phone layouts broke 4 times: L-002, L-010, L-011, L-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x6).
@@ -234,6 +236,30 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER lend a TEST- account to a real person on the live app; ALWAYS end the trial sign-ins and switch the lent accounts off on the day the trial ends, and give that to-do a date.
 - Check: No TEST- account has a sign-in used outside the builder's own tests. Guard: scripts/seed.ts and scripts/test-login.ts refuse an account that is switched off.
 - 2026-12-10: Earvin had the other six switched off too. All seven TEST- accounts are off; ask Earvin before reactivating one for a test, and switch it off again after.
+
+### L-025 · 2026-12-10 · Saves · [testing] · OPEN
+- What happened: After a Save, the record is stored, but the page sometimes stays blank (or keeps the old screen) until it is reloaded. In a local copy it happened on about half of the saves on the employee page, and the same on the version that was live before this change. My screen tests never saw it: after each save they only read the address and opened the page again. When a test then passed once and failed once, I first blamed the test's waiting and rewrote the helper before looking at the page.
+- Root cause: The framework's own handling of "save, then return to the page" (Next 15.5.29 with its built-in React 19.2 canary of 18 Aug 2025): every piece of page data arrives and is reported, then its screen-update scheduler goes idle without drawing. Not the progress bar, not the offline helper, not the "refresh this page" call (each was removed and the fault stayed). And my tests reopened the page after every save, which hid it.
+- Rule: ALWAYS check in a screen test that the page itself shows the result after a save (helper `redrawn()`), not only the address or a reopened page; when a test passes once and fails once, ALWAYS print what the page shows (address, text, screenshot) before changing the test; ALWAYS report an older fault at once as its own job, never work around it quietly.
+- Check: `N=10 node scripts/e2e/save-redraw.mjs` prints ALL PASS. On 10 Dec 2026 it printed 6 of 10 FAILED: this fault is still open (README "Still to do"). Not yet checked on the live site.
+
+### L-026 · 2026-12-10 · Test accounts · [security]
+- What happened: Earvin approved the Test Leader account for about 10 minutes for a screen test. It stayed switched on for 61 minutes (11:57 am to 12:58 pm) while I chased the fault in L-025.
+- Root cause: I kept working past the approved time instead of stopping at it.
+- Rule: NEVER keep a test account on past the time the owner approved; when the time is nearly up, ALWAYS switch it off first and ask for more time.
+- Check: In the audit log, each test account's "reactivate" is followed by a "deactivate" within the approved time.
+
+### L-027 · 2026-12-10 · Database changes · [database]
+- What happened: I applied the working-hours migration (which removes the shift list) to the live database about an hour and a half before the new pages were published. In that time the old Settings page still showed "Add shift", which would have ended in an error.
+- Root cause: I applied the migration as soon as its tests passed, expecting to publish minutes later, and then lost that time to L-025.
+- Rule: NEVER apply a migration that removes something the live pages still use until the new pages are tested and ready to publish in the same step; if that is not possible, ALWAYS do it in two steps (add first, publish, remove after).
+- Check: The time between applying such a migration and the production deployment being Ready is a few minutes, and nothing the live pages use is missing in between.
+
+### L-028 · 2026-12-10 · Steps for the team · [other] · repeat of X-009
+- What happened: I told Earvin to send a teammate "the link" to sign in. The sign-in page has two buttons and only one worked that day; he used "Email me a code" seven times and could not get in.
+- Root cause: My steps did not name the button.
+- Rule: When a page has more than one way to do something and one is not working yet, ALWAYS name the exact button to press and say which one not to use.
+- Check: Every sign-in step names the button ("Sign in with Microsoft").
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 

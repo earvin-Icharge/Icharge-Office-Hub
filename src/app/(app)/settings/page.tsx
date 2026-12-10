@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 import { ChevronRight, X } from "lucide-react";
 import { AppVersionCard } from "@/components/AppVersionCard";
 import { Flash } from "@/components/Flash";
-import { DayChips, NumberUnit, SaveButton, SettingRow, Switch, TimeInput, WrapField, inputCls } from "@/components/SettingsUi";
+import { DayChips, NumberUnit, SaveButton, SettingRow, Switch, TimeInput, inputCls } from "@/components/SettingsUi";
 import { createClient } from "@/lib/supabase/server";
 import { getDepartments, getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
-import { saveDepartment, saveDomain, saveSettings, saveShift } from "./actions";
+import { saveDepartment, saveDomain, saveSettings } from "./actions";
 
 export const metadata = { title: "Settings" };
 const card = "flex max-w-[860px] flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -22,9 +22,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const supabase = await createClient();
   const leader = viewer.level === "leader", hr = viewer.hr || leader;
-  const [{ data: settings }, { data: lead }, depts, people, { data: domains }, { data: shifts }] = await Promise.all([
+  const [{ data: settings }, { data: lead }, depts, people, { data: domains }] = await Promise.all([
     supabase.from("app_settings").select("key, value"), supabase.rpc("is_cs_lead"), getDepartments(), getPeople(),
-    leader ? supabase.from("allowed_email_domains").select("domain") : Promise.resolve({ data: null }), supabase.from("shifts").select("*").order("name"),
+    leader ? supabase.from("allowed_email_domains").select("domain") : Promise.resolve({ data: null }),
   ]);
   const val = (k: string) => settings?.find((x) => x.key === k)?.value;
   const days = (k: string, d: number[]) => (Array.isArray(val(k)) ? (val(k) as number[]).map(Number) : d);
@@ -88,25 +88,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </>
           ))}
 
-          <section className={card}>
-            <div><h2 className="text-base font-bold">{t("shifts")}</h2><p className="text-xs text-muted">{t("h.shifts")}</p></div>
-            <ul className="flex flex-col gap-3">
-              {[...(shifts ?? []), {}].map((s: { id?: string; name?: string; start_time?: string; end_time?: string; days?: number[]; grace_minutes?: number }) => (
-                <li key={s.id ?? "new"} className={`rounded-xl border p-3 ${s.id ? "border-line" : "border-dashed border-field"}`}>
-                  <form action={saveShift} className="flex flex-col gap-3">
-                    {s.id && <input type="hidden" name="id" value={s.id} />}
-                    <WrapField name="name" required value={s.name} label={t("shiftName")} placeholder={t("addShift")} className="font-semibold" />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <TimeInput name="start_time" value={s.start_time ?? "08:00"} label={t("k.work_start")} /><span className="text-sm text-muted">{t("to")}</span><TimeInput name="end_time" value={s.end_time ?? "17:00"} label={t("k.work_end")} />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{t("grace")}</span><NumberUnit name="grace" value={s.grace_minutes ?? 0} unit={t("u.minutes")} label={t("grace")} /></div>
-                    <DayChips name="days" days={(s.days ?? [1, 2, 3, 4, 5]).map(Number)} labels={dayLabels} />
-                    <SaveButton label={s.id ? t("save") : t("addShift")} />
-                  </form>
-                </li>
-              ))}
-            </ul>
-          </section>
         </>
       )}
 

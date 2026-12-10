@@ -1,0 +1,56 @@
+// Shared browser-test helper (LESSONS X-003, L-015): TEST- accounts only, exact addresses, and waits for the result itself
+// (the address or the app's own element), never for a pause, "network idle" or a page "load" event.
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+require("dotenv").config({ path: new URL("../../.env.local", import.meta.url).pathname, quiet: true });
+const { createClient } = require("@supabase/supabase-js");
+export const { chromium } = require("playwright");
+export const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+export const BASE = process.env.BASE || "http://localhost:3107";
+
+/** A test account by employee ID. Refuses anything that is not a TEST- account, or one that is switched off. */
+export async function testAccount(employeeId) {
+  if (!employeeId.startsWith("TEST-")) throw new Error("Tests use TEST- accounts only.");
+  const { data, error } = await admin.from("profiles").select("id, email, active").eq("employee_id", employeeId).single();
+  if (error) throw error;
+  return data;
+}
+
+/** Sign a browser page in as a test account (one-time link, then the Continue button). Returns a function that signs out and removes the test device. */
+export async function signIn(ctx, pg, account) {
+  if (!account.active) throw new Error(`${account.email} is switched off. Ask the owner before switching a test account on.`);
+  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: account.email });
+  if (error) throw error;
+  await pg.goto(`${BASE}/auth/confirm?token_hash=${data.properties.hashed_token}&type=magiclink`);
+  await pg.click("button[type=submit]");
+  await pg.waitForFunction(() => !location.pathname.startsWith("/auth"), null, { timeout: 30000 });
+  if (new URL(pg.url()).pathname === "/privacy") { await pg.click("section form button"); await pg.waitForFunction(() => location.pathname !== "/privacy", null, { timeout: 30000 }); }
+  const key = (await ctx.cookies()).find((c) => c.name === "oh_device")?.value;
+  return async () => {
+    await pg.evaluate(() => fetch("/auth/signout", { method: "POST" })).catch(() => {});
+    if (key) await admin.from("user_devices").delete().eq("device_key", key).eq("profile_id", account.id);
+  };
+}
+
+/** Open an exact address and wait for the app's own element. */
+export async function openExact(pg, path, selector) {
+  await pg.goto(BASE + path, { waitUntil: "commit" });
+  await pg.waitForSelector(selector, { timeout: 20000 });
+  if (new URL(pg.url()).pathname !== new URL(BASE + path).pathname) throw new Error(`Wanted ${path}, got ${new URL(pg.url()).pathname}`);
+}
+
+/**
+ * Click a save button and wait for the server's own answer to that save: the address it sends the page to, with ?ok= or ?error=.
+ * This is the result itself. It does not depend on the page redrawing (see redrawn() and scripts/e2e/save-redraw.mjs, LESSONS L-025).
+ */
+export async function clickAndWaitResult(pg, selector) {
+  const answer = pg.waitForResponse((r) => r.request().method() === "POST" && r.headers()["x-action-redirect"] !== undefined, { timeout: 30000 });
+  await pg.click(selector);
+  const to = (await answer).headers()["x-action-redirect"].replace(/;(push|replace)$/, "");
+  return new URL(to, BASE).searchParams;
+}
+
+/** After a save: true when the page itself shows the green "saved" line or the red reason without a reload. */
+export async function redrawn(pg, ms = 8000) {
+  return pg.locator("p[role=status], p[role=alert]").first().waitFor({ timeout: ms }).then(() => true, () => false);
+}

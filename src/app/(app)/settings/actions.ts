@@ -41,9 +41,6 @@ export async function saveDepartment(f: FormData) {
 export async function saveDomain(f: FormData) {
   go((await rpc("save_email_domain", { p_domain: s(f, "domain"), p_remove: s(f, "remove") === "1" })).error);
 }
-export async function saveShift(f: FormData) {
-  go((await rpc("save_shift", { p_id: s(f, "id") || null, p_name: s(f, "name").replace(/\s*\n+\s*/g, " "), p_start: s(f, "start_time"), p_end: s(f, "end_time"), p_days: f.getAll("days").map(Number).sort((a, b) => a - b), p_grace: Number(s(f, "grace") || 0) })).error);
-}
 export async function trashAction(f: FormData) {
   const { error } = await rpc("trash_action", { p_kind: s(f, "kind"), p_id: s(f, "id"), p_restore: s(f, "restore") === "1" });
   revalidatePath("/trash");

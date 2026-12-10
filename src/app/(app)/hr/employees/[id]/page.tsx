@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Flash } from "@/components/Flash";
+import { DayChips, NumberUnit, TimeInput } from "@/components/SettingsUi";
 import { createClient } from "@/lib/supabase/server";
 import { getDepartments, getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
@@ -29,14 +30,20 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   const t = await getTranslations("hr");
   const format = await getFormatter();
   const d = (x?: string | null) => (x ? format.dateTime(new Date(`${x}T12:00:00Z`), { day: "numeric", month: "short", year: "numeric" }) : "—");
+  const dayLabels = (await getTranslations("settings")).raw("dayShort") as string[];
+  const clock = (x: string) => format.dateTime(new Date(`1970-01-01T${x.slice(0, 5)}:00Z`), { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
   const supabase = await createClient();
   const { data: p } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
   if (!p) notFound();
   const own = id === viewer.id;
-  const [{ data: canView }, { data: canEdit }, { data: rec }, depts, people, { data: shifts }] = await Promise.all([
+  const [{ data: canView }, { data: canEdit }, { data: rec }, depts, people] = await Promise.all([
     supabase.rpc("can_view_employment", { p_profile: id }), supabase.rpc("can_edit_hr", { p_profile: id }),
-    supabase.from("hr_records").select("*").eq("profile_id", id).maybeSingle(), getDepartments(), getPeople(), supabase.from("shifts").select("id, name"),
+    supabase.from("hr_records").select("*").eq("profile_id", id).maybeSingle(), getDepartments(), getPeople(),
   ]);
+  // The person's own working hours (typed by HR). Not set = no late or undertime.
+  const hours = rec?.shift_start && rec?.shift_end
+    ? `${clock(rec.shift_start)} – ${clock(rec.shift_end)} · ${(rec.shift_days ?? []).map((n: number) => dayLabels[n - 1]).join(", ")}${rec.shift_grace ? ` · ${t("f.hoursGrace", { n: rec.shift_grace })}` : ""}`
+    : t("f.hoursNotSet");
   const fullPrivate = viewer.level === "leader" || viewer.hr;
   const canPrivate = own || fullPrivate || viewer.finance;
   const showPrivate = canPrivate && (sp.show === "1" || own);
@@ -80,7 +87,15 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                   <label className={lab}>{t("f.regularization")}<input type="date" name="regularization_date" defaultValue={rec?.regularization_date ?? ""} className={field} /></label>
                   <label className={lab}>{t("f.end")}<input type="date" name="end_date" defaultValue={rec?.end_date ?? ""} className={field} /></label>
                   <label className={lab}>{t("f.setup")}<select name="work_setup" defaultValue={rec?.work_setup ?? "office"} className={field}>{["office", "wfh", "hybrid"].map((x) => <option key={x} value={x}>{t(`setupV.${x}`)}</option>)}</select></label>
-                  <label className={lab}>{t("f.shift")}<select name="shift_id" defaultValue={rec?.shift_id ?? ""} className={field}><option value="">—</option>{(shifts ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+                  <fieldset className="flex flex-col gap-2.5 rounded-xl border border-line p-3 sm:col-span-2">
+                    <legend className="px-1 text-xs font-semibold">{t("f.hours")}</legend>
+                    <p className="text-xs leading-relaxed text-muted">{t("f.hoursHelp")}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <TimeInput name="shift_start" value={rec?.shift_start} label={t("f.hoursStart")} min="08:00" max="20:00" /><span className="text-sm text-muted">{t("f.hoursTo")}</span><TimeInput name="shift_end" value={rec?.shift_end} label={t("f.hoursEnd")} min="08:00" max="20:00" />
+                    </div>
+                    <DayChips name="shift_days" days={(rec?.shift_days ?? [1, 2, 3, 4, 5]).map(Number)} labels={dayLabels} />
+                    <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{t("f.grace")}</span><NumberUnit name="shift_grace" value={rec?.shift_grace ?? 0} unit={t("f.graceUnit")} label={t("f.grace")} /></div>
+                  </fieldset>
                   <button className={`${btn} bg-charge font-bold text-forest`}>{t("save")}</button>
                 </form>
               ) : (
@@ -89,7 +104,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                   <dt className="text-muted">{t("f.start")}</dt><dd>{d(rec?.start_date)}</dd>
                   <dt className="text-muted">{t("f.regularization")}</dt><dd>{d(rec?.regularization_date)}</dd>
                   <dt className="text-muted">{t("f.setup")}</dt><dd>{rec ? t(`setupV.${rec.work_setup}`) : "—"}</dd>
-                  <dt className="text-muted">{t("f.shift")}</dt><dd>{(shifts ?? []).find((x) => x.id === rec?.shift_id)?.name ?? "—"}</dd>
+                  <dt className="text-muted">{t("f.hours")}</dt><dd>{hours}</dd>
                   <dt className="text-muted">{t("f.supervisor")}</dt><dd>{name(p.supervisor_id)}</dd>
                 </dl>
               )}

@@ -24,8 +24,8 @@ export function NumberUnit({ name, value, unit, min = 0, step = 1, label }: { na
   );
 }
 
-export function TimeInput({ name, value, label }: { name: string; value: unknown; label: string }) {
-  return <input name={name} type="time" defaultValue={typeof value === "string" ? value.slice(0, 5) : ""} aria-label={label} className={`${inputCls} w-[9.5rem]`} />;
+export function TimeInput({ name, value, label, min, max }: { name: string; value: unknown; label: string; min?: string; max?: string }) {
+  return <input name={name} type="time" min={min} max={max} defaultValue={typeof value === "string" ? value.slice(0, 5) : ""} aria-label={label} className={`${inputCls} w-[9.5rem]`} />;
 }
 
 /** Mon–Sun buttons; ticked days are sent as numbers 1–7. */

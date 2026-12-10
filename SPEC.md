@@ -79,7 +79,7 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 | Dashboard | Whole company | Own department | HR view: attendance and leave | Finance view: money-related issues | — |
 | Excel exports | All | Own team's tasks and attendance | HR data | Attendance and leave for payroll; finance issues | Own data |
 | Accounts and access | Approves every access request, invite and access change | — | Proposes access (level, department) for requests and invites; deactivates Staff and Manager accounts | — | — |
-| Settings | All, incl. App updates (3.6) | CS lead: CS KPI targets (with the Leader), quick replies, CS working hours. Ops head: field sites list (with HR). Other Managers: — | HR settings: leave types, holidays, shifts, field sites, checklists, location radius, retention | — | Own language and notifications |
+| Settings | All, incl. App updates (3.6) | CS lead: CS KPI targets (with the Leader), quick replies, CS working hours. Ops head: field sites list (with HR). Other Managers: — | HR settings: leave types, holidays, field sites, checklists, location radius, retention; each person's working hours on the employee page (5.2) | — | Own language and notifications |
 | Audit log | View all | — | View HR changes | — | — |
 | Trash | Restore or delete permanently | — | — | — | — |
 
@@ -289,7 +289,7 @@ For each Customer service (CS) person to follow every customer transaction they 
 ## 5. HR module
 
 ### 5.1 Employee records (201 file)
-Fields: employee ID, name, position, department, supervisor, employment status (Probationary / Regular / Contractual / Project-based / Resigned), start date, regularization date, end date, work setup (Office / WFH / Hybrid), shift, contact details, emergency contact.
+Fields: employee ID, name, position, department, supervisor, employment status (Probationary / Regular / Contractual / Project-based / Resigned), start date, regularization date, end date, work setup (Office / WFH / Hybrid), own working hours (start, end, working days, grace minutes; 5.2), contact details, emergency contact.
 - **Restricted fields** (address, government IDs, documents, private HR notes) follow the access table: Leader and HR full; Finance views government ID numbers only; Managers none.
 - Reminder to HR and the Manager 30 days before a probationary period ends (default 6 months, setting).
 - Documents stored in a private bucket; opened only through short-lived signed links.
@@ -316,7 +316,7 @@ Fields: employee ID, name, position, department, supervisor, employment status (
 - **Managers see status only** ("Location verified" or the distance), never GPS points or selfies.
 - **Location is read only at the moment of time-in and time-out.** No tracking during the day.
 - A change of WFH address needs HR approval before the new pin is used.
-- Shift schedules per employee; late and undertime minutes calculated automatically. **Owner decisions (1 Dec 2026):** when the phone is online the official time is the server's clock (the phone's time is kept only for a record saved without signal, which is flagged for HR); no late or undertime on a holiday or an approved leave day; an HR correction recalculates late and undertime.
+- Working hours per employee; late and undertime minutes calculated automatically. **Owner decisions (10 Dec 2026):** there is no list of shifts. HR (or a Leader) types each person's own start time, end time, working days and grace minutes on the employee page; the times must be from 8:00 am to 8:00 pm. A person whose hours HR has not set gets no late and no undertime. **Owner decisions (1 Dec 2026):** when the phone is online the official time is the server's clock (the phone's time is kept only for a record saved without signal, which is flagged for HR); no late or undertime on a holiday or an approved leave day; an HR correction recalculates late and undertime.
 - Missing time-out is flagged for the employee and HR.
 - **No signal:** the time-in is stored on the phone with the phone's time, GPS point and selfie, and uploaded when the connection returns. The record keeps both the phone time and the time the server received it; a gap over 30 minutes (setting) is flagged for HR.
 - HR can correct an attendance record only with a reason; the correction is in the audit log.
@@ -389,7 +389,7 @@ Excel export: tasks, projects, issues, attendance, leave balances, performance s
 - **Leader:** departments, positions, issue types and targets, reminder and escalation timings, office location pin, access levels, allowed email domains, sign-in session length, quick sign-in rules (lock after 12 h, email code every 90 days), App updates (3.6), everything below.
 - **CS lead:** CS KPI targets (with the Leader), quick replies, CS working hours.
 - **Ops head:** field sites list (kiosk and venue pins), shared with HR.
-- **HR:** shifts, working days and hours, field sites list (kiosk and venue pins, shared with the Ops head), holidays, leave types and balances, onboarding/offboarding checklists, location check radius, selfie required (on/off), location and selfie retention periods.
+- **HR:** working days and hours of the company week (task reminders and working-day counts; each person's own hours are typed on the employee page, 5.2), field sites list (kiosk and venue pins, shared with the Ops head), holidays, leave types and balances, onboarding/offboarding checklists, location check radius, selfie required (on/off), location and selfie retention periods.
 - **Everyone:** own language and notification channels; quick sign-in (fingerprint or PIN) and own devices in My profile.
 
 ## 12. Pages
@@ -413,11 +413,11 @@ Menu items a person can't use are hidden.
 - `meetings`, `meeting_attendees`
 - `issue_types` (id, name, department_id, default_owner_id, backup_id, respond_minutes, fix_minutes, is_finance, **business**)
 - `issues` (id, type_id, **business**, title, source, location, severity, owner_id, reported_by, amount, status, reported_at, acknowledged_at, resolved_at, closed_at, notes)
-- `hr_records` (profile_id, employment_status, start_date, regularization_date, end_date, work_setup, shift_id, emergency_contact) — Leader, HR; Manager for own team; Finance view
+- `hr_records` (profile_id, employment_status, start_date, regularization_date, end_date, work_setup, shift_start, shift_end, shift_days, shift_grace, emergency_contact) — Leader, HR; Manager for own team; Finance view
 - `hr_private` (profile_id, address, wfh_lat, wfh_lng, gov_ids, private_notes) — Leader and HR; Finance may read gov_ids only (through a view)
 - `documents` — Leader and HR
 - `field_sites` (id, name, business, lat, lng, radius_m, active)
-- `shifts`, `attendance` (profile_id, date, time_in, time_out, mode (office / wfh / field), field_site_id, field_other_reason, device_time_in, received_at, sent_late, late_minutes, undertime_minutes, in_distance_m, out_distance_m, location_ok, employee_reason, flags)
+- `attendance` (profile_id, date, time_in, time_out, mode (office / wfh / field), field_site_id, field_other_reason, device_time_in, received_at, sent_late, late_minutes, undertime_minutes, in_distance_m, out_distance_m, location_ok, employee_reason, flags)
 - `attendance_location` (attendance_id, in_lat, in_lng, in_accuracy_m, out_lat, out_lng, selfie_path) — employee (own), HR and Leader only
 - `leave_types`, `leave_balances`, `leave_requests` (status, approver_id, reason)
 - `holidays`
