@@ -20,11 +20,14 @@ export default async function TeamPage() {
   const team = viewer.level === "leader" ? people : (await Promise.all(people.map(async (p) => ((await supabase.rpc("is_manager_of", { target_id: p.id })).data ? p : null)))).filter(Boolean) as typeof people;
   const ids = team.map((p) => p.id);
   const today = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
-  const [{ data: tasks }, { data: att }, { data: leave }] = await Promise.all([
+  const [{ data: tasks }, { data: att }, { data: leave }, { data: atWorkIds }] = await Promise.all([
     ids.length ? supabase.from("tasks").select("owner_id, due_at").in("owner_id", ids).is("deleted_at", null).in("status", ["todo", "in_progress", "waiting"]).eq("assign_state", "accepted") : Promise.resolve({ data: [] }),
     ids.length ? supabase.from("attendance").select("profile_id, mode, time_in, location_ok, in_distance_m").in("profile_id", ids).eq("day", today) : Promise.resolve({ data: [] }),
     ids.length ? supabase.from("leave_requests").select("id, profile_id, start_date, end_date, status").in("profile_id", ids).in("status", ["approved", "pending"]).gte("end_date", today) : Promise.resolve({ data: [] }),
+    supabase.rpc("at_work_without_time_in", { p_day: today }),
   ]);
+  // No time-in and no approved leave on a working day counts as at work (owner, 10 Dec 2026). On a day off the pill is a dash.
+  const atWork = new Set((atWorkIds ?? []) as string[]);
   const now = Date.now();
   if (!team.length) return <p className="text-sm text-muted">{t("none")}</p>;
   const rows = team.map((p) => {
@@ -33,7 +36,7 @@ export default async function TeamPage() {
     const a = (att ?? []).find((x) => x.profile_id === p.id);
     const onLeave = (leave ?? []).find((x) => x.profile_id === p.id && x.status === "approved" && x.start_date <= today && x.end_date >= today);
     const pend = (leave ?? []).filter((x) => x.profile_id === p.id && x.status === "pending").length;
-    const todayPill = onLeave ? <Pill tone="wait">{t("onLeave")}</Pill> : a ? <Pill tone={a.location_ok ? "ok" : "wait"}>{ta(a.mode)} · {format.dateTime(new Date(a.time_in), { hour: "numeric", minute: "2-digit" })}{a.location_ok ? ` · ${ta("verified")}` : a.in_distance_m ? ` · ${ta("awayM", { m: a.in_distance_m })}` : ""}</Pill> : <Pill>{t("notIn")}</Pill>;
+    const todayPill = onLeave ? <Pill tone="wait">{t("onLeave")}</Pill> : a ? <Pill tone={a.location_ok ? "ok" : "wait"}>{ta(a.mode)} · {format.dateTime(new Date(a.time_in), { hour: "numeric", minute: "2-digit" })}{a.location_ok ? ` · ${ta("verified")}` : a.in_distance_m ? ` · ${ta("awayM", { m: a.in_distance_m })}` : ""}</Pill> : atWork.has(p.id) ? <Pill tone="ok">{t("atWork")}</Pill> : <span className="text-muted">—</span>;
     return { p, open: mine.length, over, pend, todayPill };
   });
   const name = (p: (typeof team)[number]) => <Link href={`/performance?who=${p.id}`} className="font-semibold text-leaf hover:underline">{p.name}</Link>;

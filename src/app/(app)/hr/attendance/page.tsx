@@ -13,9 +13,9 @@ import { ClockPanel } from "./ClockPanel";
 import { WfhRequest } from "./WfhRequest";
 
 export const metadata = { title: "Attendance" };
-type Att = { id: string; profile_id: string; day: string; mode: string; time_in: string; time_out: string | null; late_minutes: number; undertime_minutes: number;
+type Att = { id: string; profile_id: string; day: string; mode: string; time_in: string; time_out: string | null;
   in_distance_m: number | null; location_ok: boolean | null; flags: string[]; reviewed_at: string | null; device_time_in: string | null; received_at_in: string; corrected: boolean; field_other_reason: string | null; employee_reason: string | null };
-const SEL = "id, profile_id, day, mode, time_in, time_out, late_minutes, undertime_minutes, in_distance_m, location_ok, flags, reviewed_at, device_time_in, received_at_in, corrected, field_other_reason, employee_reason";
+const SEL = "id, profile_id, day, mode, time_in, time_out, in_distance_m, location_ok, flags, reviewed_at, device_time_in, received_at_in, corrected, field_other_reason, employee_reason";
 
 export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ tab?: string; month?: string; ok?: string; error?: string }> }) {
   const viewer = await getViewer();
@@ -51,7 +51,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 first:border-t-0">
       <span className="flex min-w-0 flex-col gap-0.5">
         <b className="text-sm">{opts.who ? `${name(a.profile_id)} · ` : ""}{format.dateTime(new Date(`${a.day}T12:00:00Z`), { weekday: "short", day: "numeric", month: "short" })}</b>
-        <span className="text-xs text-muted">{t(a.mode)} · {t("in")} {time(a.time_in)} · {t("outCol")} {time(a.time_out)}{a.late_minutes ? ` · ${t("late", { n: a.late_minutes })}` : ""}{a.undertime_minutes ? ` · ${t("under", { n: a.undertime_minutes })}` : ""}{a.field_other_reason ? ` · ${a.field_other_reason}` : ""}{a.employee_reason ? ` · “${a.employee_reason}”` : ""}</span>
+        <span className="text-xs text-muted">{t(a.mode)} · {t("in")} {time(a.time_in)} · {t("outCol")} {time(a.time_out)}{a.field_other_reason ? ` · ${a.field_other_reason}` : ""}{a.employee_reason ? ` · “${a.employee_reason}”` : ""}</span>
         {opts.hr && a.device_time_in && <span className="text-xs text-muted">{t("phoneLine", { phone: time(a.device_time_in), received: time(a.received_at_in) })}</span>}
       </span>
       <span className="flex flex-wrap items-center gap-1.5">
@@ -86,15 +86,10 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     else q = q.gte("day", `${month}-01`).lt("day", `${shiftMonth(1)}-01`);
     hrRows = ((await q).data ?? []) as Att[];
   }
-  const teamIds = new Set(teamRows.map((r) => r.profile_id));
-  // "Not in yet": HR and Leaders count everyone; a Manager counts only their own team. People on approved leave today are left out.
-  let expected = people.filter((p) => p.id !== viewer.id);
-  if (viewer.level === "manager" || hrView) {
-    if (!hrView) expected = (await Promise.all(expected.map(async (p) => ((await supabase.rpc("is_manager_of", { target_id: p.id })).data ? p : null)))).filter((p) => p !== null);
-    const away = new Set((((await supabase.rpc("calendar_leave", { p_from: today, p_to: today })).data ?? []) as { profile_id: string; status: string }[]).filter((r) => r.status === "approved").map((r) => r.profile_id));
-    expected = expected.filter((p) => !away.has(p.id));
-  }
-  const notInCount = expected.filter((p) => !teamIds.has(p.id)).length;
+  // The app's time-in is for monitoring only (owner, 10 Dec 2026): a working day with no time-in and no approved leave counts as at work.
+  // The database gives the list by role: HR and Leaders everyone, a Manager their own team.
+  const atWorkCount = viewer.level === "manager" || hrView
+    ? (((await supabase.rpc("at_work_without_time_in", { p_day: today })).data ?? []) as string[]).filter((pid) => pid !== viewer.id).length : 0;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -111,6 +106,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         {lateOut && <p className="text-sm">{t("alreadyYesterday", { time: time(lateOut.time_in), mode: t(lateOut.mode) })}</p>}
         {!openRec && <ClockPanel mode="in" sites={sites ?? []} timedIn={false} selfieRequired={selfieSetting?.value !== false} />}
         {openRec && !openRec.time_out && <ClockPanel mode="out" sites={sites ?? []} timedIn selfieRequired={false} />}
+        <p className="text-xs text-muted">{t("monitorNote")}</p>
         <p className="text-xs text-muted">{t("privacy")}</p>
         <WfhRequest />
       </section>
@@ -118,7 +114,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         <section className="overflow-hidden rounded-[14px] border border-line bg-white">
           <h2 className="px-4 pt-4 pb-2 text-base font-bold">{t("team")}</h2>
           <ul>{teamRows.map((a) => row(a, { who: true }))}</ul>
-          <p className="px-4 pb-4 text-sm text-muted">{t("notIn")}: {notInCount}</p>
+          <p className="px-4 pb-4 text-sm text-muted">{t("atWork")}: {atWorkCount}</p>
         </section>
       )}
       {hrView && (

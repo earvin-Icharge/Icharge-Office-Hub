@@ -40,7 +40,7 @@ export async function reviewAttendance(f: FormData) {
 }
 export async function correctAttendance(f: FormData) {
   const { error } = await (await createClient()).rpc("correct_attendance", { p_id: s(f, "id"), p_reason: s(f, "reason"), p: {
-    time_in: fromManilaInput(s(f, "time_in")), time_out: fromManilaInput(s(f, "time_out")) ?? "", late_minutes: s(f, "late_minutes"), undertime_minutes: s(f, "undertime_minutes"),
+    time_in: fromManilaInput(s(f, "time_in")), time_out: fromManilaInput(s(f, "time_out")) ?? "",
   } });
   revalidatePath("/hr/attendance");
   const month = /^\d{4}-\d{2}$/.test(s(f, "month")) ? `&month=${s(f, "month")}` : "";

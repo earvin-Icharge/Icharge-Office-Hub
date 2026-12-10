@@ -120,7 +120,7 @@ export default async function DashboardPage() {
         {(leader || manager || viewer.hr) && (
           <section className="flex flex-col gap-2 rounded-[14px] border border-line bg-white p-[18px]">
             <h2 className="text-base font-bold">{t("attendanceToday")}</h2>
-            {[["office", t("office")], ["wfh", t("wfh")], ["field", t("field")], ["leave", t("leave")], ["not_in", t("notIn")]].map(([k, l]) => <p key={k} className="flex justify-between text-sm"><span>{l}</span><b>{c.attendance[k] ?? 0}</b></p>)}
+            {[["office", t("office")], ["wfh", t("wfh")], ["field", t("field")], ["leave", t("leave")], ["at_work", t("atWork")]].map(([k, l]) => <p key={k} className="flex justify-between text-sm"><span>{l}</span><b>{c.attendance[k] ?? 0}</b></p>)}
             {viewer.hr && <p className="flex justify-between text-sm"><Link href="/hr/attendance?tab=flags" className="text-leaf">{t("flags")}</Link><b>{c.attendance.flags ?? 0}</b></p>}
           </section>
         )}

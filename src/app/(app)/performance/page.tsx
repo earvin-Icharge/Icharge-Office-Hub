@@ -11,7 +11,7 @@ import { saveReview, signReview } from "./actions";
 
 export const metadata = { title: "Performance" };
 type Snap = { tasks_completed: number; on_time_pct: number | null; overdue: number; reopened: number; issues_in_target_pct: number | null; issues_handled: number;
-  lates: number; late_minutes: number; undertime_minutes: number; outside_location: number; absences: number;
+  outside_location: number;
   cs: { reply_15: number | null; solved_in_target: number | null; rating: number | null; handled: number; quality: number | null } | null };
 const RATINGS = ["quality", "timeliness", "teamwork", "communication", "initiative"] as const;
 
@@ -62,7 +62,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
           {s.cs && <section className={card}><h2 className="text-base font-bold">{t("cs")}</h2>
             <div className="flex flex-wrap gap-3">{tile(tc("kpi.reply_15"), pct(s.cs.reply_15), s.cs.reply_15)}{tile(tc("kpi.solved_in_target"), pct(s.cs.solved_in_target), s.cs.solved_in_target)}{tile(tc("kpi.rating"), s.cs.rating ?? "—")}{tile(tc("kpi.handled"), s.cs.handled)}{tile(t("quality"), s.cs.quality ?? "—")}</div></section>}
           <section className={card}><h2 className="text-base font-bold">{t("attendance")}</h2>
-            <div className="flex flex-wrap gap-3">{tile(t("lates"), s.lates)}{tile(t("lateMin"), s.late_minutes)}{tile(t("under"), s.undertime_minutes)}{tile(t("absences"), s.absences)}{tile(t("outside"), s.outside_location)}</div></section>
+            <div className="flex flex-wrap gap-3">{tile(t("outside"), s.outside_location)}</div></section>
         </>
       )}
       <section className={card}>

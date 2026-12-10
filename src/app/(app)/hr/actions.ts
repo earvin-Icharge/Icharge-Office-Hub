@@ -16,7 +16,7 @@ const rpc = async (fn: string, args: Record<string, unknown>) => (await createCl
 export async function saveEmployee(f: FormData) {
   const id = s(f, "id");
   const p = Object.fromEntries(["name", "employee_id", "position", "phone", "department_id", "supervisor_id", "backup_approver_id", "employment_status", "start_date",
-    "regularization_date", "end_date", "work_setup", "shift_start", "shift_end", "shift_grace"].map((k) => [k, s(f, k)]));
+    "regularization_date", "end_date", "work_setup", "shift_start", "shift_end"].map((k) => [k, s(f, k)]));
   // Working days are tick boxes (1 = Mon … 7 = Sun); the database checks the hours (8:00 am to 8:00 pm).
   back(id, (await rpc("save_employee", { p_profile: id, p: { ...p, shift_days: f.getAll("shift_days").map(Number) } })).error, "saved");
 }

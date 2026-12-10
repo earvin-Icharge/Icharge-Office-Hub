@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Flash } from "@/components/Flash";
-import { DayChips, NumberUnit, TimeInput } from "@/components/SettingsUi";
+import { DayChips, TimeInput } from "@/components/SettingsUi";
 import { createClient } from "@/lib/supabase/server";
 import { getDepartments, getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
@@ -40,9 +40,9 @@ export default async function EmployeePage({ params, searchParams }: { params: P
     supabase.rpc("can_view_employment", { p_profile: id }), supabase.rpc("can_edit_hr", { p_profile: id }),
     supabase.from("hr_records").select("*").eq("profile_id", id).maybeSingle(), getDepartments(), getPeople(),
   ]);
-  // The person's own working hours (typed by HR). Not set = no late or undertime.
+  // The person's own working hours (typed by HR): information only. Late and undertime are never counted (owner, 10 Dec 2026).
   const hours = rec?.shift_start && rec?.shift_end
-    ? `${clock(rec.shift_start)} – ${clock(rec.shift_end)} · ${(rec.shift_days ?? []).map((n: number) => dayLabels[n - 1]).join(", ")}${rec.shift_grace ? ` · ${t("f.hoursGrace", { n: rec.shift_grace })}` : ""}`
+    ? `${clock(rec.shift_start)} – ${clock(rec.shift_end)} · ${(rec.shift_days ?? []).map((n: number) => dayLabels[n - 1]).join(", ")}`
     : t("f.hoursNotSet");
   const fullPrivate = viewer.level === "leader" || viewer.hr;
   const canPrivate = own || fullPrivate || viewer.finance;
@@ -94,7 +94,6 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                       <TimeInput name="shift_start" value={rec?.shift_start} label={t("f.hoursStart")} min="08:00" max="20:00" /><span className="text-sm text-muted">{t("f.hoursTo")}</span><TimeInput name="shift_end" value={rec?.shift_end} label={t("f.hoursEnd")} min="08:00" max="20:00" />
                     </div>
                     <DayChips name="shift_days" days={(rec?.shift_days ?? [1, 2, 3, 4, 5]).map(Number)} labels={dayLabels} />
-                    <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">{t("f.grace")}</span><NumberUnit name="shift_grace" value={rec?.shift_grace ?? 0} unit={t("f.graceUnit")} label={t("f.grace")} /></div>
                   </fieldset>
                   <button className={`${btn} bg-charge font-bold text-forest`}>{t("save")}</button>
                 </form>

@@ -48,9 +48,9 @@ export async function GET(request: NextRequest) {
       .filter((x) => !person && !dept ? true : inScope(x.owner_id))
       .map((x) => [`ISS-${x.ref}`, x.title, x.type?.name ?? "", x.business, x.kiosk_id ?? x.location ?? "", x.severity, name(x.owner_id), d8(x.reported_at), d8(x.resolved_at), x.resolved_at ? (x.resolved_at <= x.fix_due ? "yes" : "no") : "", x.status]);
   } else if (kind === "attendance") {
-    const data = await allRows(supabase.from("attendance").select("profile_id, day, mode, time_in, time_out, late_minutes, undertime_minutes, location_ok, in_distance_m, flags").gte("day", from).lte("day", to).order("day").order("profile_id"));
-    header = ["Employee ID", "Name", "Date", "Mode", "Time in", "Time out", "Late (min)", "Undertime (min)", "Location", "Flags"];
-    rows = data.filter((x) => inScope(x.profile_id)).map((x) => [byId.get(x.profile_id)?.employee_id ?? "", name(x.profile_id), x.day, x.mode, d8(x.time_in).slice(11), d8(x.time_out).slice(11), x.late_minutes, x.undertime_minutes,
+    const data = await allRows(supabase.from("attendance").select("profile_id, day, mode, time_in, time_out, location_ok, in_distance_m, flags").gte("day", from).lte("day", to).order("day").order("profile_id"));
+    header = ["Employee ID", "Name", "Date", "Mode", "Time in", "Time out", "Location", "Flags"];
+    rows = data.filter((x) => inScope(x.profile_id)).map((x) => [byId.get(x.profile_id)?.employee_id ?? "", name(x.profile_id), x.day, x.mode, d8(x.time_in).slice(11), d8(x.time_out).slice(11),
       x.location_ok ? "verified" : x.in_distance_m != null ? `${x.in_distance_m} m away` : "", (x.flags ?? []).join(" ")]);
   } else if (kind === "leave") {
     const year = Number(to.slice(0, 4));
@@ -60,13 +60,13 @@ export async function GET(request: NextRequest) {
       for (const r of (data ?? []) as { name: string; entitled: number; adjustment: number; used: number; pending: number; available: number }[]) rows.push([p.employee_id ?? "", p.name, r.name, r.entitled, r.adjustment, r.used, r.pending, r.available]);
     }
   } else if (kind === "performance") {
-    header = ["Employee ID", "Name", "Month", "Tasks completed", "On time %", "Overdue", "Reopened", "Issues handled", "Issues within target %", "Late days", "Late min", "Undertime min", "Absences", "Outside location"];
+    header = ["Employee ID", "Name", "Month", "Tasks completed", "On time %", "Overdue", "Reopened", "Issues handled", "Issues within target %", "Time-ins outside location"];
     const month = `${to.slice(0, 7)}-01`;
     for (const p of (profs ?? []).filter((x) => inScope(x.id))) {
       const { data } = await supabase.rpc("performance_snapshot", { p_profile: p.id, p_month: month });
       if (!data) continue;
       const s = data as Record<string, number | null>;
-      rows.push([p.employee_id ?? "", p.name, month.slice(0, 7), s.tasks_completed, s.on_time_pct, s.overdue, s.reopened, s.issues_handled, s.issues_in_target_pct, s.lates, s.late_minutes, s.undertime_minutes, s.absences, s.outside_location]);
+      rows.push([p.employee_id ?? "", p.name, month.slice(0, 7), s.tasks_completed, s.on_time_pct, s.overdue, s.reopened, s.issues_handled, s.issues_in_target_pct, s.outside_location]);
     }
   } else return new NextResponse("Unknown report", { status: 400 });
 

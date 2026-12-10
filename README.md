@@ -5,6 +5,8 @@ Work + HR app for iCharge staff. The full plan is in [SPEC.md](SPEC.md).
 ## Build status
 All steps 1–12 of SPEC.md are built. Current website version: 1.0.6 (1 Dec 2026: fixes from the full check; see `supabase/migrations/20261201000033_full_check_fixes.sql`). Live at icharge-office-hub.vercel.app since 25 Nov 2026. (Down 30 Nov to 7 Dec 2026: Vercel account block; Vercel Pro and Supabase Pro paid 7 Dec, 1.0.6 deployed the same day.) Android app: direct download at /download (see mobile/README.md). Step 13 store apps (Capacitor) stay optional.
 
+Lessons review done: 10 Dec 2026 (attendance "At work" change), 0 new lessons.
+
 Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails).
 
 ## Still to do (needs the owner)
@@ -17,7 +19,9 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 | OPEN FAULT found 10 Dec 2026: after a Save, the record is stored but the page sometimes stays blank (or keeps the old screen) until it is reloaded. Seen in a local copy of the live version too, about half of the saves on the employee page; not yet checked on the live site. Owner: try 3 saves on the live site and say what you see. Builder: fix as its own job (the cause is inside the framework, Next 15.5.29) | A blank page after Save looks like the save failed. `N=10 node scripts/e2e/save-redraw.mjs` must print ALL PASS before this is called fixed (LESSONS L-025) |
 | Departments BD and Operations still have a switched-off test account as Head. Owner: set the real Heads in Settings > Departments and heads | Approvals for those departments need a real Head |
 
-Working hours (10 Dec 2026): no shift list any more. HR types each person's own hours on the employee page (HR > Employees > person > Working hours): start and end from 8:00 am to 8:00 pm, working days, grace minutes. Not set = no late or undertime. Migration `20261210000036_personal_work_hours.sql`; database test `bash scripts/db-test.sh scripts/db-tests/work-hours.sql`; screen test `node scripts/e2e/work-hours.mjs`.
+Working hours (10 Dec 2026): no shift list any more. HR types each person's own hours on the employee page (HR > Employees > person > Working hours): start and end from 8:00 am to 8:00 pm, and working days. The hours are information only. Migration `20261210000036_personal_work_hours.sql`; database test `bash scripts/db-test.sh scripts/db-tests/work-hours.sql`; screen test `node scripts/e2e/work-hours.mjs`.
+
+Attendance (10 Dec 2026): the app's time-in is for monitoring (mostly field work), not the official timing system. A person with no time-in and no approved leave on one of their working days counts as at work ("At work" on Team, Dashboard and Attendance; no time record is made). Late, undertime and absences are not counted anywhere. Migrations `20261210000037_at_work_no_late.sql` (apply before publishing the pages) and `20261210000038_at_work_no_late_cleanup.sql` (apply after the pages are live); database test `bash scripts/db-test.sh scripts/db-tests/at-work.sql`; screen test `node scripts/e2e/at-work.mjs`.
 
 All seven test accounts (TEST-MGR, TEST-HR, TEST-FIN, TEST-STF, TEST-BD, TEST-CS, TEST-LDR) were switched off and signed out on 10 Dec 2026 at the owner's request (Spec 14.1, LESSONS L-024). Automated tests that sign in need a Leader to reactivate the needed test account first (Settings > Access) and switch it off again after; `seed` and `test-login` refuse a switched-off account.
 
