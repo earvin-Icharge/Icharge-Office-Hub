@@ -16,6 +16,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x6).
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
+- NEVER let a script rewrite or empty a file the project keeps: change only the needed lines, then run `bash scripts/check-changes.sh` and read `git diff` before going on (X-006, repeated x2: L-016, L-040).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
@@ -315,6 +316,30 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS give test rows their own numbers (for example -1) in a database or screen test, NEVER let a test take the next real number; ALWAYS compare the counters before and after.
 - Check: The test prints "real numbers used up: issues=0 cases=0".
 
+### L-038 · 2026-12-10 · Rental order upload · [spec]
+- What happened: Earvin could not upload the back office's rental order file on Dashboard > Business figures.
+- Root cause: The box only took a small hand-made list (month, business, metric, value) although the spec said "Excel upload". It was never tried with a real file from the back office: that file is Excel, about 3 MB, one line per order.
+- Rule: ALWAYS ask for a real file from the system it comes from before building an upload, and test with it; NEVER call a box "Excel upload" when it takes something else. ALWAYS read a big file in the browser and send it in parts.
+- Check: `REAL=<file> EXPECT=<rows.json> npx tsx scripts/tests/rental-reader.ts` (every cell equal) and `node scripts/e2e/rental-orders.mjs` print ALL PASS.
+
+### L-039 · 2026-12-10 · Rental orders · [database]
+- What happened: The new figures rule failed in its trial run ("returning" is an SQL word, used as a column name), and the new loader script failed on its first run (written in a form this project's scripts do not use).
+- Root cause: I wrote both from scratch instead of from what the project already has. The trial run caught the first one before anything was applied.
+- Rule: NEVER name a column with an SQL word (returning, order, user, end); ALWAYS start a new builder script from scripts/seed.ts (a main() function, ".env.local").
+- Check: `PRE=<migration> bash scripts/db-test.sh <test>` finishes before the migration is applied; a new script runs once on made-up data first.
+
+### L-040 · 2026-12-10 · Release 1.0.11 · [other] · repeat of X-006 (caught by the type check, nothing published)
+- What happened: A one-line script to raise the version number emptied src/lib/version.ts.
+- Root cause: The line opened the file for writing (which empties it) before reading it.
+- Rule: NEVER open a kept file for writing in the same line that reads it; for a one-word change ALWAYS use a plain find-and-replace, then read `git diff` at once.
+- Check: `bash scripts/check-changes.sh` prints PASS (guard: fails when a kept file is empty or lost most of its lines); `npx tsc --noEmit` exits 0.
+
+### L-041 · 2026-12-10 · Test accounts · [testing]
+- What happened: During my approved test window another chat (the text-fit scan task) was using the Test Leader account too. Its switch-off ended my test's sign-in, and my next scan printed "PASS" with "no heading" on every page. I first took it for a fault in the Chinese pages.
+- Root cause: Two chats shared one test account, and nothing showed that it was already on. A scan line with "no heading" is not a pass (L-021), but I read only the last line.
+- Rule: NEVER share a test account between two chats at the same time; ALWAYS read the switch-on line (it now warns "ALREADY ON") and the audit log before blaming the app; NEVER accept a scan whose lines say "no heading".
+- Check: `bash scripts/test-account.sh on` prints no "ALREADY ON" line; every scan line shows the page's real heading.
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
@@ -350,7 +375,7 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS seed a TEST- account for every role (boss/Leader included) in Phase 1, and run database tests in a transaction that is rolled back.
 - Check: The seed script lists one TEST- login per role in the spec.
 
-### X-006 · 2026-12-01 · Both apps · [other]
+### X-006 · 2026-12-01 · Both apps · [other] · REPEATED x2 (see L-040; guard: scripts/check-changes.sh)
 - What happened: Scripts rewrote whole files: a migration builder read its own output (Office L-016); adding 2 texts rewrote 4 message files (Sunny L-016).
 - Root cause: Scripts loaded and wrote files back whole instead of changing only the new lines.
 - Rule: NEVER let a script rewrite a whole file the project keeps; change only the needed lines and read git diff before saving or applying.

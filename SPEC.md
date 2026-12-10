@@ -156,9 +156,10 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 - Counts (tiles, tab counts, department table) follow the switch. Attendance and HR pages stay company-wide.
 - Reports and Excel exports have a business filter.
 - **Dashboard business panels** (Leaders only):
-  - **iCharge:** kiosk locations, rentals a day, rental sales a day, open kiosk and rental issues, repeat-customer rate (battery meter).
+  - **iCharge:** kiosk locations, rentals a day, rental sales a day, kiosks with rentals this month, orders waiting for payment, open kiosk and rental issues, repeat-customer rate (battery meter), and a link to the Rentals page (section 8).
   - **iScreen:** ad slots sold per 200-second loop (20 slots), proposals waiting, ad sales this month, open ad issues, a 20-box slot meter.
-  - In version 1 these figures come from a monthly entry or Excel upload by a Leader (`business_metrics` table; Leaders only since 10 Dec 2026, before: Finance or Ops). There is no live connection to the Besitter back office.
+  - **Rental figures come from the back office's rental order file (owner's request, 10 Dec 2026, version 1.0.11).** A Leader uploads the Excel file (one line per order) on the figures page; the file is read in the browser and sent in parts, so its size does not matter. An order already in the app is brought up to date (never counted twice), and an older file never reopens a finished order. Rentals a day, sales a day, repeat customers, kiosks with rentals and orders waiting for payment are worked out from the orders, for the latest month in them. Before 1.0.11 these were typed by hand, and the upload box took only a small hand-made list.
+  - Kiosk locations and the three iScreen figures are still typed by a Leader each month (`business_metrics` table; Leaders only since 10 Dec 2026, before: Finance or Ops). There is no live connection to the Besitter back office.
 
 ### 4.2 Tasks
 Fields: title, description, owner (exactly one), assigned by, watchers, project (optional), due date and time, priority (Low / Normal / High / Urgent), status, checklist items, attachments, comments with @mentions.
@@ -368,6 +369,8 @@ Quarterly review form: simple 1–5 ratings plus comments, written by the Manage
 **Only Leaders see the Dashboard (owner's strict rule, 10 Dec 2026).** The menu item, the page and the database numbers behind it are closed to everyone else, Managers, HR and Finance included.
 - **Leader:** iCharge and iScreen business panels (section 4.1) with the business switch, then open and overdue tasks by department, on-time %, project status, issues past target by type, attendance today (in office / WFH / field / on leave / at work with no time-in), pending approvals.
 - The Leader's Dashboard also shows what the old HR and Finance views had: flags waiting for review, pending leave, probation reviews due; open refund, unpaid power bank and venue payout issues with amounts; the attendance export for payroll.
+- **Rentals page** (`/dashboard/rentals`, Leaders only, version 1.0.11): what the rental orders say for one month (the latest by default; a month still running is marked as part of the month). Tiles: rentals, paid sales, average per paid rental, customers (new and rented before), kiosks with rentals, waiting for payment; each compared with the month before by its average a day. Cards: rentals day by day, time of day (Philippine time), rentals and sales for the last 13 months, top 10 kiosks by sales, kiosks gone quiet (no rental in the last 30 days of the file but rentals in the 60 days before), average by day of the week, rental length, by staff named in the file, how the paid amount is split (platform profit, branch share, agent share, as the back office names them), and other counts (free rentals, returned to a different kiosk, typical length, app or web page, power banks out now).
+  - **Owner decisions (10 Dec 2026):** orders rented at the company's own office kiosks (kiosk name contains "Main Office" or "iCharge office") are tests: they are kept, left out of every figure and counted in one line of their own. "Repeat customers" = customers of the month who already rented in an earlier month. The file's "Customer service staff" names are shown with their rentals and sales ("Name/iCharge" counts under the name; no name counts under iCharge). Sales = the payment amount; "waiting for payment" = orders in the state "Pending payment", at their order amount. A kiosk is one serial number; its name is the latest one in the file.
 - **Manager, HR, Finance:** no Dashboard. Their work pages are unchanged (HR: Attendance with the flags tab and the payroll export, Leave; Finance: Issues, refund requests on the Customer service page, the payroll export on Attendance; Managers: Team).
 
 ## 9. Reports and export
@@ -393,7 +396,7 @@ Excel export: tasks, projects, issues, attendance, leave balances, performance s
 - **Everyone:** own language and notification channels; quick sign-in (fingerprint or PIN) and own devices in My profile.
 
 ## 12. Pages
-`/login` (email → code), `/welcome` (access request form), `/pending` (waiting for approval), `/unlock` (fingerprint or PIN), `/profile` (quick sign-in, my devices), `/today`, `/tasks`, `/tasks/[id]`, `/projects`, `/projects/[id]`, `/calendar`, `/meetings`, `/meetings/[id]`, `/issues`, `/issues/[id]`, `/clients`, `/clients/[id]`, `/cs`, `/cs/[id]`, `/team`, `/hr/employees`, `/hr/employees/[id]`, `/hr/attendance`, `/hr/leave`, `/hr/discipline`, `/reports`, `/dashboard`, `/settings`, `/settings/access` (HR proposals, Leader approvals, invites, levels), `/settings/updates` (App updates), `/audit`, `/trash`
+`/login` (email → code), `/welcome` (access request form), `/pending` (waiting for approval), `/unlock` (fingerprint or PIN), `/profile` (quick sign-in, my devices), `/today`, `/tasks`, `/tasks/[id]`, `/projects`, `/projects/[id]`, `/calendar`, `/meetings`, `/meetings/[id]`, `/issues`, `/issues/[id]`, `/clients`, `/clients/[id]`, `/cs`, `/cs/[id]`, `/team`, `/hr/employees`, `/hr/employees/[id]`, `/hr/attendance`, `/hr/leave`, `/hr/discipline`, `/reports`, `/dashboard`, `/dashboard/metrics` (rental order upload, figures typed by hand), `/dashboard/rentals`, `/settings`, `/settings/access` (HR proposals, Leader approvals, invites, levels), `/settings/updates` (App updates), `/audit`, `/trash`
 Menu items a person can't use are hidden.
 
 ## 13. Data model (main tables)
@@ -405,7 +408,9 @@ Menu items a person can't use are hidden.
 - `app_releases` (version, released_at, whats_new_en, whats_new_zh, min_required (bool), created_by)
 - `allowed_email_domains` (domain, added_by, created_at) — starts with `icharge.com.ph`
 - `business` is an enum used below: `icharge`, `iscreen`, `company`
-- `business_metrics` (id, month, business, metric, value, note, entered_by) — dashboard figures entered or uploaded by a Leader; read by Leaders only
+- `business_metrics` (id, month, business, metric, value, note, entered_by) — dashboard figures typed by a Leader; read by Leaders only
+- `rental_orders` (order_id, user_id, source, ordered_at, duration_seconds, rent_site, rent_sn, return_site, return_sn, power_bank_id, staff, order_amount, payment_amount, state, dividend, platform_profit, agent_share, agent_share_2, branch_share, currency, upload_id; worked out: day, month, is_office) — one line per rental order from the back office's file; `user_id` is the back office's customer number (no name or phone is kept); read by Leaders only, written only through the upload
+- `rental_uploads` (id, file_name, uploaded_by, started_at, rows_read, rows_new, rows_updated, rows_bad) — the upload log; Leaders only
 - `departments` (id, name, head_id)
 - `projects` (… **business**), `project_members`, `milestones`
 - `tasks` (id, project_id, parent_task_id, title, description, owner_id, assigned_by, due_at, priority, status, waiting_on, needs_approval, acknowledged_at, completed_at, completion_note, follow_up_at, recurrence_rule, meeting_id, issue_id, **business**, created_at)
@@ -517,7 +522,9 @@ Menu items a person can't use are hidden.
 - The switch choice carries over to the next page and is still there after logging in again.
 - Every task, project, issue and action item shows its business pill with icon and name.
 - The Dashboard shows the iCharge panel, the iScreen panel, or both, following the switch.
-- Only a Leader has the Dashboard in the menu. A Manager, HR, Finance or Staff user who opens `/dashboard` or `/dashboard/metrics` gets "not found", and the database refuses them the Dashboard numbers and the monthly figures (10 Dec 2026).
+- Only a Leader has the Dashboard in the menu. A Manager, HR, Finance or Staff user who opens `/dashboard`, `/dashboard/metrics` or `/dashboard/rentals` gets "not found", and the database refuses them the Dashboard numbers, the monthly figures, the rental orders and the rental figures (10 Dec 2026).
+- A Leader uploads the back office's rental order Excel file: the page says how many orders it found, saves them, and shows how many were new, brought up to date or unchanged. Uploading the same file again changes nothing. A line that cannot be read is named with its line number and the rest is saved. A file that is not the rental order file is refused with the reason (not Excel, or the missing column's name).
+- The Dashboard's rentals a day, sales a day, repeat customers, kiosks with rentals and waiting for payment match the orders of the latest month in the file; orders at the Main Office kiosks are not counted.
 - Excel exports can be filtered by business.
 
 ### Sign-in and access requests

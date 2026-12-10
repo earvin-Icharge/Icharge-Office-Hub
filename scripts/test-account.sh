@@ -18,6 +18,10 @@ sql() {
 }
 Q_WHO="${WHO//\'/\'\'}"; Q_WHY="${WHY//\'/\'\'}"
 if [ "$MODE" = on ]; then
+  # Two chats must not share a test account: the other chat's switch-off ends this chat's test sign-in (LESSONS L-041).
+  sql "select 'ALREADY ON since ' || to_char(a.at at time zone 'Asia/Manila', 'HH24:MI') || ' (' || coalesce(a.new ->> 'reason', 'no reason written') || '). Another chat may be using it: its switch-off will end your test.' as warning
+       from public.profiles p left join lateral (select at, new from public.audit_log where subject_profile_id = p.id and action = 'reactivate' order by at desc limit 1) a on true
+       where p.employee_id = '$Q_WHO' and p.active" | python3 -c "import json,sys; [print(r['warning']) for r in json.load(sys.stdin)]"
   sql "with u as (update public.profiles set active = true, access_changed_at = now() where employee_id = '$Q_WHO' and not active returning id)
        insert into public.audit_log (actor_id, action, table_name, record_id, subject_profile_id, new)
        select null, 'reactivate', 'profiles', id, id, jsonb_build_object('reason', '$Q_WHY') from u returning subject_profile_id" > /dev/null

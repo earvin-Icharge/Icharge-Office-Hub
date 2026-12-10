@@ -1,0 +1,34 @@
+// Builder only: load a rental order file the owner sent by chat, with the same reader and the same database step as the
+// upload on Dashboard > Business figures (orders already there are brought up to date, never counted twice).
+// Run:  npx tsx scripts/load-rental-file.ts <file.xlsx> ["name shown in the upload log"]
+// The file itself is never saved in the repo. The upload log shows it without a person's name ("the app builder").
+import { randomUUID } from "crypto";
+import { readFileSync } from "fs";
+import { basename } from "path";
+import { createClient } from "@supabase/supabase-js";
+import { config } from "dotenv";
+import { readRentalFile } from "../src/lib/rental-file";
+import { readSheet } from "../src/lib/xlsx-read";
+
+config({ path: ".env.local", quiet: true });
+const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+const path = process.argv[2];
+if (!path) { console.error("Give the file: npx tsx scripts/load-rental-file.ts <file.xlsx>"); process.exit(2); }
+
+async function main() {
+  const file = readRentalFile(readSheet(new Uint8Array(readFileSync(path))));
+  console.log(`${file.rows.length} orders in the file, ${file.first} to ${file.last}`);
+  const id = randomUUID();
+  const { error: logError } = await admin.from("rental_uploads").insert({ id, file_name: process.argv[3] ?? basename(path) });
+  if (logError) throw logError;
+  const sum = { read: 0, added: 0, updated: 0, bad: [] as { n: number; reason: string }[] };
+  for (let i = 0; i < file.rows.length; i += 1000) {
+    const { data, error } = await admin.rpc("rental_orders_merge", { p_upload: id, p_rows: file.rows.slice(i, i + 1000) });
+    if (error) { console.error(`Stopped at ${i}: ${error.message}. Run it again; nothing is counted twice.`); process.exit(1); }
+    sum.read += data.read; sum.added += data.new; sum.updated += data.updated; sum.bad.push(...data.bad);
+    console.log(`  ${Math.min(i + 1000, file.rows.length)} of ${file.rows.length}`);
+  }
+  console.log(`read ${sum.read}, new ${sum.added}, brought up to date ${sum.updated}, not saved ${sum.bad.length}`);
+  for (const b of sum.bad.slice(0, 30)) console.log(`  line ${b.n}: ${b.reason}`);
+}
+main().catch((e) => { console.error(e); process.exit(1); });

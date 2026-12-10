@@ -1,11 +1,14 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { RentalRow } from "@/lib/rental-file";
 import { createClient } from "@/lib/supabase/server";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const METRICS = ["kiosk_locations", "rentals_per_day", "rental_sales_per_day", "repeat_customer_rate", "slots_sold", "proposals_waiting", "ad_sales_month"];
-const BIZ: Record<string, string> = { kiosk_locations: "icharge", rentals_per_day: "icharge", rental_sales_per_day: "icharge", repeat_customer_rate: "icharge", slots_sold: "iscreen", proposals_waiting: "iscreen", ad_sales_month: "iscreen" };
+// Typed by hand. Rentals a day, sales a day and repeat customers come from the rental orders since version 1.0.11.
+const METRICS = ["kiosk_locations", "slots_sold", "proposals_waiting", "ad_sales_month"];
+const BIZ: Record<string, string> = { kiosk_locations: "icharge", slots_sold: "iscreen", proposals_waiting: "iscreen", ad_sales_month: "iscreen" };
 
 export async function saveMetrics(f: FormData) {
   const supabase = await createClient();
@@ -19,21 +22,20 @@ export async function saveMetrics(f: FormData) {
   redirect(`/dashboard/metrics?month=${s(f, "month")}&ok=1`);
 }
 
-/** CSV: month (YYYY-MM), business, metric, value. */
-export async function uploadMetrics(f: FormData) {
-  const file = f.get("file");
-  if (!(file instanceof File)) redirect("/dashboard/metrics?error=Choose%20a%20file");
-  const lines = (await (file as File).text()).replace(/^﻿/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const head = lines[0].toLowerCase().split(",").map((x) => x.trim());
-  const at = (k: string) => head.indexOf(k);
-  const supabase = await createClient();
-  let n = 0;
-  for (const l of lines.slice(1)) {
-    const c = l.split(",").map((x) => x.trim());
-    const month = c[at("month")]?.length === 7 ? `${c[at("month")]}-01` : c[at("month")];
-    const { error } = await supabase.rpc("save_business_metric", { p_month: month, p_business: c[at("business")], p_metric: c[at("metric")], p_value: Number(c[at("value")]), p_note: null });
-    if (error) redirect(`/dashboard/metrics?error=${encodeURIComponent(`Row ${n + 2}: ${error.message}`)}`);
-    n++;
-  }
-  redirect(`/dashboard/metrics?ok=1`);
+export type RentalPartResult = { ok: true; read: number; added: number; updated: number; bad: { n: number; reason: string }[] } | { ok: false; error: string };
+
+/**
+ * One part of the back office's rental order file (the page reads the Excel file itself and sends it in parts, so the file's size never matters).
+ * Safe to send twice: an order already here is brought up to date, never counted twice. Leaders only (the database checks).
+ */
+export async function uploadRentalPart(uploadId: string, fileName: string, rows: RentalRow[]): Promise<RentalPartResult> {
+  const { data, error } = await (await createClient()).rpc("upload_rental_orders", { p_upload: uploadId, p_file: fileName, p_rows: rows });
+  if (error) return { ok: false, error: error.message };
+  const r = data as { read: number; new: number; updated: number; bad: { n: number; reason: string }[] };
+  return { ok: true, read: r.read, added: r.new, updated: r.updated, bad: r.bad };
+}
+
+/** After the last part: the Dashboard pages show the new figures. */
+export async function finishRentalUpload() {
+  revalidatePath("/dashboard", "layout");
 }
