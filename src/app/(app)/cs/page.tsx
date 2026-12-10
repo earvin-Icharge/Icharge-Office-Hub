@@ -1,3 +1,4 @@
+import { opsDepartmentName } from "@/lib/departments";
 import Image from "next/image";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -19,6 +20,7 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
   const supabase = await createClient();
   const [{ data: lead }, { data: inCs }] = await Promise.all([supabase.rpc("is_cs_lead"), supabase.rpc("in_cs")]);
   const t = await getTranslations("cs");
+  const dept = await opsDepartmentName();
   const format = await getFormatter();
   const sp = await searchParams;
   const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "reply";
@@ -64,7 +66,7 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
           {csPerson && <Link href="/cs/new" className="inline-flex h-11 items-center rounded-[10px] bg-charge px-[18px] text-sm font-semibold text-forest">{t("newCase")}</Link>}
         </div>
       </div>
-      <Flash ok={sp.ok && t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`) : null} />
+      <Flash ok={sp.ok && t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`, { dept }) : null} />
       {csPerson && kpis && (
         <section className="flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]">
           <h2 className="text-base font-bold">{t("kpis")}</h2>
@@ -105,7 +107,7 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
                   <div className="flex flex-wrap items-center gap-2">
                     {c.status !== "solved" && !c.first_reply_at && <TimerPill label={t("replyTimer")} start={c.created_at} due={replyDue} />}
                     <TimerPill label={t("fixTimer")} start={c.created_at} due={fixDue} stopped={c.solved_at} />
-                    <Pill tone={c.status === "solved" ? "ok" : c.status === "open" ? "new" : "wait"}>{t(`status.${c.status}`)}</Pill>
+                    <Pill wrap tone={c.status === "solved" ? "ok" : c.status === "open" ? "new" : "wait"}>{t(`status.${c.status}`, { dept })}</Pill>
                   </div>
                 </li>
               );

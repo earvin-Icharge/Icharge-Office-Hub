@@ -861,7 +861,7 @@
       "open": "Open",
       "waiting_customer": "Waiting on customer",
       "waiting_finance": "Waiting on Finance",
-      "sent_to_ops": "Sent to Ops",
+      "sent_to_ops": "Sent to {dept}",
       "solved": "Solved"
     },
     "channel": {
@@ -910,8 +910,8 @@
     "refund": "Ask Finance to refund",
     "method": "Payment method",
     "requestRefund": "Request refund",
-    "ops": "Send kiosk problem to Ops",
-    "sendOps": "Send to Ops",
+    "ops": "Send kiosk problem to {dept}",
+    "sendOps": "Send to {dept}",
     "rating": "Customer rating (1–5)",
     "saveRating": "Save rating",
     "customerBox": "Customer and transaction",
@@ -939,7 +939,7 @@
       "saved": "Saved.",
       "msg": "Added to the trail.",
       "refund": "Refund request sent to Finance.",
-      "ops": "Sent to Ops.",
+      "ops": "Sent to {dept}.",
       "status": "Status updated."
     },
     "internalNote": "Office Hub never contacts customers. Record here what was done in the customer process (e.g. the customer's rating)."

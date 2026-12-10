@@ -861,7 +861,7 @@
       "open": "处理中",
       "waiting_customer": "等待客户",
       "waiting_finance": "等待财务",
-      "sent_to_ops": "已转运营",
+      "sent_to_ops": "已转给 {dept}",
       "solved": "已解决"
     },
     "channel": {
@@ -910,8 +910,8 @@
     "refund": "申请财务退款",
     "method": "付款方式",
     "requestRefund": "申请退款",
-    "ops": "把设备问题转给运营",
-    "sendOps": "转给运营",
+    "ops": "把设备问题转给 {dept}",
+    "sendOps": "转给 {dept}",
     "rating": "客户评分（1–5）",
     "saveRating": "保存评分",
     "customerBox": "客户和交易信息",
@@ -939,7 +939,7 @@
       "saved": "已保存。",
       "msg": "已加入处理记录。",
       "refund": "退款申请已发给财务。",
-      "ops": "已转给运营。",
+      "ops": "已转给 {dept}。",
       "status": "状态已更新。"
     },
     "internalNote": "Office Hub 不会联系客户。请在此记录客户流程中已完成的事项（例如客户评分）。"

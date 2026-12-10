@@ -309,6 +309,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS take people's names and other data out of a wording check, and ALWAYS read values from every kind of box (input, textarea) when checking what a form shows.
 - Check: The test prints ALL PASS twice in a row on the final build.
 
+### L-037 · 2026-12-10 · Database test · [testing]
+- What happened: Two trial runs of a new database test used up 4 issue numbers and 4 case numbers on the live database (the next issue would have been ISS-9, not ISS-5). No record was kept; I put both counters back.
+- Root cause: A trial that is undone does not undo number counters, and the test created numbered records the normal way.
+- Rule: ALWAYS give test rows their own numbers (for example -1) in a database or screen test, NEVER let a test take the next real number; ALWAYS compare the counters before and after.
+- Check: The test prints "real numbers used up: issues=0 cases=0".
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.

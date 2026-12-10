@@ -1,3 +1,4 @@
+import { opsDepartmentName } from "@/lib/departments";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -23,6 +24,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
   const { id } = await params;
   const sp = await searchParams;
   const t = await getTranslations("cs");
+  const dept = await opsDepartmentName();
   const format = await getFormatter();
   const when = (d: string) => format.dateTime(new Date(d), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   const supabase = await createClient();
@@ -51,12 +53,12 @@ export default async function CasePage({ params, searchParams }: { params: Promi
         <h1 className="font-display text-[24px] font-bold min-[700px]:text-[28px]">{t("ref", { ref: c.ref })} · {viewer.language === "zh-Hans" ? ty?.name_zh : ty?.name_en}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <BusinessPill business={c.business} />
-          <Pill tone={c.status === "solved" ? "ok" : c.status === "open" ? "new" : "wait"}>{t(`status.${c.status}`)}</Pill>
+          <Pill wrap tone={c.status === "solved" ? "ok" : c.status === "open" ? "new" : "wait"}>{t(`status.${c.status}`, { dept })}</Pill>
           {c.status !== "solved" && !c.first_reply_at && <TimerPill label={t("replyTimer")} start={c.created_at} due={replyDue} />}
           <TimerPill label={t("fixTimer")} start={c.created_at} due={fixDue} stopped={c.solved_at} />
         </div>
       </div>
-      <Flash ok={sp.ok && t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`) : null} error={sp.error} />
+      <Flash ok={sp.ok && t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`, { dept }) : null} error={sp.error} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[2_1_480px] flex-col gap-4">
           <section className={card} aria-label={t("trail")}>
@@ -95,7 +97,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
                       <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.amount")}<input name="amount" type="number" min="1" step="0.01" required defaultValue={c.amount ?? ""} className={field} /></label>
                       <label className="flex flex-col gap-1 text-xs font-semibold">{t("method")}<input name="method" required placeholder="GCash / Maya / card" className={field} /></label>
                       <button className={`${btn} bg-charge font-bold text-forest`}>{t("requestRefund")}</button></form></details>
-                  {!c.issue_id && <form action={sendToOps}><input type="hidden" name="id" value={id} /><button className={`${btn} border border-field bg-white`}>{t("ops")}</button></form>}
+                  {!c.issue_id && <form action={sendToOps}><input type="hidden" name="id" value={id} /><button className="min-h-10 rounded-[10px] border border-field bg-white px-4 py-2 text-left text-sm leading-snug font-semibold">{t("ops", { dept })}</button></form>}
                 </div>
               )}
               {c.status === "solved" && (

@@ -252,13 +252,13 @@ For each Customer service (CS) person to follow every customer transaction they 
 **Case record**
 - Case ID, channel (Hotline / Viber / Facebook / App / Email / Walk-in), customer name and mobile, order number, kiosk or location, amount (₱), business (iCharge by default; iScreen for screen or ad complaints), owner, linked issue.
 - Case types: Charged but no power bank released · Deposit refund not received · Power bank not returned · App or payment error · Kiosk problem · Question · Complaint · Other. Each type has a reply target and a fix target (same as the matching issue types in 4.7, e.g., refund cases: fix within 3 days; unreturned power bank: 7 days).
-- Status: Open → Waiting on customer / Waiting on Finance / Sent to Ops → Solved (→ Reopened within 7 days if the customer comes back).
+- Status: Open → Waiting on customer / Waiting on Finance / Sent to Business Operations and Administrations → Solved (→ Reopened within 7 days if the customer comes back).
 
 **Transaction trail**
 - Every customer message, CS reply, action, handoff and system notice is saved on the case with the time. Entries can't be deleted.
 - **Quick replies** (set by the CS lead) in English and Filipino; using one logs it on the trail.
 - **Ask Finance to refund:** creates a refund request (amount, order number, payment method). Finance approves and marks it paid with the reference number; the case updates. Office Hub never contacts the customer (that is a separate process).
-- **Send kiosk problem to Ops:** creates or links an issue in the issue log (4.7). Three or more cases at the same kiosk within 30 days create a repeat-problem alert.
+- **Send kiosk problem to Business Operations and Administrations** (the button, the status and the case history show the department's full name as it is set in Settings, never "Ops"; owner decision 10 Dec 2026): creates or links an issue in the issue log (4.7). Three or more cases at the same kiosk within 30 days create a repeat-problem alert.
 - **Mark solved:** closes the case. The customer's 1–5 rating, collected in the separate customer process, is entered by CS.
 
 **KPIs (per person and for the team, per month)**
@@ -496,7 +496,7 @@ Menu items a person can't use are hidden.
 - A CS staff member sees only their own cases and KPIs; the CS lead sees the whole CS team; the Leader sees all.
 - Every reply, action and handoff appears on the case's transaction trail with the time, and can't be deleted.
 - "Ask Finance to refund" creates a refund request for Finance; when Finance marks it paid with a reference number, the case updates (no message is sent to the customer).
-- "Send kiosk problem to Ops" creates or links an issue; 3 cases at the same kiosk within 30 days raise a repeat-problem alert.
+- "Send kiosk problem to Business Operations and Administrations" (the department's full name from Settings) creates or links an issue; 3 cases at the same kiosk within 30 days raise a repeat-problem alert.
 - The reply timer stops while a case is waiting on the customer, and out-of-hours messages count from the next working start.
 - KPI values match a manual count on a test month of 20 sample cases.
 - Customer mobile numbers are masked for anyone who isn't the case owner, the CS lead or the Leader.

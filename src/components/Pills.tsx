@@ -24,7 +24,8 @@ export function PriorityLabel({ priority }: { priority: string }) {
   return <span className={`text-xs ${cls}`}>{t(`priority.${priority}`)}</span>;
 }
 
-export function Pill({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "new" | "wait" | "ok" | "bad" | "info" }) {
+/** `wrap`: for labels that can be long (a department's full name): the text wraps onto more lines instead of running out of the page. */
+export function Pill({ children, tone = "plain", wrap = false }: { children: React.ReactNode; tone?: "plain" | "new" | "wait" | "ok" | "bad" | "info"; wrap?: boolean }) {
   const c = { plain: STATUS.todo, new: STATUS.new, wait: STATUS.waiting, ok: STATUS.done, bad: STATUS.overdue, info: STATUS.in_progress }[tone];
-  return <span className={`${base} ${c}`}>{children}</span>;
+  return <span className={`${wrap ? "inline-block max-w-full rounded-xl px-2.5 py-1 text-xs leading-snug font-semibold [overflow-wrap:anywhere]" : base} ${c}`}>{children}</span>;
 }
