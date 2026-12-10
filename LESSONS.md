@@ -340,6 +340,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER share a test account between two chats at the same time; ALWAYS read the switch-on line (it now warns "ALREADY ON") and the audit log before blaming the app; NEVER accept a scan whose lines say "no heading".
 - Check: `bash scripts/test-account.sh on` prints no "ALREADY ON" line; every scan line shows the page's real heading.
 
+### L-042 · 2026-12-10 · Release 1.0.11 · [deploy]
+- What happened: After publishing, my wait-for-the-live-site check failed 20 times in a row (about 100 seconds lost). The site itself was fine.
+- Root cause: I called the live address straight from the builder's machine, which is not allowed to reach it; only the Vercel connection can. I knew this and did not use it.
+- Rule: ALWAYS check the live site through the Vercel connection (deployment state, then /api/health); NEVER with a plain web call from the builder's machine.
+- Check: The release check shows the production deployment READY and /api/health with the new version, both read through the Vercel connection.
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
