@@ -10,7 +10,8 @@ export async function microsoftEnabled() {
     });
     const s = (await r.json()) as { external?: { azure?: boolean } };
     return !!s.external?.azure;
-  } catch {
+  } catch (e) {
+    console.error("Could not read whether Microsoft sign-in is on", e);
     return false;
   }
 }

@@ -12,11 +12,18 @@ export async function GET(request: NextRequest) {
   const url = request.nextUrl;
   const code = url.searchParams.get("code");
   const fail = NextResponse.redirect(new URL("/login?e=microsoft", url.origin));
-  if (!code) return fail;
+  if (!code) {
+    // Supabase sends the reason here when Microsoft refuses (for example a wrong secret). Keep it in the server log.
+    console.error("Microsoft sign-in: no code came back", url.searchParams.get("error_code"), url.searchParams.get("error_description"));
+    return fail;
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error || !data.user?.email) return fail;
+  if (error || !data.user?.email) {
+    console.error("Microsoft sign-in: could not finish", error?.status, error?.message ?? "no email on the account");
+    return fail;
+  }
   if (await isDeactivated(data.user.email)) {
     await supabase.auth.signOut({ scope: "local" });
     return NextResponse.redirect(new URL("/login?e=inactive", url.origin));

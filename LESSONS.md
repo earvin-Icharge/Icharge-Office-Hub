@@ -11,7 +11,7 @@ Never put passwords, API keys, or customer data in this file.
 - NEVER rewrite 01-SPEC.md / SPEC.md. Edit in place, and only when asked.
 - ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done (phone layouts broke 4 times: L-002, L-010, L-011, L-013).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
-- ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
+- ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x6).
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
@@ -222,6 +222,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS give, for every value from another system, the exact page, the line's name, the look-alike lines to avoid and what the value looks like; and ALWAYS enter non-secret settings myself, so Earvin pastes only the secret.
 - Check: After he says "ready", read the settings back before testing. Guard: scripts/check-microsoft.sh (fails when nothing is saved or the Application ID is the Tenant ID).
 
+### L-023 · 2026-12-10 · Microsoft sign-in · [login] · repeat of X-004
+- What happened: The team tried Microsoft sign-in before one real sign-in had been done, and everyone got "Microsoft sign-in didn't work". The email code failed for them too (the email sender is still in test mode), so only Earvin could sign in.
+- Root cause: The secret saved in Supabase was not the secret's Value (Entra shows the Value only once, right after making it; the Secret ID beside it looks like the thing to copy). My steps did not warn about this, my set-up check said 8 of 8 PASS though it could not test the secret, and the app did not write Microsoft's reason to its log.
+- Rule: ALWAYS do one real sign-in and read the sign-in log before saying a sign-in method is on; ALWAYS say "copy the Value right after making the secret, never the Secret ID"; NEVER let the team start while a sign-in path they need is still on the to-do list.
+- Check: `bash scripts/check-microsoft.sh` ends with "Last real sign-in try … went through". Guard: the script now reads Supabase's sign-in log and fails with Microsoft's reason; the app logs the reason ("Microsoft sign-in: …").
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
@@ -245,7 +251,7 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS build the shared browser test helper in Phase 1 (open exact address, click-and-wait for address, wait for the app's own element, no English text, TEST- accounts only, save results as it goes) and copy it to every new app.
 - Check: The helper stops the test when the address or account is wrong.
 
-### X-004 · 2026-12-01 · Both apps · [login] · REPEATED x5
+### X-004 · 2026-12-01 · Both apps · [login] · REPEATED x6
 - What happened: Login broke on real devices 5 times (Office L-004 app cookies, L-006 fingerprint, L-014 chat-preview links; Sunny L-014 boss's phone and Internet Explorer; OH-004 risk in Sunny's APKs).
 - Root cause: Login was tested only in a desktop test browser.
 - Rule: ALWAYS test login in Phase 1, and again before go-live, on: a real Android phone browser, the Android app (close and reopen), a link opened from chat/email, and the boss's own device and browser.

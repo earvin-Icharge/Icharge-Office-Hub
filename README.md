@@ -10,8 +10,8 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 ## Still to do (needs the owner)
 | Item | Why |
 |---|---|
-| Sign in with Microsoft: switched on in Supabase on 10 Dec 2026 (client ID, secret and tenant URL saved; button shows on the sign-in page). Owner: sign in once with an iCharge Microsoft account on a phone browser and in the Android app (close and reopen), then confirm | A real sign-in is the only test of the secret and of Microsoft accepting the app (LESSONS X-004) |
-| Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@ |
+| Sign in with Microsoft: switched on 10 Dec 2026, but Microsoft refuses the secret saved in Supabase (sign-in log: AADSTS7000215, 4 tries by the team, 10 Dec). Owner: make a NEW client secret in Entra, paste its **Value** (not the Secret ID) into Supabase > Authentication > Sign In / Providers > Azure, then sign in once on a phone browser and in the Android app (close and reopen). Builder: `bash scripts/check-microsoft.sh` must end with "Last real sign-in try … went through" | Until then nobody can sign in with Microsoft (LESSONS L-023, X-004) |
+| Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@. Proven 10 Dec 2026: five teammates asked for a code and every send was refused by Resend (test mode) |
 | Settings: office pin, field sites, CEO, iScreen BD commission % | Location checks, leave approval, BD plan |
 | HR: set each employee's status to Regular (with the regularization date) | Incentive leave (5 days) starts only for regular employees |
 | Deactivate the seven plus-address test accounts (TEST-MGR, TEST-HR, TEST-FIN, TEST-STF, TEST-BD, TEST-CS, TEST-LDR) after the trial | Spec 14.1 |
