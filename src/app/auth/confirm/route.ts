@@ -37,11 +37,17 @@ export async function POST(request: NextRequest) {
   const tokenHash = String(form.get("token_hash") ?? "");
   const type = String(form.get("type") ?? "magiclink") as EmailOtpType;
   const fail = NextResponse.redirect(new URL("/login?e=link", origin), { status: 303 });
-  if (!tokenHash || !TYPES.includes(type)) return fail;
+  if (!tokenHash || !TYPES.includes(type)) {
+    console.error("Sign-in link: the form arrived without its code");
+    return fail;
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-  if (error || !data.user) return fail;
+  if (error || !data.user) {
+    console.error(`Sign-in link: ${error?.message ?? "no user"}`);
+    return fail;
+  }
 
   const res = NextResponse.redirect(new URL("/today", origin), { status: 303 });
   res.cookies.set(SIGNED_IN_COOKIE, new Date().toISOString(), { ...signedInCookieOptions, maxAge: (await authSettings()).sessionDays * 86400 });

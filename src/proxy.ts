@@ -6,7 +6,7 @@ import { SESSION_MAX_AGE_SECONDS, SIGNED_IN_COOKIE } from "@/lib/session";
 // /download: the Android app page and file; /.well-known: lets Android trust the app (Digital Asset Links).
 const PUBLIC_PATHS = ["/login", "/auth", "/offline", "/api/version", "/api/health", "/api/cron", "/privacy", "/download", "/.well-known"];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

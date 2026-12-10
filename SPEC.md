@@ -15,7 +15,7 @@ One web app for Quanta Dance Inc. (iCharge Philippines) that:
 Users: iCharge employees only (BD, Marketing, Operations, Customer service, Finance, Tech, Admin/HR). Internal use only, for work management and monitoring: no customer or public pages, and the app never contacts customers (no SMS, email or Viber to customers). Works **on the web** (computer) and **as an app on phones**, so staff can time in from the office, from home or in the field.
 
 ## 2. Tech stack
-- Next.js 15 (App Router) + TypeScript + Tailwind CSS
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS
 - Supabase: Postgres, Auth, Storage (private buckets), Row Level Security, Realtime, cron (pg_cron)
 - **Web and phone app (one codebase):**
   - **Phase 1, at launch:** one Progressive Web App (PWA). On a computer it opens in the browser. On a phone, staff install it from the browser ("Add to Home Screen" on iPhone, "Install app" on Android): it gets its own icon, opens full screen and can send push notifications. GPS, camera and push all work on iPhone and Android this way (on iPhone, push needs the Home Screen install).

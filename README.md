@@ -3,9 +3,9 @@
 Work + HR app for iCharge staff. The full plan is in [SPEC.md](SPEC.md).
 
 ## Build status
-All steps 1–12 of SPEC.md are built. Current website version: 1.0.7 (10 Dec 2026: working hours typed by HR, "At work" attendance, What's new shown once per version; 1.0.6 was the 1 Dec 2026 fixes from the full check, `supabase/migrations/20261201000033_full_check_fixes.sql`). Live at icharge-office-hub.vercel.app since 25 Nov 2026. (Down 30 Nov to 7 Dec 2026: Vercel account block; Vercel Pro and Supabase Pro paid 7 Dec, 1.0.6 deployed the same day.) Android app: direct download at /download (see mobile/README.md). Step 13 store apps (Capacitor) stay optional.
+All steps 1–12 of SPEC.md are built. Current website version: 1.0.8 (10 Dec 2026: the blank page after Save is fixed, the app runs on Next 16.5.1; 1.0.7, same day: working hours typed by HR, "At work" attendance, What's new shown once per version; 1.0.6 was the 1 Dec 2026 fixes from the full check, `supabase/migrations/20261201000033_full_check_fixes.sql`). Live at icharge-office-hub.vercel.app since 25 Nov 2026. (Down 30 Nov to 7 Dec 2026: Vercel account block; Vercel Pro and Supabase Pro paid 7 Dec, 1.0.6 deployed the same day.) Android app: direct download at /download (see mobile/README.md). Step 13 store apps (Capacitor) stay optional.
 
-Lessons review done: 10 Dec 2026 (attendance "At work" change; What's new box, release 1.0.7), 1 new lesson (L-029).
+Lessons review done: 10 Dec 2026 (blank page after Save fixed, move to Next 16.5.1, release 1.0.8; owner's HR and Finance access), 4 new lessons (L-030 to L-033), L-025 closed.
 
 Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails).
 
@@ -16,14 +16,16 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 | Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@. Proven 10 Dec 2026: five teammates asked for a code and every send was refused by Resend (test mode) |
 | Settings: office pin, field sites, CEO, iScreen BD commission % | Location checks, leave approval, BD plan |
 | HR: set each employee's status to Regular (with the regularization date) | Incentive leave (5 days) starts only for regular employees |
-| OPEN FAULT found 10 Dec 2026: after a Save, the record is stored but the page sometimes stays blank (or keeps the old screen) until it is reloaded. Seen in a local copy of the live version too, about half of the saves on the employee page; not yet checked on the live site. Owner: try 3 saves on the live site and say what you see. Builder: fix as its own job (the cause is inside the framework, Next 15.5.29) | A blank page after Save looks like the save failed. `N=10 node scripts/e2e/save-redraw.mjs` must print ALL PASS before this is called fixed (LESSONS L-025) |
+| Lint shows 26 warnings from two checks that are new in Next 16's lint rules (`react-hooks/purity`, `react-hooks/set-state-in-effect`) on code that was already there and works. Builder: review them as their own job | Kept as warnings in `eslint.config.mjs` so the move to Next 16 changed no working code |
 | Departments BD and Operations still have a switched-off test account as Head. Owner: set the real Heads in Settings > Departments and heads | Approvals for those departments need a real Head |
 
 Working hours (10 Dec 2026): no shift list any more. HR types each person's own hours on the employee page (HR > Employees > person > Working hours): start and end from 8:00 am to 8:00 pm, and working days. The hours are information only. Migration `20261210000036_personal_work_hours.sql`; database test `bash scripts/db-test.sh scripts/db-tests/work-hours.sql`; screen test `node scripts/e2e/work-hours.mjs`.
 
 Attendance (10 Dec 2026): the app's time-in is for monitoring (mostly field work), not the official timing system. A person with no time-in and no approved leave on one of their working days counts as at work ("At work" on Team, Dashboard and Attendance; no time record is made). Late, undertime and absences are not counted anywhere. Migrations `20261210000037_at_work_no_late.sql` (apply before publishing the pages) and `20261210000038_at_work_no_late_cleanup.sql` (apply after the pages are live); database test `bash scripts/db-test.sh scripts/db-tests/at-work.sql`; screen test `node scripts/e2e/at-work.mjs`.
 
-All seven test accounts (TEST-MGR, TEST-HR, TEST-FIN, TEST-STF, TEST-BD, TEST-CS, TEST-LDR) were switched off and signed out on 10 Dec 2026 at the owner's request (Spec 14.1, LESSONS L-024). Automated tests that sign in need a Leader to reactivate the needed test account first (Settings > Access) and switch it off again after; `seed` and `test-login` refuse a switched-off account.
+Blank page after Save (fixed 10 Dec 2026, version 1.0.8): the cause was a fault in the screen-drawing engine (React) built into Next 15.5.29. When page data arrived at the moment the engine was busy preparing the new page, it dropped the "data is ready" signal and waited forever; forms with many boxes hit it most. Proven on a small public test page: 5 to 7 of 10 saves blank; with only that one line corrected, 0 of 40. Next 16.5.1 has the correction built in, so the app moved to Next 16.5.1 (React 19.3.1). With it, the sign-in gate file is now `src/proxy.ts` (was `src/middleware.ts`; same code), lint settings use the new format, and `N=10 node scripts/e2e/save-redraw.mjs` prints ALL PASS (LESSONS L-025).
+
+All seven test accounts (TEST-MGR, TEST-HR, TEST-FIN, TEST-STF, TEST-BD, TEST-CS, TEST-LDR) were switched off and signed out on 10 Dec 2026 at the owner's request (Spec 14.1, LESSONS L-024). Automated tests that sign in need the needed test account switched on first and off again after, with the owner's OK and inside the time he approved: `bash scripts/test-account.sh on|off TEST-XXX "reason"` does the same steps as Settings > Access (LESSONS L-030); `seed` and `test-login` refuse a switched-off account.
 
 ## Where things are
 | What | Where |

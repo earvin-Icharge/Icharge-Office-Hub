@@ -1,8 +1,8 @@
-// Builder screen test for an OPEN FAULT (LESSONS L-025, found 10 Dec 2026): after a Save, the record is stored, but the page
-// sometimes stays blank (or keeps the old screen) until it is reloaded, instead of showing the green "saved" line.
-// Cause: the framework's own handling of "save, then return to the page" (Next 15.5.29, its built-in React 19.2 canary of
-// 18 Aug 2025): all page data arrives, then its screen-update scheduler goes idle without drawing. Same on the version before this change.
-// This test must print ALL PASS before that fault is called fixed.
+// Builder screen test for the fault in LESSONS L-025 (found 10 Dec 2026): after a Save, the record is stored, but the page
+// sometimes stayed blank (or kept the old screen) until it was reloaded, instead of showing the green "saved" line.
+// Cause: a fault in the screen-drawing engine (React) built into Next 15.5.29. When page data arrived at the moment the engine
+// was busy preparing the new page, it dropped the "data is ready" signal and waited forever. More boxes in a form = more often.
+// Fixed by moving to Next 16.5.1, whose engine keeps that signal. On Next 15.5.29 this test printed 6 of 10 FAILED.
 // Run against a local build:  npm run build && npx next start -p 3107   then   N=10 node scripts/e2e/save-redraw.mjs
 // Signs in as TEST-LDR and saves TEST-STF's page unchanged (test accounts only; ask the owner before switching them on).
 import { chromium, clickAndWaitResult, openExact, redrawn, signIn, testAccount } from "./helper.mjs";

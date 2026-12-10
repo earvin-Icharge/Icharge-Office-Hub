@@ -105,7 +105,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 ### L-001 · 2026-11-25 · Go-live · [server]
 - What happened: Reminders and app emails were never sent after go-live.
 - Root cause: The sign-in gate (middleware) redirected the database's /api/cron calls to the login page.
-- Rule: ALWAYS add every route called without a user (cron, webhooks, /.well-known, downloads) to the middleware's public paths.
+- Rule: ALWAYS add every route called without a user (cron, webhooks, /.well-known, downloads) to the public paths of the sign-in gate (src/proxy.ts; before Next 16: src/middleware.ts).
 - Check: Call the route without cookies; it must answer itself (JSON/403), not show the login page.
 
 ### L-002 · 2026-11-25 · Phone UI · [ui]
@@ -237,11 +237,11 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: No TEST- account has a sign-in used outside the builder's own tests. Guard: scripts/seed.ts and scripts/test-login.ts refuse an account that is switched off.
 - 2026-12-10: Earvin had the other six switched off too. All seven TEST- accounts are off; ask Earvin before reactivating one for a test, and switch it off again after.
 
-### L-025 · 2026-12-10 · Saves · [testing] · OPEN
-- What happened: After a Save, the record is stored, but the page sometimes stays blank (or keeps the old screen) until it is reloaded. In a local copy it happened on about half of the saves on the employee page, and the same on the version that was live before this change. My screen tests never saw it: after each save they only read the address and opened the page again. When a test then passed once and failed once, I first blamed the test's waiting and rewrote the helper before looking at the page.
-- Root cause: The framework's own handling of "save, then return to the page" (Next 15.5.29 with its built-in React 19.2 canary of 18 Aug 2025): every piece of page data arrives and is reported, then its screen-update scheduler goes idle without drawing. Not the progress bar, not the offline helper, not the "refresh this page" call (each was removed and the fault stayed). And my tests reopened the page after every save, which hid it.
-- Rule: ALWAYS check in a screen test that the page itself shows the result after a save (helper `redrawn()`), not only the address or a reopened page; when a test passes once and fails once, ALWAYS print what the page shows (address, text, screenshot) before changing the test; ALWAYS report an older fault at once as its own job, never work around it quietly.
-- Check: `N=10 node scripts/e2e/save-redraw.mjs` prints ALL PASS. On 10 Dec 2026 it printed 6 of 10 FAILED: this fault is still open (README "Still to do"). Not yet checked on the live site.
+### L-025 · 2026-12-10 · Saves · [testing] · FIXED 2026-12-10 (version 1.0.8)
+- What happened: After a Save, the record was stored, but the page sometimes stayed blank (or kept the old screen) until it was reloaded: about half of the saves on the employee page. My screen tests never saw it: after each save they only read the address and opened the page again. When a test then passed once and failed once, I first blamed the test's waiting.
+- Root cause: A fault in the screen-drawing engine (React) built into Next 15.5.29: when page data arrived while the engine was busy preparing the new page, it dropped the "data is ready" signal and waited forever (more boxes in a form = more often). Not our code. My first write-up here named the cause without proof (see L-031). And my tests reopened the page after every save, which hid it.
+- Rule: ALWAYS check in a screen test that the page itself shows the result after a save (helper `redrawn()`), not only the address or a reopened page; when a test passes once and fails once, ALWAYS print what the page shows before changing the test; ALWAYS report an older fault at once as its own job.
+- Check: `N=10 node scripts/e2e/save-redraw.mjs` prints ALL PASS (10 Dec 2026 on Next 16.5.1: 20 of 20; on Next 15.5.29: 6 of 10 FAILED). Fix: the app moved to Next 16.5.1, whose engine has the correction.
 
 ### L-026 · 2026-12-10 · Test accounts · [security]
 - What happened: Earvin approved the Test Leader account for about 10 minutes for a screen test. It stayed switched on for 61 minutes (11:57 am to 12:58 pm) while I chased the fault in L-025.
@@ -266,6 +266,30 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I published several updates after 1.0.6 without raising the version number or writing What's new (the release steps say to do both); and the app showed the box after every Update tap, even for a version the device had already seen.
 - Rule: ALWAYS raise APP_VERSION and add its app_releases row in the same commit as any publish that changes what people see or a rule; NEVER show What's new for a version the device has already seen.
 - Check: `node scripts/e2e/whats-new.mjs` prints ALL PASS (on the old version its checks C and D fail). Guard: that test; README "Releasing a new version" step 2.
+
+### L-030 · 2026-12-10 · Test accounts · [testing]
+- What happened: After Earvin switched Test Leader off in the app, my switch-on did not let the test sign in ("User is banned"). The first signed-in test of the new version failed and used up part of the approved time.
+- Root cause: I switched test accounts on and off with my own database lines, which skip the sign-in block that the app's own switch sets and lifts.
+- Rule: ALWAYS switch a test account with `bash scripts/test-account.sh on|off` (same steps as the app); NEVER with hand-typed database lines.
+- Check: The script's last line shows the account on with sign_in_blocked false, or off with sign_in_blocked true, 0 sign-ins and 0 devices.
+
+### L-031 · 2026-12-10 · Blank page after Save · [testing]
+- What happened: I wrote "the framework's own handling" as the root cause of L-025 without finding the faulty line, and used three approved test-account windows hunting on signed-in pages. Earvin had to ask twice for the root fix.
+- Root cause: I named a cause I had not proven, and did not first rebuild the fault on a small page that needs no sign-in.
+- Rule: NEVER write a root cause that is not proven by a test that turns the fault on and off; ALWAYS rebuild a fault on a small public test page first and trace it to the exact line before using test accounts.
+- Check: The lesson names the line or setting, and a test shows the fault with it and none without it (here: 5 to 7 of 10 saves blank before; 0 of 40 with the one line corrected).
+
+### L-032 · 2026-12-10 · Access · [setup]
+- What happened: Earvin's own Leader account had the HR and Finance switches off, while the two other Leaders had them on. He had to ask for it.
+- Root cause: The seed list created the owner's account with the level only, and nobody can change their own access in the app, so it stayed that way.
+- Rule: ALWAYS create the owner's account with every switch the owner should have, and ALWAYS read the access list back with the owner at go-live.
+- Check: The list of Leaders shows HR and Finance on for each; the owner's line in scripts/seed.ts has both.
+
+### L-033 · 2026-12-10 · Framework upgrade · [setup]
+- What happened: During the move to Next 16, lint crashed (old settings format), the type check read leftover files of deleted test pages, and my trace lines in the framework copy did not show until the build cache was cleared.
+- Root cause: I ran the checks before reading the upgrade guide, and on top of an old build folder.
+- Rule: ALWAYS read the upgrade guide that ships with the new version (node_modules/next/dist/docs) before changing versions; ALWAYS rebuild from a clean cache before lint, type check or reading a result after touching node_modules or deleting pages.
+- Check: After a fresh build: build passes, lint has 0 errors, tsc has 0 errors.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
