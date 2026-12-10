@@ -2,6 +2,7 @@
  * Creates the departments and the test accounts (SPEC.md 14.1).
  * Runs only on the builder's computer:  npm run seed
  * Safe to run again: it updates what is already there (it OVERWRITES the listed fields of every account below).
+ * An account that was switched off in the app is left exactly as it is (never switched back on here).
  * To add or reset ONE account and touch nothing else:  npm run seed -- TEST-LDR
  */
 import { config } from "dotenv";
@@ -86,7 +87,16 @@ async function main() {
     ids[a.email] = id;
   }
 
+  // A switched-off account stays off: re-running this script must never give a removed test account back (LESSONS L-024).
+  const { data: off, error: offErr } = await db.from("profiles").select("email").eq("active", false).in("email", TODO.map((a) => a.email));
+  if (offErr) throw offErr;
+  const switchedOff = new Set((off ?? []).map((p) => p.email));
+
   for (const a of TODO) {
+    if (switchedOff.has(a.email)) {
+      console.log(`– ${a.email} is switched off in the app; left as it is`);
+      continue;
+    }
     const { error } = await db.from("profiles").upsert(
       {
         id: ids[a.email],

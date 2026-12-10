@@ -36,11 +36,24 @@ if (!url || !key) {
 
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
-db.auth.admin.generateLink({ type: "magiclink", email }).then(({ data, error }) => {
+async function main() {
+  // No sign-in link for an account that was switched off in the app (LESSONS L-024).
+  const { data: profile, error: pErr } = await db.from("profiles").select("active").eq("email", email).maybeSingle();
+  if (pErr) throw pErr;
+  if (profile && !profile.active) {
+    console.error(`${email} is switched off in the app. No link made.`);
+    process.exit(1);
+  }
+  const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email });
   if (error || !data.properties?.hashed_token) {
     console.error(error?.message ?? "No link returned");
     process.exit(1);
   }
   console.log(`Sign-in link for ${email} (works once, expires in 10 minutes):\n`);
   console.log(`${site}/auth/confirm?token_hash=${data.properties.hashed_token}&type=magiclink`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
 });

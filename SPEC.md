@@ -465,7 +465,7 @@ Menu items a person can't use are hidden.
   | Finance | earvin+finance@icharge.com.ph |
   | Staff | earvin+staff@icharge.com.ph |
   | BD (Manager) | earvin+bd@icharge.com.ph |
-  | Customer service (Staff) | earvin+cs@icharge.com.ph |
+  | Customer service (Staff) | earvin+cs@icharge.com.ph (switched off 10 Dec 2026) |
   | Leader, for automated tests only (added 7 Dec 2026, so tests never sign in as a real person) | earvin+leader@icharge.com.ph |
 
 - Created by a seed script in step 1a (department, supervisor and level already set), so testing does not depend on the approval flow.

@@ -228,6 +228,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS do one real sign-in and read the sign-in log before saying a sign-in method is on; ALWAYS say "copy the Value right after making the secret, never the Secret ID"; NEVER let the team start while a sign-in path they need is still on the to-do list.
 - Check: `bash scripts/check-microsoft.sh` ends with "Last real sign-in try … went through". Guard: the script now reads Supabase's sign-in log and fails with Microsoft's reason; the app logs the reason ("Microsoft sign-in: …").
 
+### L-024 · 2026-12-10 · Test accounts · [security]
+- What happened: A real teammate was using the live app through the Test CS account (signed in since 26 Nov, last used 10 Dec). Earvin asked for it to be removed.
+- Root cause: Trial testers got test accounts by one-time link on 26 Nov, and those sign-ins were never ended; "deactivate the test accounts after the trial" sat on the to-do list with no date.
+- Rule: NEVER lend a TEST- account to a real person on the live app; ALWAYS end the trial sign-ins and switch the lent accounts off on the day the trial ends, and give that to-do a date.
+- Check: No TEST- account has a sign-in used outside the builder's own tests. Guard: scripts/seed.ts and scripts/test-login.ts refuse an account that is switched off.
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
