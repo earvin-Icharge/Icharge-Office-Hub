@@ -109,8 +109,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                     {/* Computer: names; phone: dots (details below the calendar). */}
                     {hol && <span className={`hidden text-[11px] leading-tight font-semibold break-words min-[700px]:block ${hol.holidayKind === "regular" ? "text-danger" : "text-[#92400E]"}`}>{hol.text}</span>}
                     <span className="hidden min-w-0 flex-col gap-0.5 min-[700px]:flex">
+                      {/* Long titles stay on one line ending with "…" (owner's decision, 10 Dec 2026): the full title is in the side panel. data-short tells the text-fit scan this is intended. */}
                       {others.slice(0, 3).map((i, k) => (
-                        <span key={k} className={`truncate rounded px-1 py-px text-[11px] font-medium ${chip[i.kind]} ${i.pending ? "opacity-70 outline-1 outline-dashed" : ""}`}>{i.kind === "leave" ? `${t("leaveShort")}: ${i.text}` : i.text}</span>
+                        <span key={k} data-short="by-design" className={`truncate rounded px-1 py-px text-[11px] font-medium ${chip[i.kind]} ${i.pending ? "opacity-70 outline-1 outline-dashed" : ""}`}>{i.kind === "leave" ? `${t("leaveShort")}: ${i.text}` : i.text}</span>
                       ))}
                       {others.length > 3 && <span className="text-[11px] font-semibold text-muted">{t("more", { n: others.length - 3 })}</span>}
                     </span>

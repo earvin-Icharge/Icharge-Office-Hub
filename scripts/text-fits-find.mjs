@@ -6,6 +6,9 @@ export const FIND = () => {
   // that 1 px box: the same class shown again (e.g. "sr-only sm:not-sr-only" on a wider screen) is still checked.
   const srOnly = (el) => { const h = el.closest(".sr-only"); if (!h) return false; const r = h.getBoundingClientRect(); return r.width <= 1.5 && r.height <= 1.5; };
   const vis = (el) => { const d = el.closest("details:not([open])"); if (d && !el.closest("summary")) return false; if (srOnly(el)) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+  // Shortened on purpose: the owner chose to keep long titles on one line ending with "…" (calendar day squares, 10 Dec 2026; the full
+  // title is in the side panel). Accepted only with the mark data-short="by-design" AND a real "…": a marked text that is simply cut is still reported.
+  const shortOk = (el) => { const m = el.closest('[data-short="by-design"]'); if (!m) return false; const s = getComputedStyle(m); return s.textOverflow === "ellipsis" && s.overflowX === "hidden" && s.whiteSpace === "nowrap"; };
   const label = (el) => `${el.tagName.toLowerCase()}${el.getAttribute("aria-label") ? `[${el.getAttribute("aria-label")}]` : ""}`;
   const canvas = document.createElement("canvas").getContext("2d");
   // 1. fields whose text is cut
@@ -33,7 +36,7 @@ export const FIND = () => {
   const seen = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const txt = n.textContent.trim(); if (!txt) continue;
-    const el = n.parentElement; if (!el || !vis(el)) continue;
+    const el = n.parentElement; if (!el || !vis(el) || shortOk(el)) continue;
     const b = box(el); if (!b) continue;
     const bs = getComputedStyle(b); if (/(auto|scroll)/.test(bs.overflowX) && b.scrollWidth > b.clientWidth) continue; // sideways-scroll tables are fine
     const range = document.createRange(); range.selectNodeContents(n);

@@ -326,12 +326,19 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The scan's rules were only ever tried on the app's own pages; nothing proved what each rule reports and what it leaves alone.
 - Rule: ALWAYS add a case (must report / must not report) to `scripts/e2e/text-fits-selftest.mjs` with every change to the scan's rules and watch it fail first; NEVER skip something by its class name alone, check that it really is hidden.
 - Check: `node scripts/e2e/text-fits-selftest.mjs` prints ALL PASS (old rules: 2 FAILED; class-name-only rule: 1 FAILED, it missed a real cut label).
+- 2026-12-10, owner's decision: the calendar's day squares keep long titles on one line ending with "…" (full title in the side panel). The chips carry `data-short="by-design"`; the scan accepts that mark only on text that really ends with "…". ALWAYS ask Earvin before marking another place.
 
 ### L-040 · 2026-12-10 · Picture for the owner · [testing]
 - What happened: My first picture of the calendar options came out empty (the drawing script timed out).
 - Root cause: I replaced the whole content of an app page with my drawing; the app redrew its page and removed it.
 - Rule: NEVER replace an app page's content to draw a mock-up; ALWAYS wait until the page is ready, then add the drawing as its own layer on top.
 - Check: The script prints the size of each drawn item before it takes the picture.
+
+### L-041 · 2026-12-10 · Test accounts · [testing]
+- What happened: While Test Leader was on for my approved 20 minutes, another chat's test signed in with it; my switch-off left 1 sign-in behind and needed a second run, and the other chat then switched the account on again for its own approved time.
+- Root cause: Two chats tested on the live database at the same time with the same test account, and neither looked at who had it switched on.
+- Rule: ALWAYS read the audit log's last "reactivate" lines before switching a test account on or off; NEVER switch off an account that another chat's approved time still covers, and tell Earvin when two chats overlap.
+- Check: After "off", look again one minute later: 0 sign-ins and 0 devices, or an audit line that shows who switched it on again.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
