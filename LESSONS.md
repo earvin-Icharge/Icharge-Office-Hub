@@ -315,6 +315,24 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS give test rows their own numbers (for example -1) in a database or screen test, NEVER let a test take the next real number; ALWAYS compare the counters before and after.
 - Check: The test prints "real numbers used up: issues=0 cases=0".
 
+### L-038 · 2026-12-10 · Text-fit scan · [setup]
+- What happened: I began on a copy that was three releases behind (1.0.7; live was 1.0.10): the test-account switch looked "missing" and I had read an older LESSONS.md.
+- Root cause: The chat's work branch was made before the day's releases, and my first "get the latest" command did not move the saved copy of main, so the two looked equal.
+- Rule: ALWAYS compare the work branch with GitHub's main (`git ls-remote origin main` against `git rev-parse HEAD`) and bring it up to date before reading the rules or the code.
+- Check: The version in README's build status equals `src/lib/version.ts` on GitHub's main.
+
+### L-039 · 2026-12-10 · Text-fit scan · [testing]
+- What happened: With the team's real entries the text-fit scan reported problems that were not faults: on Projects, a label made for screen readers only (hidden on purpose) counted as "cut text".
+- Root cause: The scan's rules were only ever tried on the app's own pages; nothing proved what each rule reports and what it leaves alone.
+- Rule: ALWAYS add a case (must report / must not report) to `scripts/e2e/text-fits-selftest.mjs` with every change to the scan's rules and watch it fail first; NEVER skip something by its class name alone, check that it really is hidden.
+- Check: `node scripts/e2e/text-fits-selftest.mjs` prints ALL PASS (old rules: 2 FAILED; class-name-only rule: 1 FAILED, it missed a real cut label).
+
+### L-040 · 2026-12-10 · Picture for the owner · [testing]
+- What happened: My first picture of the calendar options came out empty (the drawing script timed out).
+- Root cause: I replaced the whole content of an app page with my drawing; the app redrew its page and removed it.
+- Rule: NEVER replace an app page's content to draw a mock-up; ALWAYS wait until the page is ready, then add the drawing as its own layer on top.
+- Check: The script prints the size of each drawn item before it takes the picture.
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
