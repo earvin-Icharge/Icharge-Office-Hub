@@ -216,6 +216,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS take a new test account through first sign-in (privacy notice) before testing with it, and ALWAYS print each page's heading as a scan goes.
 - Check: scripts/check-text-fits.mjs prints one line per page with its heading; none says "no heading" or "404" for a page the role may open.
 
+### L-022 · 2026-12-10 · Microsoft sign-in · [other] · repeat of X-009
+- What happened: Switching on Microsoft sign-in took five rounds: "microsoft ready" twice with nothing saved, then the Tenant ID was pasted into the Application ID box, and Earvin had to ask where the IDs are.
+- Root cause: My steps said "get the three values from HR" instead of showing the exact Entra page and line for each value, and I did not offer to enter the non-secret values myself.
+- Rule: ALWAYS give, for every value from another system, the exact page, the line's name, the look-alike lines to avoid and what the value looks like; and ALWAYS enter non-secret settings myself, so Earvin pastes only the secret.
+- Check: After he says "ready", read the settings back before testing. Guard: scripts/check-microsoft.sh (fails when nothing is saved or the Application ID is the Tenant ID).
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
