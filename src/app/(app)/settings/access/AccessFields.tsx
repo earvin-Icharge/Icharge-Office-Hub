@@ -1,3 +1,4 @@
+import { PickOne } from "@/components/PickOne";
 import { getTranslations } from "next-intl/server";
 
 export const fieldCls = "h-10 rounded-[10px] border border-field bg-white px-2.5 text-sm min-w-0";
@@ -24,13 +25,10 @@ export async function AccessFields({
         </select>
       </label>
       {departments && (
-        <label className="flex flex-col gap-1 text-xs font-semibold">
+        <div className="flex min-w-0 flex-col gap-1 text-xs font-semibold">
           {t("access.department")}
-          <select name="department_id" defaultValue={departmentId ?? ""} className={fieldCls}>
-            <option value="">—</option>
-            {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </label>
+          <PickOne name="department_id" label={t("access.department")} value={departmentId} empty="—" options={departments.map((d) => ({ value: d.id, label: d.name }))} compact />
+        </div>
       )}
       <label className="flex h-10 items-center gap-2 text-sm">
         <input type="checkbox" name="hr" defaultChecked={hr} className="h-4 w-4 accent-[#2F6B0A]" />

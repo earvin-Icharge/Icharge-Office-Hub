@@ -11,7 +11,7 @@ Never put passwords, API keys, or customer data in this file.
 - NEVER rewrite 01-SPEC.md / SPEC.md. Edit in place, and only when asked.
 - NEVER keep a test account on past the time the owner approved; switch it off first, then ask for more time (L-026).
 - NEVER apply a migration that removes something the live pages still use before the new pages are ready to publish (L-027).
-- ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done (phone layouts broke 4 times: L-002, L-010, L-011, L-013).
+- ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done, also after changing names in the data; NEVER put text that people type in an ordinary dropdown, use `PickOne` (phone layouts broke 5 times: L-002, L-010, L-011, L-013, L-035).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x6).
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
@@ -150,7 +150,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER trust a file path from the browser; check it in storage.objects (owner and folder) on the server.
 - Check: Try a fake path as a test user; it must be refused.
 
-### L-010 · 2026-11-26 · HR settings · [ui]
+### L-010 · 2026-11-26 · HR settings · [ui] · REPEATED x2 (see L-035; guard: text-fit scan, `scripts/e2e/pick-one.mjs`)
 - What happened: New settings screens showed "08:00 AN" (time cut) and a checklist dropdown ran past its card; long names were cut in dropdowns on phones.
 - Root cause: Time boxes too narrow for 16 px phone text; a row of fields with no wrap; long option text in a native dropdown on a 360 px screen.
 - Rule: ALWAYS give time boxes at least 9.5rem, let field rows wrap, and NEVER put long text in a phone dropdown (use wrapping choice buttons, or show the name only).
@@ -290,6 +290,24 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I ran the checks before reading the upgrade guide, and on top of an old build folder.
 - Rule: ALWAYS read the upgrade guide that ships with the new version (node_modules/next/dist/docs) before changing versions; ALWAYS rebuild from a clean cache before lint, type check or reading a result after touching node_modules or deleting pages.
 - Check: After a fresh build: build passes, lint has 0 errors, tsc has 0 errors.
+
+### L-034 · 2026-12-10 · Dashboard for Leaders only · [ui]
+- What happened: The type check failed after I took the role checks out of the Dashboard page (a leftover closing bracket and half of an either/or line).
+- Root cause: I removed the opening half of each condition with a scripted text swap and left the closing half in the page.
+- Rule: ALWAYS remove both halves of a condition in the same edit, and ALWAYS run the type check right after a scripted edit of a page, before any other change.
+- Check: `npx tsc --noEmit` exits 0 right after the edit.
+
+### L-035 · 2026-12-10 · New department names · [ui] · repeat of L-010 (caught by its guard before publishing)
+- What happened: The new, longer department names were cut off in 5 places (4 dropdowns, the name box in Settings and one list line). The text-fit scan failed; nobody saw it live.
+- Root cause: Department pickers were ordinary dropdowns sized for short names, but the names are typed by people and can be long. A dropdown cannot wrap text.
+- Rule: NEVER use an ordinary dropdown or a one-line box for text that people type (department names, type names); ALWAYS use the wrapping choice field `PickOne` (or `WrapField` for typing), and ALWAYS run the text-fit scan after any change to names in the data, not only after page changes.
+- Check: `node scripts/e2e/pick-one.mjs` and the text-fit scan print PASS with the longest name ("Business Operations and Administrations") at 360 px.
+
+### L-036 · 2026-12-10 · Screen test · [testing]
+- What happened: The new role test failed twice although the app was right: it counted the test account's name "Test BD" as app wording, and it looked for the department names in the old kind of box.
+- Root cause: The check read all text on the page, people's names included, and named the box type instead of "any box".
+- Rule: ALWAYS take people's names and other data out of a wording check, and ALWAYS read values from every kind of box (input, textarea) when checking what a form shows.
+- Check: The test prints ALL PASS twice in a row on the final build.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 

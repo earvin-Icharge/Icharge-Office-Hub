@@ -1,3 +1,4 @@
+import { PickOne } from "@/components/PickOne";
 import { Fragment } from "react";
 import { isCsStaff } from "@/lib/nav";
 import Link from "next/link";
@@ -79,7 +80,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                   <label className={lab}>{t("f.employeeId")}<input name="employee_id" defaultValue={p.employee_id ?? ""} className={field} /></label>
                   <label className={lab}>{t("f.position")}<input name="position" defaultValue={p.position ?? ""} className={field} /></label>
                   <label className={lab}>{t("f.phone")}<input name="phone" defaultValue={p.phone ?? ""} className={field} /></label>
-                  <label className={lab}>{t("f.department")}<select name="department_id" defaultValue={p.department_id ?? ""} className={field}><option value="">—</option>{depts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+                  <div className={lab}>{t("f.department")}<PickOne name="department_id" label={t("f.department")} value={p.department_id} empty="—" options={depts.map((x) => ({ value: x.id, label: x.name }))} compact /></div>
                   <label className={lab}>{t("f.supervisor")}<select name="supervisor_id" defaultValue={p.supervisor_id ?? ""} className={field}><option value="">—</option>{people.filter((x) => x.id !== id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
                   <label className={lab}>{t("f.backup")}<select name="backup_approver_id" defaultValue={p.backup_approver_id ?? ""} className={field}><option value="">—</option>{people.filter((x) => x.id !== id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
                   <label className={lab}>{t("f.status")}<select name="employment_status" defaultValue={rec?.employment_status ?? "probationary"} className={field}>{["probationary", "regular", "contractual", "project_based", "resigned"].map((x) => <option key={x} value={x}>{t(`statusV.${x}`)}</option>)}</select></label>

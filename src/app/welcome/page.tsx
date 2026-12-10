@@ -1,3 +1,4 @@
+import { PickOne } from "@/components/PickOne";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
@@ -40,12 +41,9 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         {error && <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-[13px] font-semibold text-danger">{error}</p>}
         <label className={label}>{t("fullName")}<input name="full_name" required minLength={2} maxLength={120} autoComplete="name" className={field} /></label>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <label className={label}>{t("department")}
-            <select name="department_id" required defaultValue="" className={field}>
-              <option value="" disabled>{t("choose")}</option>
-              {opts.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </label>
+          <div className={label}>{t("department")}
+            <PickOne name="department_id" label={t("department")} required empty={t("choose")} options={opts.departments.map((d) => ({ value: d.id, label: d.name }))} />
+          </div>
           <label className={label}>{t("position")}<input name="position" required minLength={2} maxLength={120} autoComplete="organization-title" className={field} /></label>
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

@@ -8,11 +8,11 @@ One web app for Quanta Dance Inc. (iCharge Philippines) that:
 - Keeps **HR records**: employees, attendance with location check, leave and disciplinary records.
 - **Links work and HR**: leave blocks task assignment, departing staff must hand over tasks, and performance uses real task data.
 - **Shows each person only what their job needs** (access levels, section 3).
-- Gives **BD a client tracker**: each person's clients, contract end dates with renewal reminders, the agreed profit-sharing percentages and a log of what was discussed (section 4.8).
+- Gives **Business Development a client tracker**: each person's clients, contract end dates with renewal reminders, the agreed profit-sharing percentages and a log of what was discussed (section 4.8).
 - Gives **Customer service** one place to follow every customer case from first message to refund, with each person's KPIs against targets (section 4.9).
 - **Keeps the two businesses apart**: iCharge (power bank rentals) and iScreen (kiosk screen advertising), with a company view of both (section 4.1).
 
-Users: iCharge employees only (BD, Marketing, Operations, Customer service, Finance, Tech, Admin/HR). Internal use only, for work management and monitoring: no customer or public pages, and the app never contacts customers (no SMS, email or Viber to customers). Works **on the web** (computer) and **as an app on phones**, so staff can time in from the office, from home or in the field.
+Users: iCharge employees only (Business Development – iCharge, Business Development – iScreen, Marketing, Business Operations and Administrations, Customer service, Finance, Tech). **Owner decision (10 Dec 2026):** Admin/HR and Operations are one department, "Business Operations and Administrations"; Business Development is two departments, one per business; "BD" is always spelled in whole. Internal use only, for work management and monitoring: no customer or public pages, and the app never contacts customers (no SMS, email or Viber to customers). Works **on the web** (computer) and **as an app on phones**, so staff can time in from the office, from home or in the field.
 
 ## 2. Tech stack
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS
@@ -46,7 +46,7 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 
 "Leader" in this spec means **every account with Leader level** (the CEO and the Special Assistant). Escalations and alerts that go "to the Leader" reach both.
 
-**Department heads named in this spec:** the **BD head**, the **CS lead** and the **Ops head** are the Managers who head the BD, Customer service and Operations departments (`departments.head_id`). They are not separate access groups: they are Managers with the extra rights this spec gives them for their own area.
+**Department heads named in this spec:** the **Business Development head**, the **CS lead** and the **Ops head** are the Managers who head a Business Development department (there are two: iCharge and iScreen, each with its own Head), the Customer service department and the Business Operations and Administrations department (`departments.head_id`). "Ops" in this spec means the Business Operations and Administrations department. They are not separate access groups: they are Managers with the extra rights this spec gives them for their own area.
 
 ### 3.2 How access is stored
 - Each account has one **level**: `leader`, `manager` or `staff`.
@@ -65,7 +65,7 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 | Team workload page | All departments | Own team | — | — | — |
 | Meetings | All | Meetings they attend or create | Meetings they attend or create | Meetings they attend or create | Meetings they attend |
 | Issue log | All | Issue types owned by their department | Issue types assigned to HR | Refund, unpaid power bank and venue payout issues (incl. amounts) | Report any; see ones they reported or own |
-| Client tracker (contracts, profit-sharing %, discussion log) | All | BD head: the BD team's clients, without the BD person's commission; other Managers: — | — | All clients, read only (for payouts), without the BD person's commission | BD staff: own clients only, incl. own commission; other staff: — |
+| Client tracker (contracts, profit-sharing %, discussion log) | All | Business Development head: the clients of their own Business Development department (iCharge or iScreen), without the Business Development person's commission; other Managers: — | — | All clients, read only (for payouts), without the Business Development person's commission | Business Development staff: own clients only, incl. own commission; other staff: — |
 | Customer service cases and KPIs | All | CS lead: the CS team's cases and KPIs; other Managers: cases handed to their department | — | Refund requests: view, approve, mark paid | CS staff: own cases and own KPIs; Ops staff: kiosk cases handed to them |
 | Employee directory (name, position, department, work email, work phone) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Employment details (status, start date, shift, supervisor) | All | Own team | All (edit) | All (view) | Own |
@@ -76,7 +76,7 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 | Leave | All; approves Managers' and HR's leave | Approves own team | All; edits balances | Views balances and approved leave | Files own |
 | Disciplinary cases | All; records decision | Files an incident report for own team; sees case status only | Handles cases | — | Own cases: acknowledge and respond |
 | Performance snapshot and reviews | All | Own team; writes the review | All; HR sign-off | — | Own |
-| Dashboard | Whole company | Own department | HR view: attendance and leave | Finance view: money-related issues | — |
+| Dashboard | Whole company. **Only Leaders see the Dashboard (owner's strict rule, 10 Dec 2026)** | — | — | — | — |
 | Excel exports | All | Own team's tasks and attendance | HR data | Attendance and leave for payroll; finance issues | Own data |
 | Accounts and access | Approves every access request, invite and access change | — | Proposes access (level, department) for requests and invites; deactivates Staff and Manager accounts | — | — |
 | Settings | All, incl. App updates (3.6) | CS lead: CS KPI targets (with the Leader), quick replies, CS working hours. Ops head: field sites list (with HR). Other Managers: — | HR settings: leave types, holidays, field sites, checklists, location radius, retention; each person's working hours on the employee page (5.2) | — | Own language and notifications |
@@ -149,16 +149,16 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
   | **iCharge** | Power bank rentals | Lime `#8FD220` | Lightning bolt |
   | **iScreen** | Advertising on kiosk screens | Violet `#6A4CF0` | Screen |
   | **Company** | Shared work: HR, office, company-wide projects | Grey | none |
-- **Business is on the work, not the person.** Departments (BD, Marketing, Ops, Finance, Tech) work for both businesses.
+- **Business is on the work, not the person.** Departments (Marketing, Ops, Finance, Tech) work for both businesses. Business Development has one department per business (10 Dec 2026); a client's business is still chosen on the client.
 - Every project, task, issue type and issue has a `business` field. A task takes its project's business (or is set directly if it has no project); an issue takes its issue type's business. Meeting action items carry their own business.
 - **Business switch** (All business / iCharge / iScreen) on My day, Projects, Issues and the Dashboard. The choice is remembered for each user (`profiles.default_business`) and carries over between pages.
 - Every task, project, issue and action item shows a business pill with the **icon and the name**, never color alone.
 - Counts (tiles, tab counts, department table) follow the switch. Attendance and HR pages stay company-wide.
 - Reports and Excel exports have a business filter.
-- **Dashboard business panels** (Leader; Managers see their own department's figures):
+- **Dashboard business panels** (Leaders only):
   - **iCharge:** kiosk locations, rentals a day, rental sales a day, open kiosk and rental issues, repeat-customer rate (battery meter).
   - **iScreen:** ad slots sold per 200-second loop (20 slots), proposals waiting, ad sales this month, open ad issues, a 20-box slot meter.
-  - In version 1 these figures come from a monthly entry or Excel upload by Finance or Ops (`business_metrics` table). There is no live connection to the Besitter back office.
+  - In version 1 these figures come from a monthly entry or Excel upload by a Leader (`business_metrics` table; Leaders only since 10 Dec 2026, before: Finance or Ops). There is no live connection to the Besitter back office.
 
 ### 4.2 Tasks
 Fields: title, description, owner (exactly one), assigned by, watchers, project (optional), due date and time, priority (Low / Normal / High / Urgent), status, checklist items, attachments, comments with @mentions.
@@ -201,7 +201,7 @@ Issue types (editable in Settings by the Leader), each with an owning department
 | Kiosk offline, empty or screen down | Ops | 1 hour | 24 hours |
 | Customer charged / deposit not refunded | Ops + Finance | 1 hour | 3 days |
 | Unpaid or unreturned power bank | Finance + Ops | 1 day | 7 days |
-| Venue partner issue | BD + Finance | 4 hours | 3 days |
+| Venue partner issue | Business Development + Finance | 4 hours | 3 days |
 | App or payment error | Tech + Ops | 1 hour | 2 days |
 | iScreen ad issue (iScreen) | Marketing + Ops | 4 hours | 1 day |
 | Advertiser request: proof of play, schedule change (iScreen) | Marketing | 4 hours | 2 days |
@@ -212,12 +212,12 @@ Statuses: New → Acknowledged → In progress → Resolved → Closed.
 - Timers turn amber at 75% of the target and red when missed; red notifies backup, Manager, then the Leader.
 - Weekly report: issues by type and location, repeat problems (same location 3+ times in 30 days).
 
-### 4.8 Client tracker (BD)
-For BD to keep track of their own clients: iCharge venue partners (malls, hospitals, resorts, SMEs) and iScreen advertisers.
+### 4.8 Client tracker (Business Development)
+For Business Development to keep track of their own clients: iCharge venue partners (malls, hospitals, resorts, SMEs) and iScreen advertisers.
 
 **Who owns a client**
-- Each client has one owner: the BD person who first registered it (same rule as the BD commission plan).
-- Only the BD head can change the owner. The change is logged.
+- Each client has one owner: the Business Development person who first registered it (same rule as the Business Development commission plan).
+- Only the Business Development head can change the owner. The change is logged.
 
 **Client record**
 - Name, type (Mall / Hospital / Resort / SME / Transport / Advertiser / Other), business (iCharge or iScreen), owner, contact person and number, kiosks (count and kiosk IDs), linked issues and tasks.
@@ -227,7 +227,7 @@ For BD to keep track of their own clients: iCharge venue partners (malls, hospit
 **Profit sharing (the agreed terms)**
 - **iCharge venues:** the venue's share in % and its basis (gross rental sales or gross operating profit) and payout timing.
 - **iScreen advertisers:** what the client pays (₱ per kiosk per month or package) and the term.
-- **BD person's profit share:** filled in from the BD commission plan: 2% for small accounts (1–9 kiosks), 5% for 10+ kiosks, 10% for key or multi-branch accounts, of gross operating profit, paid while the kiosks stay online. iScreen ad commission: [X]% of the first 3 months of the ad contract (Finance to confirm). A different rate needs a Leader's approval. **Who sees it:** the BD person's commission is visible only to that BD person (own clients) and Leaders — not the BD head, Finance or other staff. **Owner decision (1 Dec 2026):** only a Leader marks a client as a key or multi-branch account; a BD share is saved without approval only at the plan rate, in percent, on the plan's basis.
+- **Business Development person's profit share:** filled in from the Business Development commission plan: 2% for small accounts (1–9 kiosks), 5% for 10+ kiosks, 10% for key or multi-branch accounts, of gross operating profit, paid while the kiosks stay online. iScreen ad commission: [X]% of the first 3 months of the ad contract (Finance to confirm). A different rate needs a Leader's approval. **Who sees it:** the Business Development person's commission is visible only to that Business Development person (own clients) and Leaders — not the Business Development head, Finance or other staff. **Owner decision (1 Dec 2026):** only a Leader marks a client as a key or multi-branch account; a Business Development share is saved without approval only at the plan rate, in percent, on the plan's basis.
 - **History is never lost:** every change to a percentage keeps the old value, the new value, the date, who changed it and why.
 
 **What was discussed**
@@ -236,14 +236,14 @@ For BD to keep track of their own clients: iCharge venue partners (malls, hospit
 
 **Reminders and alerts**
 - 90 days before the end date: a renewal task is created for the owner ("Start the renewal talk with [client]").
-- Reminders again at 60 and 30 days. At 30 days the BD head is also alerted.
-- End date passed with no renewal: flagged red to the owner, the BD head and the Leader.
+- Reminders again at 60 and 30 days. At 30 days the Business Development head of the owner's department is also alerted.
+- End date passed with no renewal: flagged red to the owner, the Business Development head and the Leader.
 - **Zero usage:** from the monthly kiosk usage upload (back-office export), a client whose kiosks had zero rentals for 3 months gets an alert pointing to the pull-out clause.
 - Countdown colors: green over 90 days, amber 31–90 days, red 30 days or less.
 
 **Screens**
-- Clients page: My clients / My team (BD head) switch, business switch, tiles (clients, renewals in 90 days, not signed yet, zero-usage alerts), renewal reminder banner, client list, client detail with the two percentages side by side, contract, special terms and the discussion log.
-- Finance gets a monthly payout export: per client, the venue share due. The BD share due per BD person is in the Leader's export only. **Owner decision (1 Dec 2026):** a month is paid at the rate in force on the last day of that month, not today's rate.
+- Clients page: My clients / My team (Business Development head) switch, business switch, tiles (clients, renewals in 90 days, not signed yet, zero-usage alerts), renewal reminder banner, client list, client detail with the two percentages side by side, contract, special terms and the discussion log.
+- Finance gets a monthly payout export: per client, the venue share due. The Business Development share due per Business Development person is in the Leader's export only. **Owner decision (1 Dec 2026):** a month is paid at the rate in force on the last day of that month, not today's rate.
 
 
 ### 4.9 Customer service: cases and KPIs
@@ -365,10 +365,10 @@ Quarterly review form: simple 1–5 ratings plus comments, written by the Manage
 - Quiet hours: no notifications from 9:00 pm to 7:00 am except Urgent.
 
 ## 8. Dashboards
+**Only Leaders see the Dashboard (owner's strict rule, 10 Dec 2026).** The menu item, the page and the database numbers behind it are closed to everyone else, Managers, HR and Finance included.
 - **Leader:** iCharge and iScreen business panels (section 4.1) with the business switch, then open and overdue tasks by department, on-time %, project status, issues past target by type, attendance today (in office / WFH / field / on leave / at work with no time-in), pending approvals.
-- **Manager:** the same, for their own department only.
-- **HR:** attendance today, flags waiting for review, pending leave, probation reviews due.
-- **Finance:** open refund, unpaid power bank and venue payout issues with amounts; attendance export status for payroll.
+- The Leader's Dashboard also shows what the old HR and Finance views had: flags waiting for review, pending leave, probation reviews due; open refund, unpaid power bank and venue payout issues with amounts; the attendance export for payroll.
+- **Manager, HR, Finance:** no Dashboard. Their work pages are unchanged (HR: Attendance with the flags tab and the payroll export, Leave; Finance: Issues, refund requests on the Customer service page, the payroll export on Attendance; Managers: Team).
 
 ## 9. Reports and export
 Excel export: tasks, projects, issues, attendance, leave balances, performance snapshot. Filters by department, person and date range. Each person can export only what the access table lets them see.
@@ -405,7 +405,7 @@ Menu items a person can't use are hidden.
 - `app_releases` (version, released_at, whats_new_en, whats_new_zh, min_required (bool), created_by)
 - `allowed_email_domains` (domain, added_by, created_at) — starts with `icharge.com.ph`
 - `business` is an enum used below: `icharge`, `iscreen`, `company`
-- `business_metrics` (id, month, business, metric, value, note, entered_by) — dashboard figures entered or uploaded by Finance/Ops
+- `business_metrics` (id, month, business, metric, value, note, entered_by) — dashboard figures entered or uploaded by a Leader; read by Leaders only
 - `departments` (id, name, head_id)
 - `projects` (… **business**), `project_members`, `milestones`
 - `tasks` (id, project_id, parent_task_id, title, description, owner_id, assigned_by, due_at, priority, status, waiting_on, needs_approval, acknowledged_at, completed_at, completion_note, follow_up_at, recurrence_rule, meeting_id, issue_id, **business**, created_at)
@@ -444,12 +444,12 @@ Menu items a person can't use are hidden.
 3. Reminders and escalation (pg_cron), notifications (in-app, push, email), daily digest. Includes the access emails from 1b: "Your access is ready", the invite email, and the 2-working-day reminders for unhandled access requests (3.5).
 4. Projects: Kanban, calendar, milestones, recurring tasks.
 5. Meetings and action items.
-6. Issue log with targets, timers and escalation. **BD client tracker**: clients, contracts, profit-sharing terms with history, discussion log, renewal reminders and zero-usage alerts. **Customer service**: cases, transaction trail, quick replies, refund requests to Finance, handoffs to Ops, ratings and KPIs.
+6. Issue log with targets, timers and escalation. **Business Development client tracker**: clients, contracts, profit-sharing terms with history, discussion log, renewal reminders and zero-usage alerts. **Customer service**: cases, transaction trail, quick replies, refund requests to Finance, handoffs to Ops, ratings and KPIs.
 7. HR employee records, documents, onboarding/offboarding.
 8. Attendance: Office, WFH and Field modes, GPS check, live selfie, offline save-and-send.
 9. Leave and holidays, linked to task assignment.
 10. Disciplinary records with acknowledgment.
-11. Performance snapshot, team page, dashboards per group (with iCharge and iScreen panels and `business_metrics` entry/upload), reports, Excel export.
+11. Performance snapshot, team page, the Leaders' dashboard (with iCharge and iScreen panels and `business_metrics` entry/upload), reports, Excel export.
 12. Audit log, Trash, backups, **access test run with all five test accounts (14.1)**, **deactivate the four plus-address test accounts**, **install test on one iPhone and one Android phone**, deploy to Vercel.
 13. (Optional, phase 2) Capacitor phone apps for Android and iPhone with the mock-location check; staff-only distribution. **Android done (26 Nov 2026): direct download** (`/download`, no Play Store): a Capacitor app that shows the live web app in its own window (no browser), so it is always in sync with the website; camera and location for Time in, Excel exports to Downloads. Phone alerts in the app through Firebase Cloud Messaging (turned on in My profile; signing out stops them on that phone). iPhone stays Add to Home Screen until the Apple Developer account.
 
@@ -464,7 +464,7 @@ Menu items a person can't use are hidden.
   | HR | earvin+hr@icharge.com.ph |
   | Finance | earvin+finance@icharge.com.ph |
   | Staff | earvin+staff@icharge.com.ph |
-  | BD (Manager) | earvin+bd@icharge.com.ph |
+  | Business Development (Manager) | earvin+bd@icharge.com.ph |
   | Customer service (Staff) | earvin+cs@icharge.com.ph |
   | Leader, for automated tests only (added 7 Dec 2026, so tests never sign in as a real person) | earvin+leader@icharge.com.ph |
 
@@ -502,11 +502,11 @@ Menu items a person can't use are hidden.
 - Customer mobile numbers are masked for anyone who isn't the case owner, the CS lead or the Leader.
 
 ### Client tracker
-- A BD staff member sees only their own clients; the BD head sees the whole BD team; Finance sees all clients read only; other staff see no clients.
-- 90 days before a contract ends, a renewal task is created for the owner; reminders follow at 60 and 30 days, and the BD head is alerted at 30 days.
+- A Business Development staff member sees only their own clients; a Business Development head sees the clients of their own department (iCharge or iScreen) and not the other one's; Finance sees all clients read only; other staff see no clients.
+- 90 days before a contract ends, a renewal task is created for the owner; reminders follow at 60 and 30 days, and the Business Development head of the owner's department is alerted at 30 days.
 - Changing a percentage keeps the old value with the date, who changed it and why.
-- A BD profit share outside the commission plan can't be saved without a Leader's approval.
-- The BD person's commission (rate, plan rate, history, payout) is visible only to that BD person and Leaders: not to the BD head, Finance or anyone else.
+- A Business Development profit share outside the commission plan can't be saved without a Leader's approval.
+- The Business Development person's commission (rate, plan rate, history, payout) is visible only to that Business Development person and Leaders: not to the Business Development head, Finance or anyone else.
 - A discussion note can't be deleted, and can be edited only within 24 hours.
 - A client whose kiosks had zero rentals for 3 months shows a zero-usage alert.
 - Renewal emails and push messages name the client and the end date but never the percentages.
@@ -517,6 +517,7 @@ Menu items a person can't use are hidden.
 - The switch choice carries over to the next page and is still there after logging in again.
 - Every task, project, issue and action item shows its business pill with icon and name.
 - The Dashboard shows the iCharge panel, the iScreen panel, or both, following the switch.
+- Only a Leader has the Dashboard in the menu. A Manager, HR, Finance or Staff user who opens `/dashboard` or `/dashboard/metrics` gets "not found", and the database refuses them the Dashboard numbers and the monthly figures (10 Dec 2026).
 - Excel exports can be filtered by business.
 
 ### Sign-in and access requests

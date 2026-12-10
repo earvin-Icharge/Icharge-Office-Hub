@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/Flash";
+import { inBd } from "@/lib/nav";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { ClientForm } from "../ClientForm";
@@ -11,7 +12,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
   if (!viewer) notFound();
   const supabase = await createClient();
   const { data: bdHead } = await supabase.rpc("is_bd_head");
-  if (!(viewer.level === "leader" || bdHead || viewer.departmentCode === "bd")) notFound();
+  if (!(viewer.level === "leader" || bdHead || inBd(viewer))) notFound();
   const t = await getTranslations("clients");
   return (
     <>

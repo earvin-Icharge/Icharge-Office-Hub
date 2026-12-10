@@ -741,7 +741,7 @@
       "name": "Client name",
       "type": "Type",
       "business": "Business",
-      "owner": "Owner (BD)",
+      "owner": "Owner (Business Development)",
       "contact": "Contact person",
       "phone": "Contact number",
       "status": "Status",
@@ -768,7 +768,7 @@
     "contractFile": "Signed contract file",
     "terms": "Agreed terms",
     "clientTerms": "Client terms",
-    "bdShare": "BD person's share",
+    "bdShare": "Business Development person's share",
     "noTerm": "Not set",
     "setTerm": "Set or change",
     "value": "Value",
@@ -780,7 +780,7 @@
     "kind": {
       "venue_share": "Venue share",
       "client_price": "Client pays",
-      "bd_share": "BD share"
+      "bd_share": "Business Development share"
     },
     "units": {
       "percent": "%",
@@ -822,7 +822,7 @@
     "upload": "Upload",
     "uploaded": "{n} rows saved.",
     "latest": "Latest months",
-    "payoutHelp": "Venue share due per client and BD share per person, from the kiosk usage upload. Gross operating profit isn't in the upload, so those lines show the rate only.",
+    "payoutHelp": "Venue share due per client and Business Development share per person, from the kiosk usage upload. Gross operating profit isn't in the upload, so those lines show the rate only.",
     "month": "Month",
     "export": "Download Excel (CSV)",
     "ok": {
@@ -1454,7 +1454,7 @@
       "email_code_days": "New email code every",
       "session_days": "Stay signed in for",
       "probation_months": "Probation period",
-      "iscreen_bd_commission": "iScreen BD commission",
+      "iscreen_bd_commission": "iScreen Business Development commission",
       "ceo_profile_id": "CEO",
       "cs_anonymize_years": "Remove customer details after",
       "location_radius_m": "Location check distance",
@@ -1514,7 +1514,7 @@
       "email_code_days": "Each device needs a new email code after this.",
       "session_days": "How long a device stays signed in before a new email code is needed.",
       "ceo_profile_id": "Their own leave needs no approval.",
-      "iscreen_bd_commission": "BD commission for iScreen clients. Leaders only.",
+      "iscreen_bd_commission": "Business Development commission for iScreen clients. Leaders only.",
       "cs_anonymize_years": "Customer names and numbers in old cases are removed after this.",
       "domains": "Only these email addresses can sign in.",
       "cs_hours": "Reply-time targets count only these hours."

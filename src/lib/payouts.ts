@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export type PayoutRow = { client: string; owner: string; kiosks: number; rentals: number; sales: number; venueRate: string; venueDue: number | null; bdRate: string; bdDue: number | null };
 
 /**
- * Venue share due per client and BD share per person for a month (spec 4.8), from the usage upload.
+ * Venue share due per client and Business Development share per person for a month (spec 4.8), from the usage upload.
  * The rate is the one in force on the last day of that month (owner decision, 1 Dec 2026), not today's rate.
  */
 export async function payoutRows(month: string): Promise<PayoutRow[]> {

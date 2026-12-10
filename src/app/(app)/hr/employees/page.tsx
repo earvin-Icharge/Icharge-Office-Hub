@@ -1,3 +1,4 @@
+import { PickOne } from "@/components/PickOne";
 import Link from "next/link";
 import { isCsStaff } from "@/lib/nav";
 import { getTranslations } from "next-intl/server";
@@ -33,7 +34,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
       </div>
       <form className="flex flex-wrap gap-2">
         <input type="search" name="q" defaultValue={sp.q ?? ""} placeholder={t("search")} aria-label={t("search")} className="h-11 w-[240px] max-w-full rounded-[10px] border border-[#D5DCCB] bg-white px-3.5 text-sm" />
-        <select name="dept" defaultValue={sp.dept ?? ""} aria-label={t("f.department")} className="h-11 rounded-[10px] border border-[#D5DCCB] bg-white px-3 text-sm"><option value="">{t("allDepts")}</option>{depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+        <span className="min-w-[200px] flex-[1_1_200px] min-[700px]:max-w-[360px]"><PickOne name="dept" label={t("f.department")} value={sp.dept} empty={t("allDepts")} options={depts.map((d) => ({ value: d.id, label: d.name }))} compact /></span>
         <button className="h-11 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">OK</button>
       </form>
       <section className="overflow-hidden rounded-[14px] border border-line bg-white">

@@ -36,7 +36,8 @@ export async function saveSettings(f: FormData) {
   go(null);
 }
 export async function saveDepartment(f: FormData) {
-  go((await rpc("save_department", { p_id: s(f, "id") || null, p_name: s(f, "name"), p_code: s(f, "code") || s(f, "name").toLowerCase().replace(/\W+/g, "_"), p_head: s(f, "head_id") || null })).error);
+  const name = s(f, "name").replace(/\s*\n+\s*/g, " ");   // the name box wraps; a line break typed in it is saved as a space
+  go((await rpc("save_department", { p_id: s(f, "id") || null, p_name: name, p_code: s(f, "code") || name.toLowerCase().replace(/\W+/g, "_"), p_head: s(f, "head_id") || null })).error);
 }
 export async function saveDomain(f: FormData) {
   go((await rpc("save_email_domain", { p_domain: s(f, "domain"), p_remove: s(f, "remove") === "1" })).error);

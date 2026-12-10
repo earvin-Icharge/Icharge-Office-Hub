@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ChevronRight, X } from "lucide-react";
 import { AppVersionCard } from "@/components/AppVersionCard";
 import { Flash } from "@/components/Flash";
-import { DayChips, NumberUnit, SaveButton, SettingRow, Switch, TimeInput, inputCls } from "@/components/SettingsUi";
+import { DayChips, NumberUnit, SaveButton, SettingRow, Switch, TimeInput, WrapField, inputCls } from "@/components/SettingsUi";
 import { createClient } from "@/lib/supabase/server";
 import { getDepartments, getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
@@ -127,7 +127,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <li key={d.id || "new"} className="border-t border-line py-3 first:border-t-0 first:pt-0">
                   <form action={saveDepartment} className="flex flex-wrap items-center gap-2">
                     {d.id && <input type="hidden" name="id" value={d.id} />}
-                    <input name="name" required defaultValue={d.name} aria-label={t("deptName")} placeholder={t("addDept")} className={`${inputCls} min-w-[160px] flex-[2_1_160px]`} />
+                    <span className="min-w-[160px] flex-[2_1_160px]"><WrapField name="name" required value={d.name} label={t("deptName")} placeholder={t("addDept")} /></span>
                     <select name="head_id" defaultValue={d.head_id ?? ""} aria-label={t("head")} className={`${inputCls} min-w-[150px] flex-[1_1_150px]`}><option value="">{t("noHead")}</option>{people.filter((p) => p.access_level !== "staff").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
                     <button className="h-11 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{d.id ? t("save") : t("addDept")}</button>
                   </form>

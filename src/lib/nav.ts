@@ -21,6 +21,11 @@ const manager = (v: Viewer) => v.level === "manager";
 const heads = (v: Viewer, code: string) => v.headOf.includes(code);
 const everyone = () => true;
 
+/** Business Development is two departments (owner decision 10 Dec 2026): iCharge ("bd") and iScreen ("bd_iscreen"). Same list as is_bd_code() in the database. */
+export const BD_CODES = ["bd", "bd_iscreen"];
+export const inBd = (v: Viewer) => v.departmentCode != null && BD_CODES.includes(v.departmentCode);
+const headsBd = (v: Viewer) => v.headOf.some((c) => BD_CODES.includes(c));
+
 /**
  * Customer service staff (owner decision 26 Nov 2026): Staff-level people in the CS department see only the CS menu below.
  * A CS lead (head of CS), people with HR or Finance access, Managers and Leaders keep the full menu.
@@ -37,7 +42,7 @@ export const NAV: NavItem[] = [
   { key: "issues", href: "/issues", icon: "issues", section: "work", step: "6", canSee: everyone },
   {
     key: "clients", href: "/clients", icon: "clients", section: "work", step: "6",
-    canSee: (v) => leader(v) || v.finance || heads(v, "bd") || v.departmentCode === "bd",
+    canSee: (v) => leader(v) || v.finance || headsBd(v) || inBd(v),
   },
   {
     key: "cs", href: "/cs", icon: "cs", section: "work", step: "6",
@@ -51,7 +56,8 @@ export const NAV: NavItem[] = [
   { key: "discipline", href: "/hr/discipline", icon: "discipline", section: "hr", step: "10", canSee: everyone }, // own cases for everyone (Staff basics)
   { key: "performance", href: "/performance", icon: "performance", section: "hr", step: "11", canSee: everyone }, // own snapshot for everyone
 
-  { key: "dashboard", href: "/dashboard", icon: "dashboard", section: "admin", step: "11", canSee: (v) => leader(v) || manager(v) || v.hr || v.finance },
+  // Only Leaders see the Dashboard (owner's strict rule, 10 Dec 2026).
+  { key: "dashboard", href: "/dashboard", icon: "dashboard", section: "admin", step: "11", canSee: leader },
   { key: "reports", href: "/reports", icon: "reports", section: "admin", step: "11", canSee: everyone },
   { key: "access", href: "/settings/access", icon: "access", section: "admin", step: "1b", canSee: (v) => leader(v) || v.hr },
   { key: "updates", href: "/settings/updates", icon: "updates", section: "admin", step: "1c", canSee: leader },

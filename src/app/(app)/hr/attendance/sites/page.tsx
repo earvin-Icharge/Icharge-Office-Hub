@@ -10,7 +10,7 @@ export const metadata = { title: "Field sites" };
 const field = "h-10 rounded-[10px] border border-field bg-white px-2.5 text-sm min-w-0";
 type Site = { id?: string; name?: string; business?: string; kiosk_id?: string | null; lat?: number; lng?: number; radius_m?: number; active?: boolean };
 
-/** Office pin (Leader, HR) and field sites list (HR with the Ops head) — spec 5.2, 11. */
+/** Office pin (Leader, HR) and field sites list (HR with the Head of Business Operations and Administrations) — spec 5.2, 11. */
 export default async function SitesPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const viewer = await getViewer();
   if (!viewer || !(viewer.hr || viewer.level === "leader" || viewer.headOf.includes("ops"))) notFound();

@@ -1,3 +1,4 @@
+import { PickOne } from "@/components/PickOne";
 import Link from "next/link";
 import { WrapField } from "@/components/SettingsUi";
 import { getTranslations } from "next-intl/server";
@@ -27,8 +28,8 @@ export default async function IssueTypesPage({ searchParams }: { searchParams: P
     <form key={x.id ?? "new"} action={saveIssueType} className="grid grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
       {x.id && <input type="hidden" name="id" value={x.id} />}
       <label className={`${label} sm:col-span-2`}>{t("typeName")}<WrapField name="name" required value={x.name} label={t("typeName")} /></label>
-      <label className={label}>{t("dept")}<select name="department_id" defaultValue={x.department_id ?? ""} className={field}><option value="">—</option>{depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-      <label className={label}>{t("dept2")}<select name="second_department_id" defaultValue={x.second_department_id ?? ""} className={field}><option value="">—</option>{depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+      <div className={label}>{t("dept")}<PickOne name="department_id" label={t("dept")} value={x.department_id} empty="—" options={depts.map((d) => ({ value: d.id, label: d.name }))} compact /></div>
+      <div className={label}>{t("dept2")}<PickOne name="second_department_id" label={t("dept2")} value={x.second_department_id} empty="—" options={depts.map((d) => ({ value: d.id, label: d.name }))} compact /></div>
       <label className={label}>{t("defaultOwner")}<select name="default_owner_id" defaultValue={x.default_owner_id ?? ""} className={field}><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label className={label}>{t("backup")}<select name="backup_id" defaultValue={x.backup_id ?? ""} className={field}><option value="">—</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label className={label}>{t("respondMin")}<input name="respond_minutes" type="number" min="1" required defaultValue={x.respond_minutes ?? 60} className={field} /></label>

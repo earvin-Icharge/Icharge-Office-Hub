@@ -108,7 +108,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <div className="min-w-0 flex-[1_1_180px]">
                       <b className="block truncate text-sm">{u.name}</b>
-                      <span className="block truncate text-xs text-muted">{[u.employee_id, u.department].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-xs text-muted [overflow-wrap:anywhere]">{[u.employee_id, u.department].filter(Boolean).join(" · ")}</span>
                     </div>
                     <dl className="grid grid-cols-4 gap-4 text-center text-sm">
                       <div><dt className="text-[11px] text-muted">{t("colDays")}</dt><dd className="font-semibold">{u.entitled}</dd></div>

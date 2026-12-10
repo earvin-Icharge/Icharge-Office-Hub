@@ -16,13 +16,13 @@ if (!url || !key) throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const DEPARTMENTS = [
-  { code: "bd", name: "BD" },
+  { code: "bd", name: "Business Development – iCharge" },
+  { code: "bd_iscreen", name: "Business Development – iScreen" },
   { code: "marketing", name: "Marketing" },
-  { code: "ops", name: "Operations" },
+  { code: "ops", name: "Business Operations and Administrations" },
   { code: "cs", name: "Customer service" },
   { code: "finance", name: "Finance" },
   { code: "tech", name: "Tech" },
-  { code: "hr", name: "Admin / HR" },
 ];
 
 type Account = {
@@ -41,10 +41,10 @@ type Account = {
 const ACCOUNTS: Account[] = [
   { email: "earvin@icharge.com.ph", name: "Earvin", employee_id: "IC-0001", position: "Special Assistant to the CEO", dept: null, access_level: "leader", hr_access: true, finance_access: true },
   { email: "earvin+manager@icharge.com.ph", name: "Test Manager", employee_id: "TEST-MGR", position: "Operations head", dept: "ops", access_level: "manager", heads: "ops" },
-  { email: "earvin+hr@icharge.com.ph", name: "Test HR", employee_id: "TEST-HR", position: "HR officer", dept: "hr", access_level: "staff", hr_access: true },
+  { email: "earvin+hr@icharge.com.ph", name: "Test HR", employee_id: "TEST-HR", position: "HR officer", dept: "ops", access_level: "staff", hr_access: true },
   { email: "earvin+finance@icharge.com.ph", name: "Test Finance", employee_id: "TEST-FIN", position: "Payroll officer", dept: "finance", access_level: "staff", finance_access: true },
   { email: "earvin+staff@icharge.com.ph", name: "Test Staff", employee_id: "TEST-STF", position: "Operations associate", dept: "ops", access_level: "staff", supervisor: "earvin+manager@icharge.com.ph" },
-  { email: "earvin+bd@icharge.com.ph", name: "Test BD", employee_id: "TEST-BD", position: "BD supervisor", dept: "bd", access_level: "manager", heads: "bd" },
+  { email: "earvin+bd@icharge.com.ph", name: "Test BD", employee_id: "TEST-BD", position: "Business Development supervisor", dept: "bd", access_level: "manager", heads: "bd" },
   { email: "earvin+cs@icharge.com.ph", name: "Test CS", employee_id: "TEST-CS", position: "Customer service associate", dept: "cs", access_level: "staff" },
   { email: "earvin+leader@icharge.com.ph", name: "Test Leader", employee_id: "TEST-LDR", position: "Test account (Leader screens)", dept: null, access_level: "leader" },
 ];

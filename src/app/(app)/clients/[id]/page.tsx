@@ -54,7 +54,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const fmtTerm = (x?: Term) => x ? `${x.value}${x.unit === "percent" ? "%" : ""} ${x.unit === "percent" ? (x.basis ? t(`bases.${x.basis}`) : "") : t(`units.${x.unit}`)}${x.payout_timing ? ` · ${x.payout_timing}` : ""}${x.term_text ? ` · ${x.term_text}` : ""}` : t("noTerm");
   const contract = (contracts ?? [])[0];
   const cd = countdown(contract?.end_date);
-  // BD share: only the BD person who owns this client and Leaders see it; Leaders approve off-plan rates.
+  // Business Development share: only the Business Development person who owns this client and Leaders see it; Leaders approve off-plan rates.
   const canDecide = viewer.level === "leader";
   const termForm = (kind: string) => (
     <details>

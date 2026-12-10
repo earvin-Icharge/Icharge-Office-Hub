@@ -16,7 +16,7 @@ export type Viewer = {
   active: boolean;
   departmentCode: string | null;
   departmentName: string | null;
-  /** Codes of the departments this person heads (bd = BD head, cs = CS lead, ops = Ops head). */
+  /** Codes of the departments this person heads (bd / bd_iscreen = a Business Development Head, cs = CS lead, ops = Head of Business Operations and Administrations). */
   headOf: string[];
   defaultBusiness: BusinessFilter;
   language: "en" | "zh-Hans";

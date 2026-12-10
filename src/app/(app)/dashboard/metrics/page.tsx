@@ -9,10 +9,10 @@ import { saveMetrics, uploadMetrics } from "../actions";
 export const metadata = { title: "Business figures" };
 const METRICS = ["kiosk_locations", "rentals_per_day", "rental_sales_per_day", "repeat_customer_rate", "slots_sold", "proposals_waiting", "ad_sales_month"];
 
-/** Monthly entry or Excel/CSV upload by Finance or Ops (spec 4.1). No live Besitter connection in version 1. */
+/** Monthly entry or Excel/CSV upload, Leaders only (owner decision 10 Dec 2026; spec 4.1). No live Besitter connection in version 1. */
 export default async function MetricsPage({ searchParams }: { searchParams: Promise<{ month?: string; ok?: string; error?: string }> }) {
   const viewer = await getViewer();
-  if (!viewer || !(viewer.level === "leader" || viewer.finance || viewer.headOf.includes("ops"))) notFound();
+  if (!viewer || viewer.level !== "leader") notFound();
   const t = await getTranslations("dash");
   const sp = await searchParams;
   const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 7);
