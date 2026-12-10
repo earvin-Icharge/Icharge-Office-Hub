@@ -14,6 +14,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x5).
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
+- ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
 
