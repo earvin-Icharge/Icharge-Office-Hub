@@ -233,6 +233,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: Trial testers got test accounts by one-time link on 26 Nov, and those sign-ins were never ended; "deactivate the test accounts after the trial" sat on the to-do list with no date.
 - Rule: NEVER lend a TEST- account to a real person on the live app; ALWAYS end the trial sign-ins and switch the lent accounts off on the day the trial ends, and give that to-do a date.
 - Check: No TEST- account has a sign-in used outside the builder's own tests. Guard: scripts/seed.ts and scripts/test-login.ts refuse an account that is switched off.
+- 2026-12-10: Earvin had the other six switched off too. All seven TEST- accounts are off; ask Earvin before reactivating one for a test, and switch it off again after.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 

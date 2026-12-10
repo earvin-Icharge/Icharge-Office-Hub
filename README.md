@@ -14,7 +14,9 @@ Done: Supabase SMTP (sign-in codes) and Vercel env `RESEND_API_KEY` (app emails)
 | Verify icharge.com.ph in Resend (DNS records), then set the sender in Supabase SMTP and Vercel env `EMAIL_FROM` | Codes and emails reach every staff inbox, not only earvin@. Proven 10 Dec 2026: five teammates asked for a code and every send was refused by Resend (test mode) |
 | Settings: office pin, field sites, CEO, iScreen BD commission % | Location checks, leave approval, BD plan |
 | HR: set each employee's status to Regular (with the regularization date) | Incentive leave (5 days) starts only for regular employees |
-| Deactivate the six remaining plus-address test accounts (TEST-MGR, TEST-HR, TEST-FIN, TEST-STF, TEST-BD, TEST-LDR) after the trial. TEST-CS was switched off and signed out on 10 Dec 2026 (owner's request: a real person was using it) | Spec 14.1; LESSONS L-024 |
+| Departments BD and Operations still have a switched-off test account as Head. Owner: set the real Heads in Settings > Departments and heads | Approvals for those departments need a real Head |
+
+All seven test accounts (TEST-MGR, TEST-HR, TEST-FIN, TEST-STF, TEST-BD, TEST-CS, TEST-LDR) were switched off and signed out on 10 Dec 2026 at the owner's request (Spec 14.1, LESSONS L-024). Automated tests that sign in need a Leader to reactivate the needed test account first (Settings > Access) and switch it off again after; `seed` and `test-login` refuse a switched-off account.
 
 ## Where things are
 | What | Where |
