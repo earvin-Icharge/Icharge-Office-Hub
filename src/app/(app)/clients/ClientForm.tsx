@@ -1,6 +1,9 @@
 import { getTranslations } from "next-intl/server";
+import { allRows } from "@/lib/export-guard";
 import { getPeople } from "@/lib/people";
+import { createClient } from "@/lib/supabase/server";
 import { saveClient } from "./actions";
+import { KioskPicker } from "./KioskPicker";
 
 const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px] min-w-0";
 const label = "flex flex-col gap-1.5 text-[13px] font-semibold";
@@ -10,6 +13,8 @@ export async function ClientForm({ client, canChangeOwner, canSetKey }: { client
   const t = await getTranslations("clients");
   const tb = await getTranslations("business");
   const people = await getPeople();
+  // Kiosks known from the rental orders (serial number and name), to pick from instead of typing.
+  const kiosks = await allRows<{ kiosk_id: string; name: string }>((await createClient()).from("rental_kiosks").select("kiosk_id, name").order("kiosk_id"));
   const c = client ?? {};
   return (
     <form action={saveClient} className="flex flex-col gap-3.5">
@@ -23,7 +28,8 @@ export async function ClientForm({ client, canChangeOwner, canSetKey }: { client
         <label className={label}>{t("f.contact")}<input name="contact_name" defaultValue={c.contact_name ?? ""} className={field} /></label>
         <label className={label}>{t("f.phone")}<input name="contact_phone" type="tel" defaultValue={c.contact_phone ?? ""} className={field} /></label>
       </div>
-      <label className={label}>{t("f.kiosks")}<textarea name="kiosks" rows={3} defaultValue={(c.kiosks ?? []).join("\n")} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /><span className="text-xs font-normal text-muted">{t("f.kiosksHelp")}</span></label>
+      <KioskPicker kiosks={kiosks.map((k) => ({ id: k.kiosk_id, name: k.name }))} defaultValue={c.kiosks ?? []}
+        labels={{ label: t("f.kiosks"), find: t("f.kiosksFind"), none: t("f.kiosksNone"), add: t.raw("f.kiosksAdd"), remove: t.raw("f.kiosksRemove"), help: t("f.kiosksHelp"), chosen: t.raw("f.kiosksChosen") }} />
       {canSetKey
         ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_key_account" defaultChecked={!!c.is_key_account} className="h-4 w-4 accent-[#2F6B0A]" />{t("f.key")}</label>
         : <p className="text-xs text-muted">{c.is_key_account ? t("f.keyYes") : t("f.keyLeader")}</p>}

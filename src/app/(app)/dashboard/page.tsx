@@ -6,7 +6,10 @@ import { Battery } from "@/components/Battery";
 import { BusinessIcon } from "@/components/BusinessIcon";
 import { BusinessSwitch } from "@/components/BusinessSwitch";
 import { createClient } from "@/lib/supabase/server";
-import { perDay, peso as pesos, rentalFigures } from "@/lib/rentals";
+import { PeriodFilter } from "@/components/rentals/PeriodFilter";
+import { ActionList, StoryCard } from "@/components/rentals/StoryParts";
+import { rentalStory } from "@/lib/rental-story";
+import { perDay, readPeriod, rentalFigures } from "@/lib/rentals";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata = { title: "Dashboard" };
@@ -14,22 +17,24 @@ type Dept = { id: string; name: string; open: number; overdue: number; done_mont
 type Counts = { by_department: Dept[] | null; projects: Record<string, number> | null; open_issues: Record<string, number> | null;
   attendance: Record<string, number>; pending: Record<string, number>; probation_due: number };
 
-const tileCls = "flex flex-[1_1_150px] flex-col gap-1 rounded-[14px] border border-line bg-white px-[18px] py-4";
+const tileCls = "flex flex-[1_1_130px] flex-col gap-1 rounded-[14px] border border-line bg-white px-[18px] py-4";
+const tileGreen = `${tileCls} border-t-4 border-t-charge`;
 
 /** Dashboard (spec 8): the whole company, for Leaders only (owner's strict rule, 10 Dec 2026). */
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ month?: string; year?: string }> }) {
   const viewer = await getViewer();
   if (!viewer || viewer.level !== "leader") notFound();
   const t = await getTranslations("dash");
   const tp = await getTranslations("projects");
   const format = await getFormatter();
   const supabase = await createClient();
+  const want = readPeriod(await searchParams);
   const biz = viewer.defaultBusiness;
   const { data: countsRaw } = await supabase.rpc("dashboard_counts", { p_business: biz });
   const c = countsRaw as Counts;
   const month = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 7);
   const [rent, { data: metrics }, { data: lateIssues }, { data: moneyIssues }] = await Promise.all([
-    rentalFigures(),
+    rentalFigures(want.month, want.year),
     supabase.from("business_metrics").select("business, metric, value, month").order("month", { ascending: false }).limit(50),
     supabase.from("issues").select("id, type:issue_types(name)").is("deleted_at", null).not("status", "in", "(resolved,closed)").lt("fix_due", new Date().toISOString()),
     supabase.from("issues").select("id, ref, title, business, type:issue_types!inner(name, is_finance), issue_amounts(amount)").is("deleted_at", null).not("status", "in", "(resolved,closed)").eq("type.is_finance", true),
@@ -39,8 +44,9 @@ export default async function DashboardPage() {
   const peso = (n: number | undefined) => (n == null ? "—" : `₱${Number(n).toLocaleString()}`);
   const monthLabel = format.dateTime(new Date(`${month}-15T00:00:00Z`), { month: "long", year: "numeric" });
   const depts = c.by_department ?? [];
-  // iCharge rentals: worked out from the back office's rental orders, for the latest month in them (version 1.0.11; before: typed by hand).
-  const rm = rent?.months.find((m) => m.month === rent.month);
+  // iCharge rentals: worked out from the back office's rental orders, for the month or year chosen (the latest month by default).
+  const rm = rent?.cur;
+  const story = rent ? await rentalStory(rent) : null;
   const repeat = rm && rm.customers > 0 ? Math.round((rm.returning / rm.customers) * 100) : null;
   const day = (d: string) => format.dateTime(new Date(`${d}T00:00:00+08:00`), { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Manila" });
   const lateByType = [...((lateIssues ?? []) as unknown as { type: { name: string } | null }[]).reduce((m, x) => m.set(x.type?.name ?? "—", (m.get(x.type?.name ?? "—") ?? 0) + 1), new Map<string, number>())];
@@ -49,23 +55,29 @@ export default async function DashboardPage() {
   const businessPanels = (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {(biz === "all" || biz === "icharge") && (
-        <section aria-label={t("icharge")} className="flex flex-col gap-3 rounded-[14px] border border-charge-line bg-white p-[18px]">
+        <section aria-label={t("icharge")} className="flex min-w-0 flex-col gap-3 rounded-[14px] border border-charge-line bg-white p-[18px]">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold text-leaf"><BusinessIcon business="icharge" size={18} />{t("icharge")}</h2>
           {!latest("icharge", "kiosk_locations") && !rent && <p className="text-xs text-muted">{t("noFigures", { month: monthLabel })}</p>}
+          {rent && story && (
+            <>
+              <PeriodFilter f={rent} base="/dashboard" />
+              <StoryCard story={story} />
+              <ActionList story={story} limit={3} />
+            </>
+          )}
           <div className="flex flex-wrap gap-3">
-            <div className={tileCls}><span className="font-display text-2xl font-bold">{fmt(latest("icharge", "kiosk_locations")?.value)}</span><span className="text-sm">{t("kioskLocations")}</span></div>
-            <div className={tileCls}><span className="font-display text-2xl font-bold" data-fig="rentals-day">{rm ? perDay(rm.rentals, rm.days) : "—"}</span><span className="text-sm">{t("rentalsDay")}</span></div>
-            <div className={tileCls}><span className="font-display text-2xl font-bold" data-fig="sales-day">{rm ? `₱${perDay(Number(rm.sales), rm.days)}` : "—"}</span><span className="text-sm">{t("salesDay")}</span></div>
-            <div className={tileCls}><span className="font-display text-2xl font-bold" data-fig="kiosks">{rm ? rm.kiosks.toLocaleString("en-US") : "—"}</span><span className="text-sm">{t("kiosksRenting")}</span></div>
-            <div className={tileCls}><span className="font-display text-2xl font-bold" data-fig="unpaid">{rm ? pesos(rm.unpaid_amount) : "—"}</span><span className="text-sm">{t("unpaid")}</span>{rm ? <span className="text-xs text-muted">{t("unpaidOrders", { n: rm.unpaid_n })}</span> : null}</div>
-            <div className={tileCls}><span className="font-display text-2xl font-bold">{c.open_issues?.icharge ?? 0}</span><span className="text-sm">{t("openKioskIssues")}</span></div>
+            <div className={tileGreen}><span className="font-display text-2xl font-bold">{fmt(latest("icharge", "kiosk_locations")?.value)}</span><span className="text-sm">{t("kioskLocations")}</span></div>
+            <div className={tileGreen}><span className="font-display text-2xl font-bold" data-fig="rentals-day">{rm ? perDay(rm.rentals, rm.days) : "—"}</span><span className="text-sm">{t("rentalsDay")}</span></div>
+            <div className={tileGreen}><span className="font-display text-2xl font-bold" data-fig="sales-day">{rm ? `₱${perDay(Number(rm.sales), rm.days)}` : "—"}</span><span className="text-sm">{t("salesDay")}</span></div>
+            <div className={tileGreen}><span className="font-display text-2xl font-bold" data-fig="kiosks">{rm ? rm.kiosks.toLocaleString("en-US") : "—"}</span><span className="text-sm">{t("kiosksRenting")}</span></div>
+            <div className={tileGreen}><span className="font-display text-2xl font-bold">{c.open_issues?.icharge ?? 0}</span><span className="text-sm">{t("openKioskIssues")}</span></div>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-sm">{t("repeat")}: <b data-fig="repeat">{repeat == null ? "—" : `${repeat}%`}</b></span>
             <Battery percent={repeat ?? 0} label={t("repeat")} />
           </div>
-          {rent
-            ? <p className="text-xs text-muted" data-rental-source>{t("rentalSource", { from: day(rent.from_day), to: day(rent.to_day) })} <Link href="/dashboard/rentals" className="font-semibold text-leaf">{t("rentalDetails")} →</Link></p>
+          {rent && story
+            ? <p className="text-xs text-muted" data-rental-source>{t("rentalSource", { from: day(rent.from_day), to: day(rent.to_day) })} <Link href={`/dashboard/rentals${story.query}`} className="font-semibold text-leaf">{t("rentalDetails")} →</Link></p>
             : <p className="text-xs text-muted" data-rental-source>{t("rent.none")} <Link href="/dashboard/metrics" className="font-semibold text-leaf">{t("r.goUpload")} →</Link></p>}
         </section>
       )}
@@ -109,7 +121,7 @@ export default async function DashboardPage() {
             return (
               <tr key={d.id} className="border-t border-line">
                 <td className="py-2 font-semibold">{d.name}</td>
-                <td className="py-2"><span className="flex items-center gap-2"><span className="inline-block h-2.5 rounded-sm bg-forest" style={{ width: `${(d.open / maxOpen) * 120 + 2}px` }} aria-hidden />{d.open}</span></td>
+                <td className="py-2"><span className="flex items-center gap-2"><span className="inline-block h-2.5 rounded-full bg-charge" style={{ width: `${(d.open / maxOpen) * 120 + 2}px` }} aria-hidden />{d.open}</span></td>
                 <td className={`py-2 ${d.overdue ? "font-semibold text-danger" : ""}`}>{d.overdue}</td>
                 <td className="py-2">{onTime == null ? "—" : <span className="flex items-center gap-2"><span className="w-24"><Battery percent={onTime} label={`${d.name}: ${onTime}%`} /></span>{onTime}%</span>}</td>
               </tr>

@@ -28,6 +28,9 @@ async function main() {
     sum.read += data.read; sum.added += data.new; sum.updated += data.updated; sum.bad.push(...data.bad);
     console.log(`  ${Math.min(i + 1000, file.rows.length)} of ${file.rows.length}`);
   }
+  // The kiosk list and the usage by month (which the venue payouts read) follow from the orders.
+  const { error: usage } = await admin.rpc("rental_usage_refresh");
+  if (usage) { console.error(`Orders saved, but the usage by month was not brought up to date: ${usage.message}`); process.exit(1); }
   console.log(`read ${sum.read}, new ${sum.added}, brought up to date ${sum.updated}, not saved ${sum.bad.length}`);
   for (const b of sum.bad.slice(0, 30)) console.log(`  line ${b.n}: ${b.reason}`);
 }

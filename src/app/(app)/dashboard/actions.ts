@@ -39,3 +39,45 @@ export async function uploadRentalPart(uploadId: string, fileName: string, rows:
 export async function finishRentalUpload() {
   revalidatePath("/dashboard", "layout");
 }
+
+/** The period the Rentals page was showing ("?month=2026-11" or "?year=2026"), so the page comes back to it. */
+const period = (f: FormData) => (/^\?(month=\d{4}-\d{2}|year=\d{4})$/.test(s(f, "q")) ? s(f, "q") : "");
+
+/** A Leader sends one quiet kiosk to the department that owns kiosk issues. A kiosk with an open issue is not sent twice. */
+export async function sendQuiet(f: FormData) {
+  const q = period(f), and = q ? "&" : "?";
+  const { data, error } = await (await createClient()).rpc("send_quiet_kiosk", { p_sn: s(f, "sn") });
+  if (error) redirect(`/dashboard/rentals${q}${and}error=${encodeURIComponent(error.message)}#quiet`);
+  const r = data as { ref: number; existing: boolean };
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/rentals${q}${and}${r.existing ? "had" : "sent"}=${r.ref}#quiet`);
+}
+
+/** The 10 quiet kiosks that earned the most before and have no open issue yet. */
+export async function sendQuietTop(f: FormData) {
+  const q = period(f), and = q ? "&" : "?";
+  const { data, error } = await (await createClient()).rpc("send_quiet_kiosks_top", { p_n: 10 });
+  if (error) redirect(`/dashboard/rentals${q}${and}error=${encodeURIComponent(error.message)}#quiet`);
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/rentals${q}${and}top=${Number(data)}#quiet`);
+}
+
+/** A Leader marks what happened with an order that is waiting for payment (an empty mark takes it back). */
+export async function markFollowup(f: FormData) {
+  const order = s(f, "order");
+  const back = new URLSearchParams();
+  for (const k of ["age", "show", "page"]) if (/^[a-z0-9_]{1,12}$/.test(s(f, k))) back.set(k, s(f, k));
+  const { error } = await (await createClient()).rpc("set_rental_followup", { p_order: order, p_status: s(f, "status"), p_note: s(f, "note") });
+  back.set(error ? "error" : "ok", error ? error.message : "1");
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/rentals/unpaid?${back}#o-${encodeURIComponent(order)}`);
+}
+
+/** The month's targets for rentals and rental sales. Both left empty removes the target. */
+export async function saveTarget(f: FormData) {
+  const month = s(f, "month");
+  const n = (k: string) => (s(f, k) === "" ? null : Number(s(f, k)));
+  const { error } = await (await createClient()).rpc("set_rental_target", { p_month: `${month}-01`, p_rentals: n("rentals"), p_sales: n("sales") });
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/metrics?month=${month}&${error ? `error=${encodeURIComponent(error.message)}` : "ok=1"}#targets`);
+}

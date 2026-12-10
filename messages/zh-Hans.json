@@ -747,9 +747,14 @@
       "status": "状态",
       "key": "重点或多分店客户",
       "kiosks": "设备编号",
-      "kiosksHelp": "每行一个，或用逗号分隔。",
+      "kiosksHelp": "输入名称或序列号的一部分，点按设备即可添加。租借订单中还没有的设备，可直接输入编号添加。",
       "keyYes": "重点客户（由领导设定）。",
-      "keyLeader": "只有领导可以将客户标记为重点或多分店客户。"
+      "keyLeader": "只有领导可以将客户标记为重点或多分店客户。",
+      "kiosksFind": "按名称或序列号查找设备",
+      "kiosksNone": "尚未选择设备。",
+      "kiosksAdd": "按输入添加“{id}”",
+      "kiosksRemove": "移除 {name}",
+      "kiosksChosen": "已选 {n} 台"
     },
     "create": "添加客户",
     "save": "保存",
@@ -832,7 +837,8 @@
       "note": "记录已添加。",
       "contract": "合同已保存。"
     },
-    "uploadSkipped": "未保存，请修正后重新上传——文件行号：{rows}（月份须为 YYYY-MM；租借次数和销售额须为数字）。"
+    "uploadSkipped": "未保存，请修正后重新上传——文件行号：{rows}（月份须为 YYYY-MM；租借次数和销售额须为数字）。",
+    "usageAuto": "有租借订单的月份会根据租借订单文件自动填入（仪表板 > 录入月度数据）。销售额 = 已付金额。下面的上传仅用于没有租借订单的月份。"
   },
   "cs": {
     "title": "客服",
@@ -1381,7 +1387,7 @@
       "proposals_waiting": "待定方案",
       "ad_sales_month": "本月广告销售额（₱）"
     },
-    "kiosksRenting": "本月有租借的设备",
+    "kiosksRenting": "有租借的设备",
     "unpaid": "待付款",
     "unpaidOrders": "本月 {n, number} 单",
     "rentalSource": "来自租借订单，{from} 至 {to}。",
@@ -1489,6 +1495,169 @@
       "outNow": "目前借出的充电宝（整个文件）",
       "office": "Main Office 订单（不计入数据）",
       "noName": "文件中没有设备名称的订单"
+    },
+    "s": {
+      "pick": "时间段",
+      "year": "年份",
+      "month": "月份",
+      "story": "概要",
+      "todo": "现在要做的事",
+      "todoHelp": "最重要的排在最前。以下内容以最新订单为准，与上面选择的时间段无关。",
+      "todoMore": "还有 {n, number} 件值得了解的事",
+      "trend": {
+        "up": "增长",
+        "down": "下降",
+        "flat": "平稳"
+      },
+      "tone": {
+        "act": "立即处理",
+        "watch": "需要留意",
+        "good": "好消息",
+        "tip": "参考信息"
+      },
+      "headRun": "{period}至今（{from}至{to}）：{rentals, number} 次租借，租借销售额 {sales}。",
+      "headWhole": "{period}：{rentals, number} 次租借，租借销售额 {sales}。",
+      "perDay": "即每天 {rentals} 次租借、{sales}。",
+      "vsUp": "日均销售额比{prev}高 {pct}%。",
+      "vsDown": "日均销售额比{prev}低 {pct}%。",
+      "vsFlat": "日均销售额与{prev}大致持平。",
+      "vsNone": "订单记录不够早，无法与更早的时间段比较。",
+      "pace": "按此速度，{period}结束时约为 {rentals, number} 次租借、{sales}。",
+      "vsDay": "日均，对比{prev}",
+      "tRentals": "目标：{target} 次租借，已完成 {now} 笔",
+      "tSales": "目标：销售额 {target}，已完成 {now}",
+      "tYear": "已设目标的 {n} 个月合计。",
+      "tDone": "该时间段已结束：完成目标的 {pct}%。",
+      "tReached": "已达成目标。",
+      "tOn": "进度正常：剩余 {left} 天每天 {need} 即可。",
+      "tNeed": "进度落后：剩余 {left} 天每天需要 {need}（目前每天 {now}）。",
+      "theDept": "负责设备问题的部门",
+      "a": {
+        "stale": {
+          "title": "订单数据已有 {n} 天未更新",
+          "body": "这里最新的订单时间是 {when}。请上传更新的文件，让数据和清单保持最新。",
+          "cta": "上传更新的文件"
+        },
+        "unpaid": {
+          "title": "向 {n} 笔近期订单收回 {amount}",
+          "body": "这些顾客在最近 30 天内租借，尚未付款。越近期的越容易联系上。待付款总额为 {all}（{allN, number} 笔订单）。",
+          "titleOld": "仍有 {all} 待付款",
+          "bodyOld": "共 {allN} 笔订单，均已超过 30 天。",
+          "cta": "打开跟进清单"
+        },
+        "quiet": {
+          "title": "{n} 台设备已停止出租",
+          "body": "自 {since} 起没有租借。此前它们每月合计销售额约 {monthly}。{sent, plural, =0 {尚未发送给{dept}。} other {已有 # 台交给{dept}。}}",
+          "cta": "查看设备"
+        },
+        "down": {
+          "title": "{n} 台设备销售额低于{prev}",
+          "body": "按相同天数比较，降幅最大：{list}。"
+        },
+        "up": {
+          "title": "{n} 台设备销售额高于{prev}",
+          "body": "增幅最大：{list}。值得看看那里做对了什么。"
+        },
+        "behind": {
+          "title": "{period}目标进度落后",
+          "body": "目前 {now, number} 笔，目标 {target, number} 笔。要达标：剩余 {left} 天每天需 {need} 笔（目前每天 {rpd} 笔）。"
+        },
+        "ahead": {
+          "title": "{period}目标进度正常",
+          "body": "目前 {now, number} 笔，目标 {target, number} 笔，已完成 {pct}%，还剩 {left} 天。"
+        },
+        "noTarget": {
+          "title": "{period}尚未设定目标",
+          "body": "设定目标后，本页每天显示当月进度是否正常。",
+          "cta": "设定目标"
+        },
+        "collected": {
+          "title": "跟进后已收回 {amount}",
+          "body": "{n} 笔跟进过的订单已付款。"
+        },
+        "unlinked": {
+          "title": "{n} 台设备尚未关联客户",
+          "body": "在把每台设备加入对应客户之前，它们的租借销售额（{period} {sales}）无法按客户显示，也无法用于场地分成。",
+          "cta": "打开客户列表"
+        },
+        "peak": {
+          "title": "最忙时段：{day} {from}至{to}",
+          "body": "请在此之前确认设备已补满并在线。最淡的一天是{slow}。"
+        }
+      },
+      "kiosksOf": "最近 90 天有租借的设备共 {n, number} 台",
+      "avgKiosk": "每台设备 {sales}",
+      "chartMonths": "每月租借",
+      "chartHelp": "指向或点按柱子可读取数值。绿色越深，租借越多。",
+      "read": "{when}：{rentals} 次租借，{sales}",
+      "readHour": "{from}至{to}：{rentals} 次租借",
+      "topShare": "前 10 台设备贡献了 {pct}% 的租借销售额。",
+      "movers": "设备升降（对比{prev}）",
+      "moversTitle": "设备升降",
+      "moversHelp": "按相同天数比较租借销售额。",
+      "down": "销售额减少（{n, number} 台）",
+      "up": "销售额增加（{n, number} 台）",
+      "moverSub": "现在每天 {now} · 之前每天 {before}",
+      "send": "发送给{dept}",
+      "sendTop": "把最大的 {n} 台发送给{dept}",
+      "sendHelp": "每台都会成为{dept}的一条问题记录，附设备及其数据。已有未关闭问题的设备不会重复发送。",
+      "sentAs": "ISS-{ref} 处理中",
+      "sentOk": "已发送，编号 ISS-{ref}。",
+      "sentHad": "该设备已有未关闭的 ISS-{ref}。",
+      "sentTop": "{n, plural, =0 {没有新的可发送：这些设备已有未关闭的问题。} other {已发送 # 条问题。}}",
+      "showAll": "显示其余 {n, number} 台",
+      "quietSub": "最后租借 {day} · 此前 60 天 {n} 次租借、{sales}",
+      "byClient": "按客户的租借销售额",
+      "byClientNone": "还没有设备关联到客户。在客户列表中把每台设备加入对应客户后，这里会按客户显示销售额。",
+      "unlinkedLine": "未关联客户：{n} 台设备，{sales}。",
+      "when": "租借时间分布",
+      "weekdayLine": "最忙的一天：{best}（每天 {bestN} 笔）。最淡：{slow}（每天 {slowN} 笔）。",
+      "more": "更多数据",
+      "moreHelp": "按月、租借时长、员工、金额分配。",
+      "moreAbout": "{period}的更多数据",
+      "unpaidPeriod": "本时间段待付款（{n} 笔订单）"
+    },
+    "u": {
+      "title": "待付款",
+      "sub": "后台显示尚未付款的租借订单，最新的在前。仅限领导查看。更新的文件显示订单已付款后，订单会自动从清单中移除。",
+      "age": {
+        "all": "全部",
+        "d30": "最近 30 天内租借",
+        "d90": "31 至 90 天前",
+        "older": "90 天以前"
+      },
+      "showLabel": "跟进情况",
+      "show": {
+        "all": "全部",
+        "todo": "未跟进",
+        "contacted": "已联系",
+        "promised": "承诺付款",
+        "no_answer": "无人接听",
+        "stopped": "停止跟进"
+      },
+      "shown": "当前显示 {n} 笔订单 · {amount}",
+      "download": "下载此清单（Excel）",
+      "rented": "租借时间 {when}",
+      "order": "订单 {id}",
+      "customer": "顾客编号 {id}",
+      "pb": "充电宝 {id}",
+      "mark": "标记跟进情况",
+      "note": "备注（选填）",
+      "save": "保存",
+      "saved": "已保存。",
+      "markedBy": "{who}，{when}",
+      "none": "当前没有订单。",
+      "pageLabel": "分页",
+      "page": "第 {n} 页，共 {of} 页",
+      "newer": "较新",
+      "older": "较早"
+    },
+    "t": {
+      "title": "iCharge 租借目标",
+      "help": "{month}的目标（在上方更改月份）。设定后，仪表板和租借页面会显示当月进度是否正常。两项都留空即删除目标。",
+      "rentals": "当月租借笔数",
+      "sales": "当月租借销售额（₱）",
+      "save": "保存目标"
     }
   },
   "reports": {

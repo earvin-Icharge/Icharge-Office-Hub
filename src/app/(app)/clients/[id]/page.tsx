@@ -45,6 +45,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     getPeople(),
   ]);
   const kioskIds = (kiosks ?? []).map((k) => k.kiosk_id);
+  const { data: named } = kioskIds.length ? await supabase.from("rental_kiosks").select("kiosk_id, name").in("kiosk_id", kioskIds) : { data: [] };
+  const kioskNames = new Map((named ?? []).map((k) => [k.kiosk_id, k.name]));
   const { data: issues } = kioskIds.length ? await supabase.from("issues").select("id, ref, title, status").in("kiosk_id", kioskIds).is("deleted_at", null).order("reported_at", { ascending: false }).limit(20) : { data: [] };
   const name = (pid: string | null) => people.find((p) => p.id === pid)?.name ?? "—";
   const T = (terms ?? []) as Term[];
@@ -178,7 +180,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           </section>
           <section className={card}>
             <h2 className="text-base font-bold">{t("kiosks")} ({kioskIds.length})</h2>
-            <p className="text-sm">{kioskIds.join(", ") || "—"}</p>
+            {kioskIds.length === 0 ? <p className="text-sm">—</p> : <ul className="flex flex-col gap-1 text-sm">{kioskIds.map((k) => <li key={k} className="[overflow-wrap:anywhere]">{kioskNames.get(k) ? `${kioskNames.get(k)} · ` : ""}<b>{k}</b></li>)}</ul>}
             <p className="text-sm">{c.contact_name ?? "—"}{c.contact_phone ? ` · ${c.contact_phone}` : ""}</p>
           </section>
           {(issues ?? []).length > 0 && (

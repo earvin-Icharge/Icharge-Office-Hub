@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Flash } from "@/components/Flash";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
-import { saveMetrics } from "../actions";
+import { saveMetrics, saveTarget } from "../actions";
 import { RentalUpload } from "./RentalUpload";
 
 export const metadata = { title: "Business figures" };
@@ -21,11 +21,12 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
   const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 7);
   const supabase = await createClient();
   const format = await getFormatter();
-  const [{ data }, { data: last }, { count: orders }, { data: newest }] = await Promise.all([
+  const [{ data }, { data: last }, { count: orders }, { data: newest }, { data: target }] = await Promise.all([
     supabase.from("business_metrics").select("metric, value").eq("month", `${month}-01`),
     supabase.from("rental_uploads").select("file_name, started_at, rows_read, rows_new, rows_updated, rows_bad, by:profiles(name)").order("started_at", { ascending: false }).limit(1).maybeSingle<LastUpload>(),
     supabase.from("rental_orders").select("order_id", { count: "exact", head: true }),
     supabase.from("rental_orders").select("ordered_at").order("ordered_at", { ascending: false }).limit(1).maybeSingle<{ ordered_at: string }>(),
+    supabase.from("rental_targets").select("rentals, sales").eq("month", `${month}-01`).maybeSingle<{ rentals: number | null; sales: number | null }>(),
   ]);
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
   const val = (m: string) => data?.find((x) => x.metric === m)?.value ?? "";
@@ -46,6 +47,14 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
         <input type="hidden" name="month" value={month} />
         {METRICS.map((m) => <label key={m} className="flex flex-col gap-1 text-xs font-semibold">{t(`metric.${m}`)}<input name={m} type="number" step="0.01" defaultValue={val(m)} className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>)}
         <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("save")}</button>
+      </form>
+      <h2 id="targets" className="scroll-mt-4 text-base font-bold">{t("t.title")}</h2>
+      <form action={saveTarget} className="grid max-w-[640px] grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
+        <input type="hidden" name="month" value={month} />
+        <p className="text-sm text-muted sm:col-span-2">{t("t.help", { month: format.dateTime(new Date(`${month}-15T00:00:00Z`), { month: "long", year: "numeric" }) })}</p>
+        <label className="flex flex-col gap-1 text-xs font-semibold">{t("t.rentals")}<input name="rentals" type="number" min="1" step="1" defaultValue={target?.rentals ?? ""} data-target-input="rentals" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
+        <label className="flex flex-col gap-1 text-xs font-semibold">{t("t.sales")}<input name="sales" type="number" min="1" step="0.01" defaultValue={target?.sales ?? ""} data-target-input="sales" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
+        <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("t.save")}</button>
       </form>
     </>
   );

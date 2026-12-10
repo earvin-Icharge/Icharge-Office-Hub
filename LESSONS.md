@@ -10,7 +10,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS run the Done Check (LESSONS-SPEC.md Section 5) before saying "done".
 - NEVER rewrite 01-SPEC.md / SPEC.md. Edit in place, and only when asked.
 - NEVER keep a test account on past the time the owner approved; switch it off first, then ask for more time (L-026).
-- NEVER apply a migration that removes something the live pages still use before the new pages are ready to publish (L-027).
+- NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready to publish in the same step; apply and publish back to back (L-027, repeated x2: L-043; guard: `scripts/db-apply.sh` stops while the pages here are not the live pages).
 - ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done, also after changing names in the data; NEVER put text that people type in an ordinary dropdown, use `PickOne` (phone layouts broke 5 times: L-002, L-010, L-011, L-013, L-035).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x6).
@@ -182,12 +182,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: A 7-role sweep finishes in under 5 minutes and marks /nope-page as hidden; run each test twice, both must pass.
 - Repeat 2026-12-07 (L-021): the Test Leader scan printed nothing until the end, so a stuck first sign-in stayed hidden. Guard: scripts/check-text-fits.mjs now prints each page and its heading as it goes.
 
-### L-016 · 2026-12-01 · Release 1.0.6 · [database]
-- What happened: Rebuilding the new migration file failed, and an old version of one function was applied again.
-- Root cause: The script that copies "the latest version of each function" read its own output file, which was already in the migrations folder.
-- Rule: NEVER generate a migration from the migrations folder while its own file is in it; move the file out first, then compare old and new before applying.
-- Check: After a rebuild, diff the old and new file: only the intended lines differ.
-
 ### L-017 · 2026-12-01 · Release 1.0.6 · [testing]
 - What happened: The database test run needed four tries although the fixes were right.
 - Root cause: Test data broke table rules (a done task needs a completion note), and a reminder was run "as" its own receiver, who is never notified.
@@ -238,29 +232,17 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: No TEST- account has a sign-in used outside the builder's own tests. Guard: scripts/seed.ts and scripts/test-login.ts refuse an account that is switched off.
 - 2026-12-10: Earvin had the other six switched off too. All seven TEST- accounts are off; ask Earvin before reactivating one for a test, and switch it off again after.
 
-### L-025 · 2026-12-10 · Saves · [testing] · FIXED 2026-12-10 (version 1.0.8)
-- What happened: After a Save, the record was stored, but the page sometimes stayed blank (or kept the old screen) until it was reloaded: about half of the saves on the employee page. My screen tests never saw it: after each save they only read the address and opened the page again. When a test then passed once and failed once, I first blamed the test's waiting.
-- Root cause: A fault in the screen-drawing engine (React) built into Next 15.5.29: when page data arrived while the engine was busy preparing the new page, it dropped the "data is ready" signal and waited forever (more boxes in a form = more often). Not our code. My first write-up here named the cause without proof (see L-031). And my tests reopened the page after every save, which hid it.
-- Rule: ALWAYS check in a screen test that the page itself shows the result after a save (helper `redrawn()`), not only the address or a reopened page; when a test passes once and fails once, ALWAYS print what the page shows before changing the test; ALWAYS report an older fault at once as its own job.
-- Check: `N=10 node scripts/e2e/save-redraw.mjs` prints ALL PASS (10 Dec 2026 on Next 16.5.1: 20 of 20; on Next 15.5.29: 6 of 10 FAILED). Fix: the app moved to Next 16.5.1, whose engine has the correction.
-
 ### L-026 · 2026-12-10 · Test accounts · [security]
 - What happened: Earvin approved the Test Leader account for about 10 minutes for a screen test. It stayed switched on for 61 minutes (11:57 am to 12:58 pm) while I chased the fault in L-025.
 - Root cause: I kept working past the approved time instead of stopping at it.
 - Rule: NEVER keep a test account on past the time the owner approved; when the time is nearly up, ALWAYS switch it off first and ask for more time.
 - Check: In the audit log, each test account's "reactivate" is followed by a "deactivate" within the approved time.
 
-### L-027 · 2026-12-10 · Database changes · [database]
+### L-027 · 2026-12-10 · Database changes · [database] · REPEATED x2 (see L-043; guard: `scripts/db-apply.sh`)
 - What happened: I applied the working-hours migration (which removes the shift list) to the live database about an hour and a half before the new pages were published. In that time the old Settings page still showed "Add shift", which would have ended in an error.
 - Root cause: I applied the migration as soon as its tests passed, expecting to publish minutes later, and then lost that time to L-025.
 - Rule: NEVER apply a migration that removes something the live pages still use until the new pages are tested and ready to publish in the same step; if that is not possible, ALWAYS do it in two steps (add first, publish, remove after).
 - Check: The time between applying such a migration and the production deployment being Ready is a few minutes, and nothing the live pages use is missing in between.
-
-### L-028 · 2026-12-10 · Steps for the team · [other] · repeat of X-009
-- What happened: I told Earvin to send a teammate "the link" to sign in. The sign-in page has two buttons and only one worked that day; he used "Email me a code" seven times and could not get in.
-- Root cause: My steps did not name the button.
-- Rule: When a page has more than one way to do something and one is not working yet, ALWAYS name the exact button to press and say which one not to use.
-- Check: Every sign-in step names the button ("Sign in with Microsoft").
 
 ### L-029 · 2026-12-10 · App updates · [deploy]
 - What happened: The "What's new in version 1.0.6" box came back after every "Update now" tap; Earvin saw it many times, with text that was out of date after the 10 Dec changes.
@@ -291,12 +273,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I ran the checks before reading the upgrade guide, and on top of an old build folder.
 - Rule: ALWAYS read the upgrade guide that ships with the new version (node_modules/next/dist/docs) before changing versions; ALWAYS rebuild from a clean cache before lint, type check or reading a result after touching node_modules or deleting pages.
 - Check: After a fresh build: build passes, lint has 0 errors, tsc has 0 errors.
-
-### L-034 · 2026-12-10 · Dashboard for Leaders only · [ui]
-- What happened: The type check failed after I took the role checks out of the Dashboard page (a leftover closing bracket and half of an either/or line).
-- Root cause: I removed the opening half of each condition with a scripted text swap and left the closing half in the page.
-- Rule: ALWAYS remove both halves of a condition in the same edit, and ALWAYS run the type check right after a scripted edit of a page, before any other change.
-- Check: `npx tsc --noEmit` exits 0 right after the edit.
 
 ### L-035 · 2026-12-10 · New department names · [ui] · repeat of L-010 (caught by its guard before publishing)
 - What happened: The new, longer department names were cut off in 5 places (4 dropdowns, the name box in Settings and one list line). The text-fit scan failed; nobody saw it live.
@@ -345,6 +321,36 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I called the live address straight from the builder's machine, which is not allowed to reach it; only the Vercel connection can. I knew this and did not use it.
 - Rule: ALWAYS check the live site through the Vercel connection (deployment state, then /api/health); NEVER with a plain web call from the builder's machine.
 - Check: The release check shows the production deployment READY and /api/health with the new version, both read through the Vercel connection.
+
+### L-043 · 2026-12-10 · Release 1.0.12 · [database] · repeat of L-027
+- What happened: I applied the 1.0.12 database change about an hour and a half before the new pages were published. It filled the kiosk usage table (9,980 lines); the live Kiosk usage page read only the first 1,000 lines, so its month totals could be too low in that time.
+- Root cause: I only asked "does it remove anything the live pages use?" (L-027) and not "does it change what they read?", and applied it as soon as its tests passed.
+- Rule: NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready; ALWAYS apply and publish back to back.
+- Check: The time between applying and the production deployment being Ready is a few minutes. Guard: `scripts/db-apply.sh` stops while src/ or messages/ differ from the live pages, until LIVE_OK="why the live pages are not affected" is given.
+
+### L-044 · 2026-12-10 · Release 1.0.12 · [testing]
+- What happened: The older rental screen test failed twice although the app was right: it counted every number box on the figures page, and the new targets form added two.
+- Root cause: The check pointed at "all boxes on the page" instead of the one form it is about.
+- Rule: ALWAYS point a screen check at the one form or card it checks (its own data- hook); NEVER at every box, link or card of a page.
+- Check: `node scripts/e2e/rental-orders.mjs` prints ALL PASS; after adding a form or card to a page, run the older tests of that page before the new ones.
+
+### L-045 · 2026-12-10 · Release 1.0.12 · [language]
+- What happened: My first Chinese texts for the new pages used other words than the rest of the app for kiosk, rentals and sales. Found on my own read-through, nothing published.
+- Root cause: I translated from scratch instead of looking up the app's own words first.
+- Rule: ALWAYS search messages/zh-Hans.json for the app's word for a thing (kiosk, rentals, sales, Leader, Dashboard) before writing a new Chinese text.
+- Check: A search of the new texts finds none of the other words; the Chinese screenshots read like the older pages.
+
+### L-046 · 2026-12-10 · Release 1.0.12 · [ui]
+- What happened: The fold under the quiet kiosks said "Show the other 67" when 57 were folded. Seen on the screenshot before publishing.
+- Root cause: The label got the whole count, not the count that is folded away, and no check read the number.
+- Rule: ALWAYS give a "show N more" label the number that is really hidden, and check that number in the screen test.
+- Check: `node scripts/e2e/rental-story.mjs` checks the fold's number (kiosks gone quiet, things to do).
+
+### L-047 · 2026-12-10 · Release 1.0.11 · [other]
+- What happened: One commit (the 1.0.11 lessons) went out with a slightly different author address than the project's neutral builder address.
+- Root cause: I typed the author on the command line instead of using the name and address set in the project.
+- Rule: NEVER type the author for a commit; ALWAYS let git use the project's own setting, and read `git log -1 --format=%an,%ae` before pushing.
+- Check: `git config user.email` shows the builder address; the last commit's author matches it.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
@@ -420,3 +426,31 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS run scripts/check-text-fits.mjs (all pages, then OPEN=1) after UI changes, and ALWAYS look at the screenshots too.
 - Check: The script prints "PASS: all text fits its boxes".
 - Archived 2026-11-27: merged into L-010 (same rule: run the text-fit script and look at the screenshots).
+
+### L-016 · 2026-12-01 · Release 1.0.6 · [database]
+- What happened: Rebuilding the new migration file failed, and an old version of one function was applied again.
+- Root cause: The script that copies "the latest version of each function" read its own output file, which was already in the migrations folder.
+- Rule: NEVER generate a migration from the migrations folder while its own file is in it; move the file out first, then compare old and new before applying.
+- Check: After a rebuild, diff the old and new file: only the intended lines differ.
+- Archived 2026-12-10: merged into X-006 (scripts must not rewrite kept files; guard `scripts/check-changes.sh`).
+
+### L-025 · 2026-12-10 · Saves · [testing] · FIXED 2026-12-10 (version 1.0.8)
+- What happened: After a Save, the record was stored, but the page sometimes stayed blank (or kept the old screen) until it was reloaded: about half of the saves on the employee page. My screen tests never saw it: after each save they only read the address and opened the page again. When a test then passed once and failed once, I first blamed the test's waiting.
+- Root cause: A fault in the screen-drawing engine (React) built into Next 15.5.29: when page data arrived while the engine was busy preparing the new page, it dropped the "data is ready" signal and waited forever (more boxes in a form = more often). Not our code. My first write-up here named the cause without proof (see L-031). And my tests reopened the page after every save, which hid it.
+- Rule: ALWAYS check in a screen test that the page itself shows the result after a save (helper `redrawn()`), not only the address or a reopened page; when a test passes once and fails once, ALWAYS print what the page shows before changing the test; ALWAYS report an older fault at once as its own job.
+- Check: `N=10 node scripts/e2e/save-redraw.mjs` prints ALL PASS (10 Dec 2026 on Next 16.5.1: 20 of 20; on Next 15.5.29: 6 of 10 FAILED). Fix: the app moved to Next 16.5.1, whose engine has the correction.
+- Archived 2026-12-10: fixed in version 1.0.8. The test rule lives on in the helper `redrawn()` and `scripts/e2e/save-redraw.mjs`; proving a root cause is L-031.
+
+### L-028 · 2026-12-10 · Steps for the team · [other] · repeat of X-009
+- What happened: I told Earvin to send a teammate "the link" to sign in. The sign-in page has two buttons and only one worked that day; he used "Email me a code" seven times and could not get in.
+- Root cause: My steps did not name the button.
+- Rule: When a page has more than one way to do something and one is not working yet, ALWAYS name the exact button to press and say which one not to use.
+- Check: Every sign-in step names the button ("Sign in with Microsoft").
+- Archived 2026-12-10: merged into L-022 and X-009 (name the exact button and page for every step).
+
+### L-034 · 2026-12-10 · Dashboard for Leaders only · [ui]
+- What happened: The type check failed after I took the role checks out of the Dashboard page (a leftover closing bracket and half of an either/or line).
+- Root cause: I removed the opening half of each condition with a scripted text swap and left the closing half in the page.
+- Rule: ALWAYS remove both halves of a condition in the same edit, and ALWAYS run the type check right after a scripted edit of a page, before any other change.
+- Check: `npx tsc --noEmit` exits 0 right after the edit.
+- Archived 2026-12-10: merged into X-006 and L-040 (after a scripted edit run the type check and `scripts/check-changes.sh` at once).

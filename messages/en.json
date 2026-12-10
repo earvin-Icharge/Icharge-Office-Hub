@@ -747,9 +747,14 @@
       "status": "Status",
       "key": "Key or multi-branch account",
       "kiosks": "Kiosk IDs",
-      "kiosksHelp": "One per line or separated by commas.",
+      "kiosksHelp": "Type part of the name or serial number and tap the kiosk to add it. A kiosk that is not in the rental orders yet can be added by typing its ID.",
       "keyYes": "Key account (set by a Leader).",
-      "keyLeader": "Only a Leader can mark a client as a key or multi-branch account."
+      "keyLeader": "Only a Leader can mark a client as a key or multi-branch account.",
+      "kiosksFind": "Find a kiosk by name or serial number",
+      "kiosksNone": "No kiosk chosen yet.",
+      "kiosksAdd": "Add \"{id}\" as typed",
+      "kiosksRemove": "Remove {name}",
+      "kiosksChosen": "{n} chosen"
     },
     "create": "Add client",
     "save": "Save",
@@ -832,7 +837,8 @@
       "note": "Note added.",
       "contract": "Contract saved."
     },
-    "uploadSkipped": "Not saved, fix and upload again — file rows: {rows} (month must be YYYY-MM; rentals and sales must be numbers)."
+    "uploadSkipped": "Not saved, fix and upload again — file rows: {rows} (month must be YYYY-MM; rentals and sales must be numbers).",
+    "usageAuto": "Months that have rental orders are filled in by themselves from the rental order file (Dashboard > Enter monthly figures). Sales = the paid amount. The upload below is only for months with no rental orders."
   },
   "cs": {
     "title": "Customer service",
@@ -1381,7 +1387,7 @@
       "proposals_waiting": "Proposals waiting",
       "ad_sales_month": "Ad sales this month (₱)"
     },
-    "kiosksRenting": "Kiosks with rentals this month",
+    "kiosksRenting": "Kiosks with rentals",
     "unpaid": "Waiting for payment",
     "unpaidOrders": "{n, plural, one {# order} other {# orders}} this month",
     "rentalSource": "From the rental orders, {from} to {to}.",
@@ -1489,6 +1495,169 @@
       "outNow": "Power banks out right now (whole file)",
       "office": "Main Office orders (left out of the figures)",
       "noName": "Orders with no kiosk name in the file"
+    },
+    "s": {
+      "pick": "Period",
+      "year": "Year",
+      "month": "Month",
+      "story": "In short",
+      "todo": "What to do now",
+      "todoHelp": "Most important first. These are as of the latest order, whatever period is chosen above.",
+      "todoMore": "{n, plural, one {# more thing worth knowing} other {# more things worth knowing}}",
+      "trend": {
+        "up": "Growing",
+        "down": "Falling",
+        "flat": "Steady"
+      },
+      "tone": {
+        "act": "Act now",
+        "watch": "Keep an eye on",
+        "good": "Good news",
+        "tip": "Good to know"
+      },
+      "headRun": "{period} so far ({from} to {to}): {rentals, number} rentals and {sales} in rental sales.",
+      "headWhole": "{period}: {rentals, number} rentals and {sales} in rental sales.",
+      "perDay": "That is {rentals} rentals and {sales} a day.",
+      "vsUp": "Sales a day are {pct}% higher than in {prev}.",
+      "vsDown": "Sales a day are {pct}% lower than in {prev}.",
+      "vsFlat": "Sales a day are about the same as in {prev}.",
+      "vsNone": "The orders do not go back far enough to compare with an earlier period.",
+      "pace": "At this pace {period} will end near {rentals, number} rentals and {sales}.",
+      "vsDay": "a day, vs {prev}",
+      "tRentals": "Target: {now} of {target} rentals",
+      "tSales": "Target: {now} of {target} in sales",
+      "tYear": "{n, plural, one {The target of # month, added up.} other {The targets of # months, added up.}}",
+      "tDone": "The period is over: {pct}% of the target.",
+      "tReached": "Target reached.",
+      "tOn": "On pace: {need} a day is enough for the remaining {left, plural, one {# day} other {# days}}.",
+      "tNeed": "Behind: needs {need} a day for the remaining {left, plural, one {# day} other {# days}} (now {now} a day).",
+      "theDept": "the department that owns kiosk issues",
+      "a": {
+        "stale": {
+          "title": "The orders are {n, plural, one {# day} other {# days}} old",
+          "body": "The latest order here is from {when}. Upload a newer file so the figures and the lists are current.",
+          "cta": "Upload a newer file"
+        },
+        "unpaid": {
+          "title": "Collect {amount} from {n, plural, one {# recent order} other {# recent orders}}",
+          "body": "These customers rented in the last 30 days and have not paid yet. Recent ones are the easiest to reach. In all, {all} is waiting for payment ({allN, number} orders).",
+          "titleOld": "{all} is still waiting for payment",
+          "bodyOld": "{allN, plural, one {# order} other {# orders}}, all older than 30 days.",
+          "cta": "Open the follow-up list"
+        },
+        "quiet": {
+          "title": "{n, plural, one {# kiosk has} other {# kiosks have}} stopped renting",
+          "body": "No rental since {since}. Together they brought in about {monthly} a month before that. {sent, plural, =0 {None has been sent to {dept} yet.} one {# is already with {dept}.} other {# are already with {dept}.}}",
+          "cta": "See the kiosks"
+        },
+        "down": {
+          "title": "{n, plural, one {# kiosk earns} other {# kiosks earn}} less than in {prev}",
+          "body": "Biggest drops, at the same number of days: {list}."
+        },
+        "up": {
+          "title": "{n, plural, one {# kiosk earns} other {# kiosks earn}} more than in {prev}",
+          "body": "Best gains: {list}. Worth a look at what works there."
+        },
+        "behind": {
+          "title": "Behind the target for {period}",
+          "body": "{now, number} of {target, number} rentals so far. To reach it: {need} rentals a day for the remaining {left, plural, one {# day} other {# days}} (now {rpd} a day)."
+        },
+        "ahead": {
+          "title": "On pace for the {period} target",
+          "body": "{now, number} of {target, number} rentals so far, {pct}% of the target with {left, plural, one {# day} other {# days}} to go."
+        },
+        "noTarget": {
+          "title": "No target for {period} yet",
+          "body": "With a target, this page shows every day whether the month is on pace.",
+          "cta": "Set a target"
+        },
+        "collected": {
+          "title": "{amount} collected after follow-up",
+          "body": "{n, plural, one {# order that was followed up has} other {# orders that were followed up have}} been paid since."
+        },
+        "unlinked": {
+          "title": "{n, plural, one {# kiosk is} other {# kiosks are}} not linked to a client",
+          "body": "Their rental sales ({sales} in {period}) cannot be shown by client or used for venue payouts until each kiosk is added to its client.",
+          "cta": "Open the client list"
+        },
+        "peak": {
+          "title": "Busiest: {day}, {from} to {to}",
+          "body": "Check that the kiosks are full and online before then. The slowest day is {slow}."
+        }
+      },
+      "kiosksOf": "{n, number} had a rental in the last 90 days",
+      "avgKiosk": "{sales} a kiosk",
+      "chartMonths": "Rentals month by month",
+      "chartHelp": "Point at a bar, or tap it, to read it. Stronger green = more rentals.",
+      "read": "{when}: {rentals, plural, one {# rental} other {# rentals}}, {sales}",
+      "readHour": "{from} to {to}: {rentals, plural, one {# rental} other {# rentals}}",
+      "topShare": "The top 10 bring in {pct}% of the rental sales.",
+      "movers": "Kiosks up and down vs {prev}",
+      "moversTitle": "Kiosks up and down",
+      "moversHelp": "Rental sales compared at the same number of days.",
+      "down": "Earning less ({n, number})",
+      "up": "Earning more ({n, number})",
+      "moverSub": "{now} a day now · {before} a day before",
+      "send": "Send to {dept}",
+      "sendTop": "Send the {n} biggest to {dept}",
+      "sendHelp": "Each one becomes an issue for {dept}, with the kiosk and its numbers. A kiosk that already has an open issue is not sent twice.",
+      "sentAs": "ISS-{ref} is open",
+      "sentOk": "Sent as ISS-{ref}.",
+      "sentHad": "ISS-{ref} was already open for this kiosk.",
+      "sentTop": "{n, plural, =0 {Nothing new to send: these kiosks already have an open issue.} one {# issue sent.} other {# issues sent.}}",
+      "showAll": "Show the other {n, number}",
+      "quietSub": "Last rental {day} · {n, plural, one {# rental} other {# rentals}}, {sales} in the 60 days before",
+      "byClient": "Rental sales by client",
+      "byClientNone": "No kiosk is linked to a client yet. Add each kiosk to its client in the client list, and the sales show here by client.",
+      "unlinkedLine": "Not linked to a client: {n, plural, one {# kiosk} other {# kiosks}}, {sales}.",
+      "when": "When people rent",
+      "weekdayLine": "Busiest day: {best} ({bestN} a day). Slowest: {slow} ({slowN} a day).",
+      "more": "More figures",
+      "moreHelp": "Month by month, rental length, staff, how the money is split.",
+      "moreAbout": "More about {period}",
+      "unpaidPeriod": "Waiting for payment from this period ({n, plural, one {# order} other {# orders}})"
+    },
+    "u": {
+      "title": "Waiting for payment",
+      "sub": "Rental orders the back office shows as not paid yet, newest first. Leaders only. An order leaves this list by itself when a newer file shows it as paid.",
+      "age": {
+        "all": "All",
+        "d30": "Rented in the last 30 days",
+        "d90": "31 to 90 days ago",
+        "older": "More than 90 days ago"
+      },
+      "showLabel": "Follow-up",
+      "show": {
+        "all": "All",
+        "todo": "Not followed up",
+        "contacted": "Contacted",
+        "promised": "Promised to pay",
+        "no_answer": "No answer",
+        "stopped": "Stopped following up"
+      },
+      "shown": "{n, plural, one {# order} other {# orders}} in this view · {amount}",
+      "download": "Download this list (Excel)",
+      "rented": "Rented {when}",
+      "order": "Order {id}",
+      "customer": "Customer no. {id}",
+      "pb": "Power bank {id}",
+      "mark": "Mark the follow-up",
+      "note": "Note (optional)",
+      "save": "Save",
+      "saved": "Saved.",
+      "markedBy": "{who}, {when}",
+      "none": "No orders in this view.",
+      "pageLabel": "Pages",
+      "page": "Page {n} of {of}",
+      "newer": "Newer",
+      "older": "Older"
+    },
+    "t": {
+      "title": "Targets for iCharge rentals",
+      "help": "Targets for {month} (change the month above). The Dashboard and the Rentals page then show whether the month is on pace. Leave both empty to remove the target.",
+      "rentals": "Rentals in the month",
+      "sales": "Rental sales in the month (₱)",
+      "save": "Save targets"
     }
   },
   "reports": {

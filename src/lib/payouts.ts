@@ -1,4 +1,5 @@
 import "server-only";
+import { allRows } from "@/lib/export-guard";
 import { createClient } from "@/lib/supabase/server";
 
 export type PayoutRow = { client: string; owner: string; kiosks: number; rentals: number; sales: number; venueRate: string; venueDue: number | null; bdRate: string; bdDue: number | null };
@@ -11,11 +12,12 @@ export async function payoutRows(month: string): Promise<PayoutRow[]> {
   const supabase = await createClient();
   const first = `${month}-01`;
   const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const [{ data: clients }, { data: usage }] = await Promise.all([
+  // Usage has a line for every kiosk in the rental orders since version 1.0.12, so it is read 1,000 lines at a time.
+  const [{ data: clients }, usage] = await Promise.all([
     supabase.from("clients").select("id, name, owner:profiles!clients_owner_id_fkey(name), client_kiosks(kiosk_id), client_terms(kind, value, unit, basis, status, valid_from, valid_to)").is("deleted_at", null).order("name"),
-    supabase.from("kiosk_usage_monthly").select("kiosk_id, rentals, sales").eq("month", first),
+    allRows<{ kiosk_id: string; rentals: number; sales: number }>(supabase.from("kiosk_usage_monthly").select("kiosk_id, rentals, sales").eq("month", first).order("kiosk_id")),
   ]);
-  const byKiosk = new Map((usage ?? []).map((u) => [u.kiosk_id, u]));
+  const byKiosk = new Map(usage.map((u) => [u.kiosk_id, u]));
   type C = { id: string; name: string; owner: { name: string } | null; client_kiosks: { kiosk_id: string }[]; client_terms: { kind: string; value: number; unit: string; basis: string | null; status: string; valid_from: string; valid_to: string | null }[] };
   return ((clients ?? []) as unknown as C[]).map((c) => {
     const ks = c.client_kiosks.map((k) => byKiosk.get(k.kiosk_id)).filter(Boolean) as { rentals: number; sales: number }[];

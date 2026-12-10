@@ -23,6 +23,8 @@
   --color-field: #c9d2bd;
   --color-danger-soft: #fee2e2;
   --color-danger: #991b1b;
+  --color-warn: #b45309;          /* amber: keep an eye on (text on light passes contrast) */
+  --color-warn-soft: #fef3c7;
 
   --font-sans: var(--font-inter), Arial, sans-serif;
   --font-display: var(--font-poppins), Arial, sans-serif;

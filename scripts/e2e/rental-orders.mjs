@@ -16,6 +16,9 @@ const ldr = await testAccount("TEST-LDR"), fin = await testAccount("TEST-FIN");
 const clean = async () => {
   await must(admin.from("rental_orders").delete().like("order_id", "99000000000000%").select("order_id"));
   await must(admin.from("rental_uploads").delete().eq("uploaded_by", ldr.id).select("id"));
+  // An upload also lists the test kiosks and their usage (version 1.0.12): those lines go too.
+  await must(admin.from("kiosk_usage_monthly").delete().like("kiosk_id", "T9%").select("kiosk_id"));
+  await must(admin.from("rental_kiosks").delete().like("kiosk_id", "T9%").select("kiosk_id"));
 };
 const testOrders = () => must(admin.from("rental_orders").select("order_id, user_id, source, ordered_at, duration_seconds, rent_site, rent_sn, payment_amount, state, is_office").like("order_id", "99000000000000%").order("order_id"));
 /** Every row of a query, past the 1,000-row page. */
@@ -24,6 +27,8 @@ const perDay = (total, days) => (total / days).toLocaleString("en-US", { maximum
 
 await clean();
 const realBefore = (await admin.from("rental_orders").select("order_id", { count: "exact", head: true })).count;
+const kiosksBefore = (await admin.from("rental_kiosks").select("kiosk_id", { count: "exact", head: true })).count;
+const usageBefore = (await admin.from("kiosk_usage_monthly").select("kiosk_id", { count: "exact", head: true })).count;
 // What the latest month in the real orders must show (worked out here from the table itself).
 const newest = (await must(admin.from("rental_orders").select("day, month").order("ordered_at", { ascending: false }).limit(1)))[0];
 const oldest = (await must(admin.from("rental_orders").select("day").order("ordered_at").limit(1)))[0];
@@ -61,7 +66,7 @@ try {
       await openExact(pg, "/dashboard/metrics", "main h1");
       check(`${W} figures page: the rental order upload box is there`, await pg.locator(box).count() === 1);
       check(`${W} figures page: the old small-list upload is gone`, await pg.locator('main input[accept*="csv"]').count() === 0);
-      const typed = await pg.locator('main form input[type="number"]').evaluateAll((els) => els.map((e) => e.name).join(","));
+      const typed = await pg.locator('main form:not(:has([data-target-input])) input[type="number"]').evaluateAll((els) => els.map((e) => e.name).join(","));
       check(`${W} figures page: four figures are still typed by hand`, typed === "kiosk_locations,slots_sold,proposals_waiting,ad_sales_month", typed);
 
       // A file that is not Excel, and a file without one of the columns: a clear reason, nothing saved.
@@ -105,6 +110,10 @@ try {
       check(`${W} newer file: the order is brought up to date, not doubled`, rows.length === 4 && rows[1].state === "Completed" && Number(rows[1].payment_amount) === 499, JSON.stringify([rows.length, rows[1].state, rows[1].payment_amount]));
       check(`${W} newer file: the line that cannot be read is named, the rest is kept`, await pg.locator(`${box} [data-bad="1"] li`).count() === 1, (await pg.locator(`${box} [data-bad] li`).first().textContent().catch(() => "none")));
       const log = await must(admin.from("rental_uploads").select("file_name, rows_read, rows_new, rows_updated, rows_bad").eq("uploaded_by", ldr.id).order("started_at"));
+      const listed = await must(admin.from("rental_kiosks").select("kiosk_id, name").like("kiosk_id", "T9%").order("kiosk_id"));
+      const usage = await must(admin.from("kiosk_usage_monthly").select("kiosk_id, rentals, sales").eq("month", "2001-01-01").order("kiosk_id"));
+      check(`${W} the upload lists the kiosks and their month (rentals, paid amount) for the clients' payouts`, listed.map((k) => k.kiosk_id).join() === "T9000001,T9000002,T9000003" && usage.map((u) => `${u.rentals}:${Number(u.sales)}`).join() === "2:58,1:499,1:0",
+        JSON.stringify([listed.map((k) => k.kiosk_id), usage.map((u) => `${u.rentals}:${Number(u.sales)}`)]));
       check(`${W} upload log: 4 new, then 1 brought up to date and 1 refused`, log.length === 2 && log[0].rows_new === 4 && log[1].rows_new === 0 && log[1].rows_updated === 1 && log[1].rows_bad === 1, JSON.stringify(log.map((l) => [l.rows_read, l.rows_new, l.rows_updated, l.rows_bad])));
       if (SHOTS) await pg.screenshot({ path: `${SHOTS}/figures-bad-${W}.png`, fullPage: true });
       await clean();
@@ -128,11 +137,13 @@ try {
         check(`${W} Rentals: rentals of the month`, await fig("rentals") === want.rentals.toLocaleString("en-US"), `${await fig("rentals")} / ${want.rentals}`);
         check(`${W} Rentals: sales of the month`, await fig("sales") === `₱${want.sales.toLocaleString("en-US", { maximumFractionDigits: 0 })}`, await fig("sales"));
         check(`${W} Rentals: customers of the month`, await fig("customers") === want.customers.toLocaleString("en-US"), await fig("customers"));
-        const cards = await pg.locator("main section h2").count();
-        check(`${W} Rentals: all eleven cards are drawn`, cards === 11, cards);
+        check(`${W} Rentals: the story, the chart and the cards are drawn`, await pg.locator("[data-story]").count() === 1 && await pg.locator("[data-chart]").count() === 1 && await pg.locator("main section h2").count() >= 8, await pg.locator("main section h2").count());
         check(`${W} Rentals does not scroll sideways`, !(await sideways()));
         if (SHOTS) await pg.screenshot({ path: `${SHOTS}/rentals-${W}.png`, fullPage: true });
-        const prev = pg.locator("main nav a").first();
+        // The month chip just before the chosen one (version 1.0.12: a year and month filter).
+        const before1 = new Date(Date.UTC(Number(want.month.slice(0, 4)), Number(want.month.slice(5)) - 2, 1)).toISOString().slice(0, 7);
+        if (before1.slice(0, 4) !== want.month.slice(0, 4)) { await pg.click(`nav[data-period] a[href$="year=${before1.slice(0, 4)}"]`); await pg.waitForSelector(`nav[data-period] [data-year="${before1.slice(0, 4)}"]`, { timeout: 20000 }); }
+        const prev = pg.locator(`nav[data-period] a[href$="month=${before1}"]`);
         const href = await prev.getAttribute("href");
         await prev.click();
         await pg.waitForFunction((m) => document.querySelector("[data-month]")?.getAttribute("data-month") === m, href.slice(-7), { timeout: 20000 });
@@ -146,5 +157,8 @@ try {
 } finally { await b.close(); await clean(); }
 const realAfter = (await admin.from("rental_orders").select("order_id", { count: "exact", head: true })).count;
 check("the real orders are untouched (same count before and after)", realAfter === realBefore, `${realBefore} / ${realAfter}`);
+const kiosksAfter = (await admin.from("rental_kiosks").select("kiosk_id", { count: "exact", head: true })).count;
+const usageAfter = (await admin.from("kiosk_usage_monthly").select("kiosk_id", { count: "exact", head: true })).count;
+check("the kiosk list and the usage lines are as before", kiosksAfter === kiosksBefore && usageAfter === usageBefore, `${kiosksBefore}/${kiosksAfter} · ${usageBefore}/${usageAfter}`);
 console.log(bad ? `${bad} FAILED` : "ALL PASS");
 process.exit(bad ? 1 : 0);

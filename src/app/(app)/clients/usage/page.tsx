@@ -13,9 +13,10 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
   const t = await getTranslations("clients");
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data } = await supabase.from("kiosk_usage_monthly").select("month, rentals, sales").order("month", { ascending: false }).limit(5000);
-  const months = new Map<string, { kiosks: number; rentals: number; sales: number }>();
-  for (const r of data ?? []) { const m = months.get(r.month) ?? { kiosks: 0, rentals: 0, sales: 0 }; m.kiosks++; m.rentals += r.rentals; m.sales += Number(r.sales); months.set(r.month, m); }
+  // Month totals worked out in the database: the table has a line per kiosk and month, far more than one request returns.
+  const { data, error } = await supabase.rpc("kiosk_usage_months");
+  if (error) throw new Error(error.message);
+  const months = (data ?? []) as { month: string; kiosks: number; rentals: number; sales: number }[];
   return (
     <>
       <Link href="/clients" className="text-sm font-semibold text-leaf">← {t("title")}</Link>
@@ -23,13 +24,14 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
       <Flash ok={sp.n ? t("uploaded", { n: Number(sp.n) }) : null} error={sp.error} />
       {sp.skipped && !sp.error && <Flash error={t("uploadSkipped", { rows: sp.skipped })} />}
       <form action={uploadUsage} className="flex max-w-[640px] flex-col gap-3 rounded-[14px] border border-line bg-white p-5">
+        <p className="text-sm">{t("usageAuto")}</p>
         <p className="text-sm text-muted">{t("usageHelp")}</p>
         <input type="file" name="file" accept=".csv,text/csv" required className="text-sm" />
         <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("upload")}</button>
       </form>
       <section className="max-w-[640px] rounded-[14px] border border-line bg-white p-5">
         <h2 className="mb-2 text-base font-bold">{t("latest")}</h2>
-        <table className="w-full text-sm"><tbody>{[...months].slice(0, 12).map(([m, x]) => <tr key={m} className="border-t border-line"><td className="py-1.5">{m.slice(0, 7)}</td><td className="text-right">{x.kiosks} kiosks</td><td className="text-right">{x.rentals} rentals</td><td className="text-right">₱{x.sales.toLocaleString()}</td></tr>)}</tbody></table>
+        <table className="w-full text-sm"><tbody>{months.map((x) => <tr key={x.month} className="border-t border-line"><td className="py-1.5">{x.month.slice(0, 7)}</td><td className="text-right">{x.kiosks} kiosks</td><td className="text-right">{x.rentals} rentals</td><td className="text-right">₱{Number(x.sales).toLocaleString()}</td></tr>)}</tbody></table>
       </section>
     </>
   );

@@ -1,0 +1,4 @@
+-- Release 1.0.12: the Dashboard tells the story of the rentals and what to do about it.
+insert into public.app_releases (version, released_at, whats_new_en, whats_new_zh) values ('1.0.12', now(),
+'Dashboard (Leaders): the iCharge figures now come as a short story with "What to do now", in iCharge green. Pick any year or month. New: a follow-up list of orders waiting for payment (with an Excel download), a Send button that turns a kiosk gone quiet into an issue for its department, monthly targets with a pace bar, and sales by client. Clients: kiosks are picked from a list instead of typed, and kiosk usage is filled from the rental orders by itself.',
+'仪表板（领导）：iCharge 数据现在以简短的说明和“现在要做的事”呈现，并改用 iCharge 绿色。可选择任意年份或月份。新增：待付款订单跟进清单（可下载 Excel）、把变安静的设备一键发送给负责部门的按钮、带进度条的月度目标，以及按客户统计的销售额。客户：设备改为从列表中选择，不必手动输入；设备使用量由租借订单自动生成。');
