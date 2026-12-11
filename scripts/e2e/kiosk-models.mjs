@@ -143,9 +143,10 @@ try {
       check(`${W}: the file is read: 5 kiosks, 2 with a screen, 3 without`, (await pg.getAttribute("[data-kiosk-found]", "data-kiosk-found")) === "5/2/3", await pg.getAttribute("[data-kiosk-found]", "data-kiosk-found"));
       await pg.click("[data-kiosk-send]");
       await pg.waitForSelector('[data-kiosk-upload="done"]', { timeout: 60000 });
-      const first = W === 360;                                   // at computer size the same file is sent a second time
-      check(`${W}: saved: ${first ? "3 new" : "nothing new the second time"}, 2 lines named`, (await pg.getAttribute("[data-kiosk-done]", "data-kiosk-done")) === (first ? "3/0/2" : "0/0/2"), await pg.getAttribute("[data-kiosk-done]", "data-kiosk-done"));
+      check(`${W}: saved: 3 new, 2 lines named`, (await pg.getAttribute("[data-kiosk-done]", "data-kiosk-done")) === "3/0/2", await pg.getAttribute("[data-kiosk-done]", "data-kiosk-done"));
       check(`${W}: the two lines that were not saved are listed`, (await pg.locator(`${box} [data-bad] li`).count()) === 2);
+      const grew = await pg.waitForSelector(`[data-kiosk-state="${inApp + 3}"]`, { timeout: 15000 }).then(() => true, () => false);
+      check(`${W}: the page itself shows the new number of kiosks after the upload, without a reload`, grew, await pg.getAttribute("[data-kiosk-state]", "data-kiosk-state"));
       check(`${W}: no sideways scroll on Business figures`, !(await sideways()));
       await pg.locator(box).scrollIntoViewIfNeeded(); await shot("upload");
       const made = await must(admin.from("kiosk_list").select("kiosk_id, model, slots, has_screen, site, online, uploaded_by").like("kiosk_id", `${MADE}%`).order("kiosk_id"));
@@ -154,6 +155,15 @@ try {
       await openExact(pg, `/dashboard/rentals/kiosks?q=${MADE}`, '[data-kiosk-rows="3"]');
       const madeWords = await pg.$$eval("[data-kiosk-sn]", (els) => els.map((e) => e.textContent));
       check(`${W}: they are on the Kiosk models page with place and model`, madeWords.length === 3 && madeWords[0].includes("TEST place A") && madeWords[0].includes("iCharge 6") && madeWords[2].includes("24 Max or 24 Pro Max"));
+      // The same file a second time: nothing new, nothing counted twice.
+      await openExact(pg, "/dashboard/metrics", box);
+      await pg.setInputFiles(`${box} input[data-kiosk-file]`, file("TEST kiosk list.xlsx", LINES));
+      await pg.waitForSelector('[data-kiosk-upload="ready"]', { timeout: 20000 });
+      await pg.click("[data-kiosk-send]");
+      await pg.waitForSelector('[data-kiosk-upload="done"]', { timeout: 60000 });
+      check(`${W}: the same file again: nothing new`, (await pg.getAttribute("[data-kiosk-done]", "data-kiosk-done")) === "0/0/2", await pg.getAttribute("[data-kiosk-done]", "data-kiosk-done"));
+      // This pass leaves nothing behind for the next one (LESSONS L-044).
+      await must(admin.from("kiosk_list").delete().like("kiosk_id", `${MADE}%`).select("kiosk_id"));
     } finally { await out(); await ctx.close(); }
   }
 

@@ -18,7 +18,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - NEVER let a script rewrite or empty a file the project keeps: change only the needed lines, then run `bash scripts/check-changes.sh` and read `git diff` before going on (X-006, repeated x2: L-016, L-040).
 - ALWAYS give every made-up row in a test every field the table needs, with values read from the table's own rules and settings, never typed from what I remember (L-017, repeated x2).
-- ALWAYS point a screen check at the one thing it checks and at what is on screen at that step: its own data- hook, never the whole page or its source, and never a button an earlier step of the same test already used (L-044, repeated x2).
+- ALWAYS point a screen check at the one thing it checks and at what is on screen at that step: its own data- hook, never the whole page or its source, and never a button an earlier step of the same test already used; ALWAYS let each pass of a test remove what it made before the next pass starts (L-044, repeated x3).
 - ALWAYS count a number in a sentence or label the same way as the list or cards beside it, and compare the two in the screen test (L-046, repeated x2).
 - ALWAYS search a file for a name before adding a variable, helper or column with that name, and write new test parts from what the file already has (L-039, repeated x2; guard: `scripts/check-changes.sh` reads every changed test script).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
@@ -328,12 +328,13 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready; ALWAYS apply and publish back to back.
 - Check: The time between applying and the production deployment being Ready is a few minutes. Guard: `scripts/db-apply.sh` stops while src/ or messages/ differ from the live pages, until LIVE_OK="why the live pages are not affected" is given.
 
-### L-044 · 2026-12-10 · Release 1.0.12 · [testing] · REPEATED x2 (2026-12-11; L-036 merged in)
+### L-044 · 2026-12-10 · Release 1.0.12 · [testing] · REPEATED x3 (2026-12-11 twice; L-036 merged in)
 - What happened: The older rental screen test failed twice although the app was right: it counted every number box on the figures page, and the new targets form added two.
 - Root cause: The check pointed at "all boxes on the page" instead of the one form it is about.
 - Rule: ALWAYS point a screen check at the one form or card it checks (its own data- hook); NEVER at every box, link or card of a page, at the page's source for a label (the app's text file travels with every page), or at a button an earlier step of the same test already used. ALWAYS take people's names and other data out of a wording check.
 - Check: `node scripts/e2e/rental-orders.mjs` and `node scripts/e2e/leader-day.mjs` print ALL PASS twice in a row; after adding a form or card to a page, run the older tests of that page before the new ones.
 - Repeat 2026-12-11 (1.0.13): the new My day test failed 3 checks although the app was right: at computer size it looked for a Nudge button the phone-size run had already used, and it searched the page source for the label "Needs follow-up". Guard: the corrected test, which reads data in the source and labels only on screen.
+- Repeat 2026-12-11 (1.0.16): the new Kiosk models test failed at computer size although the app was right: the page counted 986 kiosks because the phone-size pass had uploaded 3 made-up ones and left them there. Rule added: ALWAYS let each pass of a test remove what it made before the next pass starts. Guard: `scripts/e2e/kiosk-models.mjs` removes its made-up kiosks at the end of each pass, and each pass first compares the page's count with the table.
 
 ### L-045 · 2026-12-10 · Release 1.0.12 · [language]
 - What happened: My first Chinese texts for the new pages used other words than the rest of the app for kiosk, rentals and sales. Found on my own read-through, nothing published.
