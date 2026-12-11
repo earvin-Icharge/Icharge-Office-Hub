@@ -187,6 +187,10 @@ Views: Kanban board by status, list, calendar. Progress = done tasks ÷ all task
 
 ### 4.5 My day and team views
 - **My day**: Today, This week, Overdue, Waiting on others, Assigned by me.
+- **My day for Leaders** (owner's request, 11 Dec 2026, version 1.0.13: "a Leader's main job is to follow up on existing projects and tasks"). A Leader's My day is the follow-up page for everybody's work; Managers and staff keep the My day above. From the top: **the team today** in a few sentences with a verdict (follow up now, keep an eye on, all on track) and the business switch; five tiles (to follow up, overdue, no update, waiting on someone, finished this week); **Needs follow-up**, most urgent first, eight open and the rest one tap away, with a choice by reason; **Projects** (every project that is planning, active or on hold: progress bar, owner, due date, last movement, and whether it is on track); **People** (each active person: open, overdue, no update, done this week, last update; those who need attention first); **Latest updates** (new tasks, started, waiting, finished with the completion note, reopened, cancelled, due date moved, passed on, comments, since the working day before today); and, closed until opened, the Leader's own tasks. The database refuses the page's numbers to anyone who is not a Leader.
+  - **A task needs follow-up when** it is overdue; or its owner has made no update for **3 working days** (owner decision; an update is a change or a comment by the owner on that task, counted from the day the task was made or handed to them; working days and hours follow Settings and the holidays); or it is waiting on someone; or it is not yet accepted (the assignment still waits for the team head, or the owner has not acknowledged it after one working day); or it is finished and waiting for review.
+  - **Nudge** (owner decision): one tap sends a notification asking for an update ("Update please: …", with a link to the task). It goes to the owner; for an assignment that waits for the team head, to that head; for finished work that waits for review, to the person who reviews. One nudge a day per task and Leader: the task then reads "Asked today". A nudge does not count as an update, and it is never sent by itself.
+  - **Project health:** past its due date = late (red); overdue tasks, or open tasks and nothing moved for 3 working days = at risk (amber); otherwise on track (green); no tasks yet and on hold are shown in grey.
 - **Team workload** (Managers for their team, Leader for all): open and overdue tasks per person, who is on leave today, and each person's time-in or "At work" (5.2).
 - **Calendar**: tasks, project milestones, approved leave, holidays (each person sees what their access allows).
 
@@ -422,6 +426,7 @@ Menu items a person can't use are hidden.
 - `projects` (… **business**), `project_members`, `milestones`
 - `tasks` (id, project_id, parent_task_id, title, description, owner_id, assigned_by, due_at, priority, status, waiting_on, needs_approval, acknowledged_at, completed_at, completion_note, follow_up_at, recurrence_rule, meeting_id, issue_id, **business**, created_at)
 - `task_watchers`, `task_comments`, `task_history`, `attachments`
+- `task_nudges` (task_id, by_id, to_id, day, at) — a Leader asked for an update from My day; one per task, Leader and day (version 1.0.13)
 - `meetings`, `meeting_attendees`
 - `issue_types` (id, name, department_id, default_owner_id, backup_id, respond_minutes, fix_minutes, is_finance, **business**)
 - `issues` (id, type_id, **business**, title, source, location, severity, owner_id, reported_by, amount, status, reported_at, acknowledged_at, resolved_at, closed_at, notes)
@@ -526,6 +531,8 @@ Menu items a person can't use are hidden.
 ### Business lines
 - A project, task or issue cannot be saved without a business (a task with a project takes the project's).
 - Switching to iScreen on My day, Projects, Issues or the Dashboard shows only iScreen items, and the tile and tab counts match.
+- A Leader's My day lists every task that is overdue, has no update from its owner for 3 working days, is waiting on someone, is not yet accepted or is waiting for review; a Manager's or staff member's My day shows only their own tasks, and the database refuses them the follow-up numbers and the nudge.
+- A nudge sends one notification to the right person; a second tap on the same day sends nothing, and the task stays on the list until its owner updates it.
 - The switch choice carries over to the next page and is still there after logging in again.
 - Every task, project, issue and action item shows its business pill with icon and name.
 - The Dashboard shows the iCharge panel, the iScreen panel, or both, following the switch.

@@ -1,0 +1,4 @@
+-- Release 1.0.13: My day for Leaders is the follow-up page for everybody's work.
+insert into public.app_releases (version, released_at, whats_new_en, whats_new_zh) values ('1.0.13', now(),
+'My day for Leaders is now a follow-up page for the whole team: a short story of today, the tasks that need follow-up (overdue, no update from the owner for 3 working days, waiting on someone, not yet accepted, waiting for review) with a Nudge button that sends the person a reminder, every running project with its progress and whether it is on track, each person''s open work, and the latest updates. Your own tasks are one tap away at the bottom. Managers and staff: My day is unchanged.',
+'领导的“我的一天”现在是整个团队的跟进页面：今日概况、需要跟进的任务（已逾期、负责人 3 个工作日没有更新、等待他人、尚未接受、等待验收），并有“提醒”按钮向相关人员发送提醒；还有每个进行中项目的进度及是否正常、每位成员手头的工作，以及最新动态。您自己的任务在页面底部，点一下即可查看。经理和员工：“我的一天”没有变化。');

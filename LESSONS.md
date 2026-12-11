@@ -17,6 +17,9 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - NEVER let a script rewrite or empty a file the project keeps: change only the needed lines, then run `bash scripts/check-changes.sh` and read `git diff` before going on (X-006, repeated x2: L-016, L-040).
+- ALWAYS give every made-up row in a test every field the table needs, with values read from the table's own rules and settings, never typed from what I remember (L-017, repeated x2: L-048).
+- ALWAYS point a screen check at the one thing it checks and at what is on screen at that step: its own data- hook, never the whole page or its source, and never a button an earlier step of the same test already used (L-044, repeated x2).
+- ALWAYS count a number in a sentence or label the same way as the list or cards beside it, and compare the two in the screen test (L-046, repeated x2).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
@@ -182,10 +185,10 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: A 7-role sweep finishes in under 5 minutes and marks /nope-page as hidden; run each test twice, both must pass.
 - Repeat 2026-12-07 (L-021): the Test Leader scan printed nothing until the end, so a stuck first sign-in stayed hidden. Guard: scripts/check-text-fits.mjs now prints each page and its heading as it goes.
 
-### L-017 · 2026-12-01 · Release 1.0.6 · [testing]
+### L-017 · 2026-12-01 · Release 1.0.6 · [testing] · REPEATED x2 (see L-048)
 - What happened: The database test run needed four tries although the fixes were right.
 - Root cause: Test data broke table rules (a done task needs a completion note), and a reminder was run "as" its own receiver, who is never notified.
-- Rule: ALWAYS read a table's checks before writing test rows, and run scheduled jobs in tests as someone who is not the receiver. ALWAYS test database rules in a transaction that is rolled back, so live data and real inboxes are untouched.
+- Rule: ALWAYS read a table's checks and required fields before writing test rows, and name every field in every made-up row; run scheduled jobs in tests as someone who is not the receiver. ALWAYS test database rules in a transaction that is rolled back, so live data and real inboxes are untouched.
 - Check: The test prints PASS/FAIL lines and the row counts are the same before and after.
 
 ### L-018 · 2026-12-01 · Release 1.0.6 · [testing]
@@ -280,12 +283,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER use an ordinary dropdown or a one-line box for text that people type (department names, type names); ALWAYS use the wrapping choice field `PickOne` (or `WrapField` for typing), and ALWAYS run the text-fit scan after any change to names in the data, not only after page changes.
 - Check: `node scripts/e2e/pick-one.mjs` and the text-fit scan print PASS with the longest name ("Business Operations and Administrations") at 360 px.
 
-### L-036 · 2026-12-10 · Screen test · [testing]
-- What happened: The new role test failed twice although the app was right: it counted the test account's name "Test BD" as app wording, and it looked for the department names in the old kind of box.
-- Root cause: The check read all text on the page, people's names included, and named the box type instead of "any box".
-- Rule: ALWAYS take people's names and other data out of a wording check, and ALWAYS read values from every kind of box (input, textarea) when checking what a form shows.
-- Check: The test prints ALL PASS twice in a row on the final build.
-
 ### L-037 · 2026-12-10 · Database test · [testing]
 - What happened: Two trial runs of a new database test used up 4 issue numbers and 4 case numbers on the live database (the next issue would have been ISS-9, not ISS-5). No record was kept; I put both counters back.
 - Root cause: A trial that is undone does not undo number counters, and the test created numbered records the normal way.
@@ -328,11 +325,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready; ALWAYS apply and publish back to back.
 - Check: The time between applying and the production deployment being Ready is a few minutes. Guard: `scripts/db-apply.sh` stops while src/ or messages/ differ from the live pages, until LIVE_OK="why the live pages are not affected" is given.
 
-### L-044 · 2026-12-10 · Release 1.0.12 · [testing]
+### L-044 · 2026-12-10 · Release 1.0.12 · [testing] · REPEATED x2 (2026-12-11; L-036 merged in)
 - What happened: The older rental screen test failed twice although the app was right: it counted every number box on the figures page, and the new targets form added two.
 - Root cause: The check pointed at "all boxes on the page" instead of the one form it is about.
-- Rule: ALWAYS point a screen check at the one form or card it checks (its own data- hook); NEVER at every box, link or card of a page.
-- Check: `node scripts/e2e/rental-orders.mjs` prints ALL PASS; after adding a form or card to a page, run the older tests of that page before the new ones.
+- Rule: ALWAYS point a screen check at the one form or card it checks (its own data- hook); NEVER at every box, link or card of a page, at the page's source for a label (the app's text file travels with every page), or at a button an earlier step of the same test already used. ALWAYS take people's names and other data out of a wording check.
+- Check: `node scripts/e2e/rental-orders.mjs` and `node scripts/e2e/leader-day.mjs` print ALL PASS twice in a row; after adding a form or card to a page, run the older tests of that page before the new ones.
+- Repeat 2026-12-11 (1.0.13): the new My day test failed 3 checks although the app was right: at computer size it looked for a Nudge button the phone-size run had already used, and it searched the page source for the label "Needs follow-up". Guard: the corrected test, which reads data in the source and labels only on screen.
 
 ### L-045 · 2026-12-10 · Release 1.0.12 · [language]
 - What happened: My first Chinese texts for the new pages used other words than the rest of the app for kiosk, rentals and sales. Found on my own read-through, nothing published.
@@ -340,17 +338,24 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS search messages/zh-Hans.json for the app's word for a thing (kiosk, rentals, sales, Leader, Dashboard) before writing a new Chinese text.
 - Check: A search of the new texts finds none of the other words; the Chinese screenshots read like the older pages.
 
-### L-046 · 2026-12-10 · Release 1.0.12 · [ui]
+### L-046 · 2026-12-10 · Release 1.0.12 · [ui] · REPEATED x2 (2026-12-11)
 - What happened: The fold under the quiet kiosks said "Show the other 67" when 57 were folded. Seen on the screenshot before publishing.
 - Root cause: The label got the whole count, not the count that is folded away, and no check read the number.
-- Rule: ALWAYS give a "show N more" label the number that is really hidden, and check that number in the screen test.
-- Check: `node scripts/e2e/rental-story.mjs` checks the fold's number (kiosks gone quiet, things to do).
+- Rule: ALWAYS give a "show N more" label the number that is really hidden, count every number in a sentence the same way as the list or cards beside it, and check those numbers in the screen test.
+- Check: `node scripts/e2e/rental-story.mjs` checks the fold's number (kiosks gone quiet, things to do); `node scripts/e2e/leader-day.mjs` checks the fold's number and the story's project numbers against the cards.
+- Repeat 2026-12-11 (1.0.13): the Leader's story said "7 on track" when 4 of the 7 projects had no tasks yet (their cards said so). Seen on my read-through before publishing. Guard: the new check in `leader-day.mjs`.
 
 ### L-047 · 2026-12-10 · Release 1.0.11 · [other]
 - What happened: One commit (the 1.0.11 lessons) went out with a slightly different author address than the project's neutral builder address.
 - Root cause: I typed the author on the command line instead of using the name and address set in the project.
 - Rule: NEVER type the author for a commit; ALWAYS let git use the project's own setting, and read `git log -1 --format=%an,%ae` before pushing.
 - Check: `git config user.email` shows the builder address; the last commit's author matches it.
+
+### L-048 · 2026-12-11 · Release 1.0.13 · [testing] · repeat of L-017
+- What happened: Two new tests failed on their own data: the database test expected 540 minutes in a working day (Settings now say 08:30 to 18:00, 570), and the screen test's made-up tasks were refused because some rows left out a field the table needs.
+- Root cause: I typed a setting from memory instead of reading it, and saved a list of rows that did not all name the same fields (a field one row leaves out is saved as "nothing").
+- Rule: NEVER type a setting's value into a test from memory; ALWAYS read it from the database in the test, and name every field in every made-up row.
+- Check: `bash scripts/db-test.sh scripts/db-tests/leader-day.sql` line A1 compares with Settings; the `task()` helper in `scripts/e2e/leader-day.mjs` names every field.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
@@ -454,3 +459,10 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS remove both halves of a condition in the same edit, and ALWAYS run the type check right after a scripted edit of a page, before any other change.
 - Check: `npx tsc --noEmit` exits 0 right after the edit.
 - Archived 2026-12-10: merged into X-006 and L-040 (after a scripted edit run the type check and `scripts/check-changes.sh` at once).
+
+### L-036 · 2026-12-10 · Screen test · [testing]
+- What happened: The new role test failed twice although the app was right: it counted the test account's name "Test BD" as app wording, and it looked for the department names in the old kind of box.
+- Root cause: The check read all text on the page, people's names included, and named the box type instead of "any box".
+- Rule: ALWAYS take people's names and other data out of a wording check, and ALWAYS read values from every kind of box (input, textarea) when checking what a form shows.
+- Check: The test prints ALL PASS twice in a row on the final build.
+- Archived 2026-12-11: merged into L-044 (point a check at the one thing it checks; take names and data out of wording checks).
