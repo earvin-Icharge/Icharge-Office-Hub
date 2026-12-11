@@ -357,6 +357,7 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The button never asked Microsoft to show its account list, so Microsoft silently used the account the browser was already signed in to. Sign-in was only tried by people with one account.
 - Rule: ALWAYS ask a sign-in service to show its account list (`prompt=select_account`); ALWAYS try sign-in in a browser already signed in to a second account; read a redirect's address in a test from the browser's request event.
 - Check: `node scripts/e2e/microsoft-button.mjs` prints ALL PASS; `bash scripts/check-microsoft.sh` has the line "asks Microsoft to show the account list" (both fail on the old code).
+- Proven 2026-12-11: after the fix, the person with two accounts signed out, chose his own account in Microsoft's list and got in (the sign-in log shows the shared mailbox at 09:35 and his own account at 09:36, Manila time).
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
