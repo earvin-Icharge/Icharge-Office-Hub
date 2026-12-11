@@ -13,11 +13,11 @@ Never put passwords, API keys, or customer data in this file.
 - NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready to publish in the same step; apply and publish back to back (L-027, repeated x2: L-043; guard: `scripts/db-apply.sh` stops while the pages here are not the live pages).
 - ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done, also after changing names in the data; NEVER put text that people type in an ordinary dropdown, use `PickOne` (phone layouts broke 5 times: L-002, L-010, L-011, L-013, L-035).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
-- ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, and on the boss's own device before saying login works (X-004, repeated x6).
+- ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, on the boss's own device, and in a browser that is already signed in to a second account of the same sign-in service, before saying login works (X-004, repeated x7: L-049).
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - NEVER let a script rewrite or empty a file the project keeps: change only the needed lines, then run `bash scripts/check-changes.sh` and read `git diff` before going on (X-006, repeated x2: L-016, L-040).
-- ALWAYS give every made-up row in a test every field the table needs, with values read from the table's own rules and settings, never typed from what I remember (L-017, repeated x2: L-048).
+- ALWAYS give every made-up row in a test every field the table needs, with values read from the table's own rules and settings, never typed from what I remember (L-017, repeated x2).
 - ALWAYS point a screen check at the one thing it checks and at what is on screen at that step: its own data- hook, never the whole page or its source, and never a button an earlier step of the same test already used (L-044, repeated x2).
 - ALWAYS count a number in a sentence or label the same way as the list or cards beside it, and compare the two in the screen test (L-046, repeated x2).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
@@ -185,11 +185,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: A 7-role sweep finishes in under 5 minutes and marks /nope-page as hidden; run each test twice, both must pass.
 - Repeat 2026-12-07 (L-021): the Test Leader scan printed nothing until the end, so a stuck first sign-in stayed hidden. Guard: scripts/check-text-fits.mjs now prints each page and its heading as it goes.
 
-### L-017 · 2026-12-01 · Release 1.0.6 · [testing] · REPEATED x2 (see L-048)
+### L-017 · 2026-12-01 · Release 1.0.6 · [testing] · REPEATED x2 (L-048 merged in)
 - What happened: The database test run needed four tries although the fixes were right.
 - Root cause: Test data broke table rules (a done task needs a completion note), and a reminder was run "as" its own receiver, who is never notified.
 - Rule: ALWAYS read a table's checks and required fields before writing test rows, and name every field in every made-up row; run scheduled jobs in tests as someone who is not the receiver. ALWAYS test database rules in a transaction that is rolled back, so live data and real inboxes are untouched.
 - Check: The test prints PASS/FAIL lines and the row counts are the same before and after.
+- Repeat 2026-12-11 (1.0.13, L-048): a test expected 540 minutes in a working day from memory (Settings say 570), and made-up tasks were refused because some rows left out a needed field. NEVER type a setting into a test from memory; read it there. Guard: line A1 of `scripts/db-tests/leader-day.sql`; the `task()` helper in `scripts/e2e/leader-day.mjs` names every field.
 
 ### L-018 · 2026-12-01 · Release 1.0.6 · [testing]
 - What happened: Page tests and the text-fit scan signed in as Earvin's real Leader account (nothing was changed, but the rule says never).
@@ -351,11 +352,11 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER type the author for a commit; ALWAYS let git use the project's own setting, and read `git log -1 --format=%an,%ae` before pushing.
 - Check: `git config user.email` shows the builder address; the last commit's author matches it.
 
-### L-048 · 2026-12-11 · Release 1.0.13 · [testing] · repeat of L-017
-- What happened: Two new tests failed on their own data: the database test expected 540 minutes in a working day (Settings now say 08:30 to 18:00, 570), and the screen test's made-up tasks were refused because some rows left out a field the table needs.
-- Root cause: I typed a setting from memory instead of reading it, and saved a list of rows that did not all name the same fields (a field one row leaves out is saved as "nothing").
-- Rule: NEVER type a setting's value into a test from memory; ALWAYS read it from the database in the test, and name every field in every made-up row.
-- Check: `bash scripts/db-test.sh scripts/db-tests/leader-day.sql` line A1 compares with Settings; the `task()` helper in `scripts/e2e/leader-day.mjs` names every field.
+### L-049 · 2026-12-11 · Microsoft sign-in · [login] · repeat of X-004
+- What happened: A Leader with two Microsoft accounts on one device (his own and a shared mailbox) could not get in: "Sign in with Microsoft" used the shared mailbox by itself, which has no employee record, and gave him no way to choose.
+- Root cause: The button never asked Microsoft to show its account list, so Microsoft silently used the account the browser was already signed in to. Sign-in was only tried by people with one account.
+- Rule: ALWAYS ask a sign-in service to show its account list (`prompt=select_account`); ALWAYS try sign-in in a browser already signed in to a second account; read a redirect's address in a test from the browser's request event.
+- Check: `node scripts/e2e/microsoft-button.mjs` prints ALL PASS; `bash scripts/check-microsoft.sh` has the line "asks Microsoft to show the account list" (both fail on the old code).
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
@@ -380,7 +381,7 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS build the shared browser test helper in Phase 1 (open exact address, click-and-wait for address, wait for the app's own element, no English text, TEST- accounts only, save results as it goes) and copy it to every new app.
 - Check: The helper stops the test when the address or account is wrong.
 
-### X-004 · 2026-12-01 · Both apps · [login] · REPEATED x6
+### X-004 · 2026-12-01 · Both apps · [login] · REPEATED x7 (see L-049)
 - What happened: Login broke on real devices 5 times (Office L-004 app cookies, L-006 fingerprint, L-014 chat-preview links; Sunny L-014 boss's phone and Internet Explorer; OH-004 risk in Sunny's APKs).
 - Root cause: Login was tested only in a desktop test browser.
 - Rule: ALWAYS test login in Phase 1, and again before go-live, on: a real Android phone browser, the Android app (close and reopen), a link opened from chat/email, and the boss's own device and browser.
@@ -466,3 +467,10 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS take people's names and other data out of a wording check, and ALWAYS read values from every kind of box (input, textarea) when checking what a form shows.
 - Check: The test prints ALL PASS twice in a row on the final build.
 - Archived 2026-12-11: merged into L-044 (point a check at the one thing it checks; take names and data out of wording checks).
+
+### L-048 · 2026-12-11 · Release 1.0.13 · [testing] · repeat of L-017
+- What happened: Two new tests failed on their own data: the database test expected 540 minutes in a working day (Settings now say 08:30 to 18:00, 570), and the screen test's made-up tasks were refused because some rows left out a field the table needs.
+- Root cause: I typed a setting from memory instead of reading it, and saved a list of rows that did not all name the same fields (a field one row leaves out is saved as "nothing").
+- Rule: NEVER type a setting's value into a test from memory; ALWAYS read it from the database in the test, and name every field in every made-up row.
+- Check: `bash scripts/db-test.sh scripts/db-tests/leader-day.sql` line A1 compares with Settings; the `task()` helper in `scripts/e2e/leader-day.mjs` names every field.
+- Archived 2026-12-11: merged into L-017 (same rule, its repeat line and guards are there).

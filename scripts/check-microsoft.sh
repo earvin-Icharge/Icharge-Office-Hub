@@ -9,11 +9,14 @@ REF="${SUPABASE_PROJECT_REF:-dgxzdrrhcyjbomcadunu}"
 set -a; . ./.env.local; set +a
 curl -s --max-time 20 -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN:-proxy-injected}" "https://api.supabase.com/v1/projects/$REF/config/auth" > /tmp/oh-auth-config.$$ 
 loc="$(curl -s -o /dev/null -D - --max-time 15 "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/authorize?provider=azure&scopes=email%20openid%20profile" | tr -d '\r' | grep -i '^location:' | cut -d' ' -f2- || true)"
+# The account list: the app must ask for it, and Supabase must pass the request on to Microsoft (LESSONS L-049).
+pick="$(curl -s -o /dev/null -D - --max-time 15 "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/authorize?provider=azure&scopes=email%20openid%20profile&prompt=select_account" | tr -d '\r' | grep -i '^location:' | cut -d' ' -f2- || true)"
+asks="$(grep -c 'queryParams: { prompt: "select_account" }' src/app/login/actions.ts || true)"
 pub="$(curl -s --max-time 15 "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/settings" -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY")"
 log="$(curl -s -G --max-time 30 -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN:-proxy-injected}" "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs" \
   --data-urlencode "sql=select timestamp, event_message from logs where source = 'auth_logs' and event_message like '%/callback%' order by timestamp desc limit 40" \
   --data-urlencode "iso_timestamp_start=$(date -u -d '-24 hours' +%Y-%m-%dT%H:%M:%SZ)" --data-urlencode "iso_timestamp_end=$(date -u +%Y-%m-%dT%H:%M:%SZ)" || true)"
-LOC="$loc" PUB="$pub" REF="$REF" LOG="$log" python3 - /tmp/oh-auth-config.$$ <<'PY'
+LOC="$loc" PICK="$pick" ASKS="$asks" PUB="$pub" REF="$REF" LOG="$log" python3 - /tmp/oh-auth-config.$$ <<'PY'
 import json, os, re, sys
 d = json.load(open(sys.argv[1])); os.remove(sys.argv[1])
 G = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
@@ -30,6 +33,7 @@ checks = [
     ("Application ID is NOT the Tenant ID", bool(cid) and cid.lower() != tenant),
     ("The button sends people to this tenant with this Application ID", bool(tenant) and f"/{tenant}/oauth2/v2.0/authorize" in loc and f"client_id={cid}" in loc),
     ("Microsoft sends people back to this project", f"redirect_uri=https%3A%2F%2F{os.environ['REF']}.supabase.co%2Fauth%2Fv1%2Fcallback" in loc),
+    ("The button asks Microsoft to show the account list (a person with two accounts can choose)", os.environ.get("ASKS") == "1" and "prompt=select_account" in os.environ.get("PICK", "")),
 ]
 bad = 0
 for name, ok in checks:

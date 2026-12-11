@@ -86,7 +86,12 @@ export async function setLoginLanguage(locale: "en" | "zh-Hans") {
   store.set(LOCALE_COOKIE, locale === "zh-Hans" ? "zh-Hans" : "en", { path: "/", maxAge: 60 * 60 * 24 * 365 });
 }
 
-/** Sign in with Microsoft 365 (Outlook work account). Supabase sends the person to Microsoft and back to /auth/callback. */
+/**
+ * Sign in with Microsoft 365 (Outlook work account). Supabase sends the person to Microsoft and back to /auth/callback.
+ * Microsoft is asked to show its account list every time (prompt=select_account): without it, Microsoft silently uses whichever
+ * account the browser is already signed in to, and a person with two Microsoft accounts (their own and a shared mailbox)
+ * lands in the wrong one with no way to choose (11 Dec 2026, LESSONS L-049).
+ */
 export async function signInWithMicrosoft() {
   const h = await headers();
   const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
@@ -94,7 +99,7 @@ export async function signInWithMicrosoft() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "azure",
-    options: { scopes: "email openid profile", redirectTo: `${proto}://${host}/auth/callback` },
+    options: { scopes: "email openid profile", redirectTo: `${proto}://${host}/auth/callback`, queryParams: { prompt: "select_account" } },
   });
   if (error || !data.url) redirect("/login?e=microsoft");
   redirect(data.url);
