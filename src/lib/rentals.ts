@@ -5,7 +5,16 @@ import { createClient } from "@/lib/supabase/server";
 export type RentalMonth = { month: string; rentals: number; sales: number; paid: number; customers: number; returning: number; kiosks: number; unpaid_n: number; unpaid_amount: number; days: number };
 export type RentalNow = Omit<RentalMonth, "month">;
 export type RentalMover = { sn: string; name: string; now_sales: number; before_sales: number; now_rentals: number; before_rentals: number; diff: number };
-export type RentalQuiet = { sn: string; name: string; before: number; before_sales: number; last_day: string; issue_id: string | null; issue_ref: number | null };
+/**
+ * A kiosk gone quiet. manager: its account manager, the owner of the iCharge client it belongs to (null when it has none).
+ * task_*: the task to check it: the open one, or else the one finished since the kiosk went quiet (task_status "done", with its note).
+ */
+export type RentalQuiet = {
+  sn: string; name: string; before: number; before_sales: number; last_day: string; manager_id: string | null; manager: string | null;
+  task_id: string | null; task_ref: number | null; task_status: string | null; task_due: string | null; task_done_at: string | null; task_note: string | null; task_to: string | null;
+};
+/** A quiet kiosk is checked within this many working days (the same number as in the database rule quiet_kiosk_check). */
+export const QUIET_CHECK_DAYS = 3;
 type Bucket = { n: number; amount: number };
 export type RentalFigures = {
   has_data: true; first_day: string; last_day: string; last_at: string; month: string; from_day: string; to_day: string;
@@ -27,8 +36,8 @@ export type RentalFigures = {
   /** Things to act on are always as of the end of the orders, whatever period is shown. */
   unpaid_all: Bucket & { d30: Bucket; d90: Bucket; older: Bucket; marked: number };
   collected: Bucket;
-  /** dept: the department that owns kiosk issues, by its name in Settings (null when no issue type is set for quiet kiosks). */
-  quiet: { n: number; since: string; sales_before: number; sent: number; dept: string | null; all: RentalQuiet[] };
+  /** with_task: kiosks with an open task to check them. checked: the task is finished. no_manager: nothing open and no account manager. */
+  quiet: { n: number; since: string; sales_before: number; with_task: number; checked: number; no_manager: number; all: RentalQuiet[] };
 };
 export const RENTAL_LENGTHS = ["under_1h", "h1_3", "h3_6", "h6_24", "over_24h"] as const;
 

@@ -20,6 +20,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS give every made-up row in a test every field the table needs, with values read from the table's own rules and settings, never typed from what I remember (L-017, repeated x2).
 - ALWAYS point a screen check at the one thing it checks and at what is on screen at that step: its own data- hook, never the whole page or its source, and never a button an earlier step of the same test already used (L-044, repeated x2).
 - ALWAYS count a number in a sentence or label the same way as the list or cards beside it, and compare the two in the screen test (L-046, repeated x2).
+- ALWAYS search a file for a name before adding a variable, helper or column with that name, and write new test parts from what the file already has (L-039, repeated x2; guard: `scripts/check-changes.sh` reads every changed test script).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
 
 ## Every app: start and finish (follow always)
@@ -296,11 +297,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS ask for a real file from the system it comes from before building an upload, and test with it; NEVER call a box "Excel upload" when it takes something else. ALWAYS read a big file in the browser and send it in parts.
 - Check: `REAL=<file> EXPECT=<rows.json> npx tsx scripts/tests/rental-reader.ts` (every cell equal) and `node scripts/e2e/rental-orders.mjs` print ALL PASS.
 
-### L-039 · 2026-12-10 · Rental orders · [database]
+### L-039 · 2026-12-10 · Rental orders · [database] · REPEATED x2 (2026-12-11)
 - What happened: The new figures rule failed in its trial run ("returning" is an SQL word, used as a column name), and the new loader script failed on its first run (written in a form this project's scripts do not use).
 - Root cause: I wrote both from scratch instead of from what the project already has. The trial run caught the first one before anything was applied.
-- Rule: NEVER name a column with an SQL word (returning, order, user, end); ALWAYS start a new builder script from scripts/seed.ts (a main() function, ".env.local").
-- Check: `PRE=<migration> bash scripts/db-test.sh <test>` finishes before the migration is applied; a new script runs once on made-up data first.
+- Rule: NEVER name a column with an SQL word (returning, order, user, end); ALWAYS search the file for a name before adding a variable, helper or column with it; ALWAYS start a new builder script from scripts/seed.ts (a main() function, ".env.local").
+- Check: `PRE=<migration> bash scripts/db-test.sh <test>` finishes before the migration is applied; a new script runs once on made-up data first; `bash scripts/check-changes.sh` prints PASS.
+- Repeat 2026-12-11 (1.0.15): two new test parts stopped before they started because a name was already used in the file (`x` in the database test, `row` in the screen test). Both were caught before the timed screen test; nothing was published. Guard: `scripts/check-changes.sh` now reads every changed test script (`node --check`).
 
 ### L-040 · 2026-12-10 · Release 1.0.11 · [other] · repeat of X-006 (caught by the type check, nothing published)
 - What happened: A one-line script to raise the version number emptied src/lib/version.ts.

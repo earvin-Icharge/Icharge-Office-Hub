@@ -1,19 +1,22 @@
 -- Database test: version 1.0.12, what follows from the rental orders (usage by month, year figures, targets, the unpaid follow-up list,
--- quiet kiosks sent as issues, sales by client).
+-- sales by client), and since version 1.0.15 the quiet kiosks sent to their account manager as a task.
 -- Run:  bash scripts/db-test.sh scripts/db-tests/rental-story.sql
 -- It runs inside a trial that is always undone. Inside the trial it empties the orders and their usage first, so every figure is an exact
 -- number from the made-up lines below; the real orders are back when the trial is undone. TEST- accounts only.
--- Sending a quiet kiosk makes a real issue number inside the trial; the counter is put back and checked at the end (LESSONS L-037).
+-- Sending a quiet kiosk makes real task numbers inside the trial; the counter is put back and checked at the end (LESSONS L-037).
 do $$
 declare ldr uuid; fin uuid; stf uuid; r text := ''; e text; j jsonb; n int; x numeric; up uuid := gen_random_uuid(); up2 uuid := gen_random_uuid(); rows1 jsonb;
-  s1 bigint; c1 boolean; real_kiosks int; real_sales numeric; cl uuid; i1 uuid; i2 uuid;
+  s1 bigint; c1 boolean; s2 bigint; c2 boolean; real_kiosks int; real_sales numeric; cl uuid; t1 uuid; t2 uuid; t3 uuid; cs uuid; up3 uuid := gen_random_uuid();
+  today date := (now() at time zone 'Asia/Manila')::date; due timestamptz;
   -- o(): one made-up order line, in the shape the page sends
 begin
   select id into ldr from public.profiles where employee_id = 'TEST-LDR';
   select id into fin from public.profiles where employee_id = 'TEST-FIN';
   select id into stf from public.profiles where employee_id = 'TEST-STF';
   update public.profiles set active = true where id in (ldr, fin, stf);       -- only inside this trial run
+  select id into cs from public.profiles where employee_id = 'TEST-CS';        -- stays switched off: "a person who is not active"
   select last_value, is_called into s1, c1 from public.issues_ref_seq;
+  select last_value, is_called into s2, c2 from public.tasks_ref_seq;
 
   -- B the real orders that are already here filled the kiosk list and the usage by month (counts only, no names)
   select count(*) into real_kiosks from public.rental_kiosks;
@@ -45,9 +48,9 @@ begin
   r := r || E'\nS1 Finance, marks an order: ' || e || case when e = 'Only Leaders can see the Dashboard.' then '' else ' (BAD)' end;
   begin perform public.set_rental_target('2026-12-01', 100, 5000); e := 'allowed'; exception when others then e := sqlerrm; end;
   r := r || E'\nS1 Finance, sets a target: ' || e || case when e = 'Only a Leader sets the targets.' then '' else ' (BAD)' end;
-  begin perform public.send_quiet_kiosk('K3'); e := 'allowed'; exception when others then e := sqlerrm; end;
+  begin perform public.quiet_kiosk_check('K3', fin); e := 'allowed'; exception when others then e := sqlerrm; end;
   r := r || E'\nS1 Finance, sends a quiet kiosk: ' || e || case when e = 'Only Leaders can see the Dashboard.' then '' else ' (BAD)' end;
-  begin perform public.send_quiet_kiosks_top(10); e := 'allowed'; exception when others then e := sqlerrm; end;
+  begin perform public.quiet_kiosk_check_top(10, fin); e := 'allowed'; exception when others then e := sqlerrm; end;
   r := r || E'\nS1 Finance, sends the 10 biggest: ' || e || case when e = 'Only Leaders can see the Dashboard.' then '' else ' (BAD)' end;
 
   -- S2 a Leader uploads: the usage by month and the kiosk list follow by themselves
@@ -78,8 +81,8 @@ begin
   e := (j #>> '{unpaid_all,n}') || '/' || (j #>> '{unpaid_all,amount}') || ' d30 ' || (j #>> '{unpaid_all,d30,n}') || '/' || (j #>> '{unpaid_all,d30,amount}') || ' d90 ' || (j #>> '{unpaid_all,d90,n}') || '/' || (j #>> '{unpaid_all,d90,amount}')
        || ' older ' || (j #>> '{unpaid_all,older,n}') || '/' || (j #>> '{unpaid_all,older,amount}');
   r := r || E'\nS3 waiting for payment by age: ' || e || case when e = '3/639.00 d30 1/80.00 d90 1/60.00 older 1/499.00' then '' else ' (BAD)' end;
-  e := (j #>> '{quiet,n}') || ' ' || (j #>> '{quiet,all,0,sn}') || ' ' || (j #>> '{quiet,all,0,before}') || '/' || (j #>> '{quiet,all,0,before_sales}') || ' last ' || (j #>> '{quiet,all,0,last_day}') || ' sent ' || (j #>> '{quiet,sent}') || ' office ' || (j ->> 'office');
-  r := r || E'\nS3 quiet kiosks: ' || e || case when e = '1 K3 2/150.00 last 2026-11-05 sent 0 office 1' then '' else ' (BAD)' end;
+  e := (j #>> '{quiet,n}') || ' ' || (j #>> '{quiet,all,0,sn}') || ' ' || (j #>> '{quiet,all,0,before}') || '/' || (j #>> '{quiet,all,0,before_sales}') || ' last ' || (j #>> '{quiet,all,0,last_day}') || ' with a task ' || (j #>> '{quiet,with_task}') || ' office ' || (j ->> 'office');
+  r := r || E'\nS3 quiet kiosks: ' || e || case when e = '1 K3 2/150.00 last 2026-11-05 with a task 0 office 1' then '' else ' (BAD)' end;
 
   -- S4 a whole year, the year before, a year outside the orders, and month before year
   j := public.rental_figures(null, 2026);
@@ -127,19 +130,6 @@ begin
   e := (j #>> '{collected,n}') || '/' || (j #>> '{collected,amount}') || ' unpaid now ' || (j #>> '{unpaid_all,n}') || '/' || (j #>> '{unpaid_all,amount}') || ' K2 November sales ' || (select sales from public.kiosk_usage_monthly where kiosk_id = 'K2' and month = '2026-11-01');
   r := r || E'\nS7 collected after follow-up: ' || e || case when e = '1/80.00 unpaid now 2/559.00 K2 November sales 80.00' then '' else ' (BAD)' end;
 
-  -- S8 a quiet kiosk becomes one issue for the owning department, never two
-  j := public.send_quiet_kiosk('K3');  i1 := (j ->> 'id')::uuid;
-  select i.title || ' | ' || i.kiosk_id || ' | ' || coalesce(i.location, '') || ' | ' || t.name into e from public.issues i join public.issue_types t on t.id = i.type_id where i.id = i1;
-  r := r || E'\nS8 sent: ' || coalesce(e, 'no issue') || case when e = 'No rentals since 5 Nov 2026: Clinic C | K3 | Clinic C | Kiosk offline, empty or screen down' and (j ->> 'existing') = 'false' then '' else ' (BAD)' end;
-  j := public.send_quiet_kiosk('K3');  i2 := (j ->> 'id')::uuid;
-  r := r || E'\nS8 sent again: ' || case when i2 = i1 and (j ->> 'existing') = 'true' then 'the same issue' else 'a second issue (BAD)' end;
-  n := public.send_quiet_kiosks_top(10);
-  j := public.rental_figures(null);
-  e := n || ' more; sent ' || (j #>> '{quiet,sent}') || ' of ' || (j #>> '{quiet,n}') || '; the list names the issue: ' || ((j #>> '{quiet,all,0,issue_id}') = i1::text);
-  r := r || E'\nS8 the 10 biggest after that: ' || e || case when e = '0 more; sent 1 of 1; the list names the issue: true' then '' else ' (BAD)' end;
-  begin perform public.send_quiet_kiosk('K1'); e := 'allowed'; exception when others then e := sqlerrm; end;
-  r := r || E'\nS8 a kiosk that is not quiet: ' || e || case when e = 'This kiosk is not on the quiet list any more.' then '' else ' (BAD)' end;
-
   -- S9 sales by client, through the kiosks linked to it
   execute 'reset role';
   insert into public.clients (name, type, business, owner_id, created_by) values ('TEST client A', 'mall', 'icharge', ldr, ldr) returning id into cl;
@@ -168,8 +158,84 @@ begin
   r := r || E'\nS10 typing a mark straight into the table: ' || e || case when e = 'refused' then '' else ' (BAD)' end;
   execute 'reset role';
 
-  -- the issue counter goes back to where it was (a trial that is undone does not undo counters)
+  -- S11 a quiet kiosk goes to its account manager as a task; with no account manager the Leader picks the person (version 1.0.15)
+  -- Three quiet kiosks by what they earned before: K4 800 (has an account manager), K3 150 and K5 20 (have none).
+  perform set_config('request.jwt.claims', json_build_object('sub', ldr, 'role', 'authenticated')::text, true);
+  j := public.upload_rental_orders(up3, 'test3.xlsx', jsonb_build_array(
+    jsonb_build_object('n', 2, 'id', 'S21', 'user', 'U11', 'src', 'APP', 'at', '2026-10-25 10:00:00', 'dur', 600, 'site', 'Hotel D', 'sn', 'K4', 'rsite', 'Hotel D', 'rsn', 'K4', 'amt', 500, 'paid', 500, 'state', 'Completed', 'cur', 'PHP'),
+    jsonb_build_object('n', 3, 'id', 'S22', 'user', 'U12', 'src', 'APP', 'at', '2026-11-02 10:00:00', 'dur', 600, 'site', 'Hotel D', 'sn', 'K4', 'rsite', 'Hotel D', 'rsn', 'K4', 'amt', 300, 'paid', 300, 'state', 'Completed', 'cur', 'PHP'),
+    jsonb_build_object('n', 4, 'id', 'S23', 'user', 'U13', 'src', 'APP', 'at', '2026-11-08 10:00:00', 'dur', 600, 'site', 'Cafe E', 'sn', 'K5', 'rsite', 'Cafe E', 'rsn', 'K5', 'amt', 20, 'paid', 20, 'state', 'Completed', 'cur', 'PHP')));
+  execute 'reset role';
+  insert into public.clients (name, type, business, owner_id, created_by, status) values ('TEST client D', 'other', 'icharge', fin, ldr, 'active') returning id into cl;
+  insert into public.client_kiosks (client_id, kiosk_id) values (cl, 'K4');
+  insert into public.clients (name, type, business, owner_id, created_by, status) values ('TEST client E, ended', 'other', 'icharge', ldr, ldr, 'ended') returning id into cl;
+  insert into public.client_kiosks (client_id, kiosk_id) values (cl, 'K5');
+  insert into public.clients (name, type, business, owner_id, created_by, status) values ('TEST advertiser', 'advertiser', 'iscreen', ldr, ldr, 'active') returning id into cl;
+  insert into public.client_kiosks (client_id, kiosk_id) values (cl, 'K3');
+  insert into public.clients (name, type, business, owner_id, created_by, status) values ('TEST client F, owner left', 'other', 'icharge', cs, ldr, 'active') returning id into cl;
+  insert into public.client_kiosks (client_id, kiosk_id) values (cl, 'K3');
+  perform set_config('request.jwt.claims', json_build_object('sub', ldr, 'role', 'authenticated')::text, true);
+  j := public.rental_figures(null);
+  select string_agg((el ->> 'sn') || '=' || coalesce(el ->> 'manager', 'nobody'), ', ' order by ord) into e from jsonb_array_elements(j #> '{quiet,all}') with ordinality a(el, ord);
+  e := e || '; no account manager ' || (j #>> '{quiet,no_manager}') || '; with a task ' || (j #>> '{quiet,with_task}');
+  r := r || E'\nS11 account managers (ended client, advertiser and an owner who left do not count): ' || e
+       || case when e = 'K4=Test Finance, K3=nobody, K5=nobody; no account manager 2; with a task 0' then '' else ' (BAD)' end;
+
+  begin perform public.quiet_kiosk_check('K3'); e := 'allowed'; exception when others then e := sqlerrm; end;
+  r := r || E'\nS11 no account manager and nobody picked: ' || e || case when e = 'This kiosk has no account manager yet. Pick the person who should check it.' then '' else ' (BAD)' end;
+  begin perform public.quiet_kiosk_check('K3', cs); e := 'allowed'; exception when others then e := sqlerrm; end;
+  r := r || E'\nS11 a picked person who is switched off: ' || e || case when e = 'Pick a person who is active.' then '' else ' (BAD)' end;
+  begin perform public.quiet_kiosk_check('K1', stf); e := 'allowed'; exception when others then e := sqlerrm; end;
+  r := r || E'\nS11 a kiosk that is not quiet: ' || e || case when e = 'This kiosk is not on the quiet list any more.' then '' else ' (BAD)' end;
+
+  j := public.quiet_kiosk_check('K3', stf);  t1 := (j ->> 'id')::uuid;
+  select t.title || ' | ' || o.name || ' | by ' || a.name || ' | ' || t.business || ' | ' || t.status || ' | ' || t.assign_state || ' | ' || coalesce(t.quiet_kiosk, 'no kiosk') || ' | ' || t.description, t.due_at
+    into e, due from public.tasks t join public.profiles o on o.id = t.owner_id join public.profiles a on a.id = t.assigned_by where t.id = t1;
+  r := r || E'\nS11 sent to the picked person: ' || coalesce(e, 'no task') || case when e = 'Check quiet kiosk: Clinic C | Test Staff | by Test Leader | icharge | todo | accepted | K3 | '
+       || 'No rental since 5 Nov 2026 (serial no. K3). In the 60 days before: 2 rentals, PHP 150.00 paid. Please find out why: is the kiosk offline, moved or removed? Write what you found in the note when you mark this task done. Sent from the Rentals page.'
+       and (j ->> 'existing') = 'false' and (j ->> 'picked') = 'true' and (j ->> 'to') = 'Test Staff' then '' else ' (BAD)' end;
+  -- due: the end of the 3rd working day after today, counted here from Settings and the holiday list (not with the rule under test)
+  select count(*) into n from generate_series(today + 1, (due at time zone 'Asia/Manila')::date, interval '1 day') g(d)
+   where extract(isodow from g.d)::int in (select jsonb_array_elements_text(public.setting('work_days'))::int) and not exists (select 1 from public.holidays h where h.day = g.d::date);
+  e := n || ' working days after today, on a working day: ' || public.is_working_day((due at time zone 'Asia/Manila')::date) || ', at the end of working hours: ' || (((due at time zone 'Asia/Manila')::time) = (public.setting('work_end') #>> '{}')::time);
+  r := r || E'\nS11 due date: ' || e || case when e = '3 working days after today, on a working day: true, at the end of working hours: true' then '' else ' (BAD)' end;
+  select count(*) into n from public.notifications where profile_id = stf and kind = 'task_assigned' and entity_id = t1;
+  r := r || E'\nS11 the person is told once: ' || n || case when n = 1 then '' else ' (BAD, want 1)' end;
+
+  j := public.quiet_kiosk_check('K3', fin);  t2 := (j ->> 'id')::uuid;
+  r := r || E'\nS11 sent again: ' || case when t2 = t1 and (j ->> 'existing') = 'true' and (j ->> 'to') = 'Test Staff' then 'the same task, still with Test Staff' else 'a second task (BAD)' end;
+  j := public.quiet_kiosk_check('K4', stf);  t2 := (j ->> 'id')::uuid;
+  select o.name into e from public.tasks t join public.profiles o on o.id = t.owner_id where t.id = t2;
+  r := r || E'\nS11 a kiosk with an account manager, someone else picked: goes to ' || e || case when e = 'Test Finance' and (j ->> 'picked') = 'false' then '' else ' (BAD, the account manager wins)' end;
+
+  j := public.quiet_kiosk_check_top(10);
+  e := (j ->> 'sent') || ' sent, ' || (j ->> 'skipped') || ' left out';
+  r := r || E'\nS11 the 10 biggest, nobody picked: ' || e || case when e = '0 sent, 1 left out' then '' else ' (BAD)' end;
+  j := public.quiet_kiosk_check_top(10, stf);
+  e := (j ->> 'sent') || ' sent, ' || (j ->> 'skipped') || ' left out; K5 is with ' || (select o.name from public.tasks t join public.profiles o on o.id = t.owner_id where t.quiet_kiosk = 'K5' and t.deleted_at is null);
+  r := r || E'\nS11 the 10 biggest, a person picked: ' || e || case when e = '1 sent, 0 left out; K5 is with Test Staff' then '' else ' (BAD)' end;
+  j := public.quiet_kiosk_check_top(10, stf);
+  e := (j ->> 'sent') || ' sent, ' || (j ->> 'skipped') || ' left out';
+  r := r || E'\nS11 the 10 biggest once more: ' || e || case when e = '0 sent, 0 left out' then '' else ' (BAD)' end;
+  j := public.rental_figures(null);
+  select string_agg((el ->> 'sn') || ' ' || (el ->> 'task_status') || ' with ' || (el ->> 'task_to'), ', ' order by ord) into e from jsonb_array_elements(j #> '{quiet,all}') with ordinality a(el, ord);
+  e := e || '; with a task ' || (j #>> '{quiet,with_task}') || ' of ' || (j #>> '{quiet,n}') || '; still nobody ' || (j #>> '{quiet,no_manager}') || '; the list names the task: ' || ((j #>> '{quiet,all,1,task_id}') = t1::text);
+  r := r || E'\nS11 the list after sending: ' || e || case when e = 'K4 todo with Test Finance, K3 todo with Test Staff, K5 todo with Test Staff; with a task 3 of 3; still nobody 0; the list names the task: true' then '' else ' (BAD)' end;
+
+  -- the person reports back: the list shows the result, and the kiosk can be sent again
+  perform set_config('request.jwt.claims', json_build_object('sub', stf, 'role', 'authenticated')::text, true);
+  perform public.set_task_status(t1, 'done', 'Unplugged by the venue. Plugged in again.', null);
+  perform set_config('request.jwt.claims', json_build_object('sub', ldr, 'role', 'authenticated')::text, true);
+  j := public.rental_figures(null);
+  e := (j #>> '{quiet,all,1,sn}') || ' ' || (j #>> '{quiet,all,1,task_status}') || ' "' || (j #>> '{quiet,all,1,task_note}') || '"; with a task ' || (j #>> '{quiet,with_task}') || ', checked ' || (j #>> '{quiet,checked}') || ', still nobody ' || (j #>> '{quiet,no_manager}');
+  r := r || E'\nS11 after the report: ' || e || case when e = 'K3 done "Unplugged by the venue. Plugged in again."; with a task 2, checked 1, still nobody 1' then '' else ' (BAD)' end;
+  j := public.quiet_kiosk_check('K3', fin);  t3 := (j ->> 'id')::uuid;
+  r := r || E'\nS11 sent again after the report: ' || case when t3 <> t1 and (j ->> 'existing') = 'false' and (j ->> 'to') = 'Test Finance' then 'a new task, for Test Finance' else 'no new task (BAD)' end;
+
+  -- the counters go back to where they were (a trial that is undone does not undo counters)
   perform setval('public.issues_ref_seq', s1, c1);
-  r := r || E'\nN1 real numbers used up: issues=' || ((select last_value from public.issues_ref_seq) - s1) || case when (select last_value from public.issues_ref_seq) = s1 then '' else ' (BAD, want 0)' end;
+  perform setval('public.tasks_ref_seq', s2, c2);
+  r := r || E'\nN1 real numbers used up: issues=' || ((select last_value from public.issues_ref_seq) - s1) || ' tasks=' || ((select last_value from public.tasks_ref_seq) - s2)
+       || case when (select last_value from public.issues_ref_seq) = s1 and (select last_value from public.tasks_ref_seq) = s2 then '' else ' (BAD, want 0)' end;
   raise exception 'ROLLBACK-TEST-RESULTS%', r;
 end $$;

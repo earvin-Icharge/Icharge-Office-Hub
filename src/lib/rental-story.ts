@@ -67,7 +67,6 @@ export async function rentalStory(f: RentalFigures): Promise<RentalStory> {
   }
 
   const actions: StoryAction[] = [];
-  const dept = f.quiet.dept ?? t("theDept");
   const names = (list: { name: string; sn: string; diff: number }[]) =>
     list.slice(0, 3).map((k) => `${k.name || k.sn} (${k.diff < 0 ? "−" : "+"}${peso(Math.abs(Number(k.diff)))})`).join(", ");
 
@@ -82,7 +81,7 @@ export async function rentalStory(f: RentalFigures): Promise<RentalStory> {
     href: "/dashboard/rentals/unpaid", cta: t("a.unpaid.cta") });
 
   if (f.quiet.n > 0) actions.push({ key: "quiet", tone: "act", title: t("a.quiet.title", { n: f.quiet.n }),
-    body: t("a.quiet.body", { since: dayName(f.quiet.since), monthly: peso(Number(f.quiet.sales_before) / 2), sent: f.quiet.sent, dept }),
+    body: t("a.quiet.body", { since: dayName(f.quiet.since), monthly: peso(Number(f.quiet.sales_before) / 2), sent: f.quiet.with_task }),
     href: `/dashboard/rentals${query}#quiet`, cta: t("a.quiet.cta") });
 
   if (prevName && f.movers.down_n > 0) actions.push({ key: "down", tone: "watch", title: t("a.down.title", { n: f.movers.down_n, prev: prevName }),

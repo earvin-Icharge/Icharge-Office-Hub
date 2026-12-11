@@ -43,23 +43,29 @@ export async function finishRentalUpload() {
 /** The period the Rentals page was showing ("?month=2026-11" or "?year=2026"), so the page comes back to it. */
 const period = (f: FormData) => (/^\?(month=\d{4}-\d{2}|year=\d{4})$/.test(s(f, "q")) ? s(f, "q") : "");
 
-/** A Leader sends one quiet kiosk to the department that owns kiosk issues. A kiosk with an open issue is not sent twice. */
+const manilaDay = (at: string) => new Date(at).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+
+/**
+ * A Leader sends one quiet kiosk to its account manager as a task to check it (owner's decision, 11 Dec 2026). "to" is the person the
+ * Leader picked; the database uses it only for a kiosk with no account manager. A kiosk with an open task is not sent twice.
+ */
 export async function sendQuiet(f: FormData) {
   const q = period(f), and = q ? "&" : "?";
-  const { data, error } = await (await createClient()).rpc("send_quiet_kiosk", { p_sn: s(f, "sn") });
+  const { data, error } = await (await createClient()).rpc("quiet_kiosk_check", { p_sn: s(f, "sn"), p_to: s(f, "to") || null });
   if (error) redirect(`/dashboard/rentals${q}${and}error=${encodeURIComponent(error.message)}#quiet`);
-  const r = data as { ref: number; existing: boolean };
+  const r = data as { ref: number; to: string; due: string; existing: boolean };
   revalidatePath("/dashboard", "layout");
-  redirect(`/dashboard/rentals${q}${and}${r.existing ? "had" : "sent"}=${r.ref}#quiet`);
+  redirect(`/dashboard/rentals${q}${and}${r.existing ? "had" : "sent"}=${r.ref}&to=${encodeURIComponent(r.to)}&due=${manilaDay(r.due)}#quiet`);
 }
 
-/** The 10 quiet kiosks that earned the most before and have no open issue yet. */
+/** The 10 quiet kiosks that earned the most before and have no open task yet, each to its account manager; the ones with none go to "to". */
 export async function sendQuietTop(f: FormData) {
   const q = period(f), and = q ? "&" : "?";
-  const { data, error } = await (await createClient()).rpc("send_quiet_kiosks_top", { p_n: 10 });
+  const { data, error } = await (await createClient()).rpc("quiet_kiosk_check_top", { p_n: 10, p_to: s(f, "to") || null });
   if (error) redirect(`/dashboard/rentals${q}${and}error=${encodeURIComponent(error.message)}#quiet`);
+  const r = data as { sent: number; skipped: number };
   revalidatePath("/dashboard", "layout");
-  redirect(`/dashboard/rentals${q}${and}top=${Number(data)}#quiet`);
+  redirect(`/dashboard/rentals${q}${and}top=${r.sent}&skipped=${r.skipped}#quiet`);
 }
 
 /** A Leader marks what happened with an order that is waiting for payment (an empty mark takes it back). */

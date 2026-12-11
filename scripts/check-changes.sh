@@ -10,4 +10,9 @@ while IFS=$'\t' read -r added removed file; do
   kept=$(git show "HEAD:$file" 2>/dev/null | wc -l)
   if [ "$kept" -ge 20 ] && [ "$removed" -gt $((kept * 8 / 10)) ] && [ "$added" -lt $((removed / 4)) ]; then echo "LOST MOST OF ITS LINES: $file (-$removed of $kept, +$added)"; bad=1; fi
 done < <(git diff --numstat HEAD)
+# A changed or new test script must at least read as a script (LESSONS L-039: a name used twice stops it before it starts).
+while read -r file; do
+  [ -f "$file" ] || continue
+  node --check "$file" 2>/dev/null || { echo "DOES NOT READ AS A SCRIPT: $file  (run: node --check $file)"; bad=1; }
+done < <({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '\.mjs$' || true)
 [ "$bad" = 0 ] && echo "PASS: no kept file was emptied or gutted" || exit 1

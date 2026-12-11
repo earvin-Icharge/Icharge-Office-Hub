@@ -1,11 +1,14 @@
 // Builder screen test for version 1.0.12 (owner's request, 10 Dec 2026): the story and "What to do now" on the Dashboard and the Rentals page,
 // the year and month filter, the green colours, the list of orders waiting for payment (mark, download), the month's targets,
-// the kiosks gone quiet (send to the department), and the kiosk picker on a client. Leaders only for everything on the Dashboard.
+// the kiosks gone quiet (sent to the account manager as a task since version 1.0.15; with no account manager the Leader picks the person),
+// and the kiosk picker on a client. Leaders only for everything on the Dashboard.
 // Run against a local build:  npm run build && npx next start -p 3107   then   node scripts/e2e/rental-story.mjs
 // Signs in as TEST-LDR, TEST-FIN and TEST-BD (ask the owner before switching them on).
 // Its made-up data: 4 orders of January 2001 (order IDs start with 9900, kiosks T9000001 and T9000002), a target for January 2001 and
-// one client named "TEST story client". All of it is removed at the end. No issue is ever sent: the send button is tried with a kiosk
-// that is not on the list, so nothing reaches a real department and no issue number is used (LESSONS L-037).
+// one client named "TEST story client", a second one ("TEST story client quiet", owned by TEST-BD) that holds one real quiet kiosk, and two
+// made-up tasks (numbers -9201 and -9202, owned by TEST-FIN) on two other real quiet kiosks. All of it is removed at the end.
+// No real task is ever sent: the send button is tried with a kiosk that is not on the list, so nobody real is asked anything and no task
+// number is used (LESSONS L-037). The sending itself is proven in the database trial scripts/db-tests/rental-story.sql (S11).
 import { BASE, admin, chromium, clickAndWaitResult, openExact, redrawn, signIn, testAccount } from "./helper.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
@@ -27,12 +30,14 @@ const ORDERS = [
   order(4, "UT0003", "T9000001", "TEST Mall", "2001-01-08T12:00:00+08:00", 150, 0, "Pending payment"),
 ];
 const UNPAID = ORDERS[1].order_id;
+const QUIET_TASKS = [-9201, -9202];
 
 const ldr = await testAccount("TEST-LDR"), fin = await testAccount("TEST-FIN"), bd = await testAccount("TEST-BD");
 const clean = async () => {
   const clients = await must(admin.from("clients").select("id").like("name", `${TEST_CLIENT}%`).eq("created_by", ldr.id));
   for (const c of clients) { await must(admin.from("client_kiosks").delete().eq("client_id", c.id).select("kiosk_id")); await must(admin.from("clients").delete().eq("id", c.id).select("id")); }
   await must(admin.from("rental_targets").delete().eq("month", "2001-01-01").select("month"));
+  await must(admin.from("tasks").delete().in("ref", QUIET_TASKS).select("id"));
   await must(admin.from("rental_orders").delete().like("order_id", "99000000000000%").select("order_id"));          // their follow-up marks go with them
   await must(admin.from("kiosk_usage_monthly").delete().like("kiosk_id", "T9%").select("kiosk_id"));
   await must(admin.from("rental_kiosks").delete().like("kiosk_id", "T9%").select("kiosk_id"));
@@ -40,6 +45,8 @@ const clean = async () => {
 const real = async () => ({
   orders: await count(admin.from("rental_orders").select("order_id", { count: "exact", head: true })),
   issues: await count(admin.from("issues").select("id", { count: "exact", head: true })),
+  tasks: await count(admin.from("tasks").select("id", { count: "exact", head: true })),
+  lastTask: (await must(admin.from("tasks").select("ref").order("ref", { ascending: false }).limit(1)))[0]?.ref ?? 0,
   marks: await count(admin.from("rental_followups").select("order_id", { count: "exact", head: true })),
   targets: await count(admin.from("rental_targets").select("month", { count: "exact", head: true })),
   clients: await count(admin.from("clients").select("id", { count: "exact", head: true })),
@@ -63,15 +70,47 @@ const yearMonths = new Set(inYear.map((r) => r.month)).size;
 const pending = await all(() => admin.from("rental_orders").select("order_id, order_amount, day").ilike("state", "pending payment").eq("is_office", false).order("order_id"));
 const cut = new Date(Date.parse(`${newest}T00:00:00Z`) - 90 * 86400000).toISOString().slice(0, 10);
 const cut30 = new Date(Date.parse(`${newest}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10);
-const recent = await all(() => admin.from("rental_orders").select("rent_sn, day").gt("day", cut).eq("is_office", false).order("order_id"));
-const lastOf = new Map(); for (const r of recent) if (!lastOf.has(r.rent_sn) || lastOf.get(r.rent_sn) < r.day) lastOf.set(r.rent_sn, r.day);
-const quiet = [...lastOf].filter(([, d]) => d <= cut30).length;
-console.log(`real orders: ${before.orders}, newest ${newest}, ${year}: ${inYear.length} rentals in ${yearDays} days, waiting for payment ${pending.length}, quiet kiosks ${quiet}`);
+const recent = await all(() => admin.from("rental_orders").select("rent_sn, day, payment_amount").gt("day", cut).eq("is_office", false).order("order_id"));
+const lastOf = new Map(), paidOf = new Map(), rentalsOf = new Map();
+for (const r of recent) {
+  if (!lastOf.has(r.rent_sn) || lastOf.get(r.rent_sn) < r.day) lastOf.set(r.rent_sn, r.day);
+  paidOf.set(r.rent_sn, (paidOf.get(r.rent_sn) ?? 0) + Math.round(Number(r.payment_amount) * 100));  rentalsOf.set(r.rent_sn, (rentalsOf.get(r.rent_sn) ?? 0) + 1);
+}
+// The quiet kiosks in the page's order: what they earned before, then their rentals, then the serial number.
+const quietList = [...lastOf].filter(([, d]) => d <= cut30).map(([sn]) => sn).sort((a, b2) => paidOf.get(b2) - paidOf.get(a) || rentalsOf.get(b2) - rentalsOf.get(a) || (a < b2 ? -1 : 1));
+const quiet = quietList.length;
+// Who is already dealing with a real quiet kiosk, read from the tables (not by the app's own rule): account managers and tasks.
+const realLinks = await must(admin.from("client_kiosks").select("kiosk_id, clients!inner(owner_id, business, status, deleted_at)"));
+const activePeople = new Set((await must(admin.from("profiles").select("id").eq("active", true))).map((x) => x.id));
+const hasManager = new Set(realLinks.filter((l) => l.clients.business === "icharge" && l.clients.status !== "ended" && !l.clients.deleted_at && activePeople.has(l.clients.owner_id)).map((l) => l.kiosk_id));
+const realTasks = await must(admin.from("tasks").select("quiet_kiosk, status, created_at").not("quiet_kiosk", "is", null).is("deleted_at", null).neq("status", "cancelled"));
+const manilaDay = (at) => new Date(at).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+const openTask = (sn) => realTasks.some((t) => t.quiet_kiosk === sn.toUpperCase() && t.status !== "done");
+const doneTask = (sn) => !openTask(sn) && realTasks.some((t) => t.quiet_kiosk === sn.toUpperCase() && t.status === "done" && manilaDay(t.created_at) > lastOf.get(sn));
+// Four real quiet kiosks nobody deals with yet, from the top of the list: A gets an account manager, B an open task, C a finished one, D stays as it is.
+const free = quietList.filter((sn) => !hasManager.has(sn.toUpperCase()) && !openTask(sn) && !doneTask(sn));
+const [QA, QB, QC, QD] = free;
+const want = {
+  open: quietList.filter(openTask).length + 1, checked: quietList.filter(doneTask).length + 1,
+  none: quietList.filter((sn) => !hasManager.has(sn.toUpperCase()) && !openTask(sn)).length - 2,       // A has a manager now, B an open task; C (finished) still has nobody
+};
+console.log(`real orders: ${before.orders}, newest ${newest}, ${year}: ${inYear.length} rentals in ${yearDays} days, waiting for payment ${pending.length}, quiet kiosks ${quiet} (${free.length} with nobody yet)`);
+if (free.length < 4 || quietList.indexOf(QD) > 4) throw new Error("This test needs four quiet kiosks with nobody yet among the first five of the list.");
 
 // The made-up orders, put in the way the builder's loader does, and the kiosk list brought up to date.
 await must(admin.from("rental_orders").insert(ORDERS).select("order_id"));
 { const { error } = await admin.rpc("rental_usage_refresh", { p_months: ["2001-01-01"] }); if (error) throw error; }
 const unpaidAll = pending.length + 2, unpaidAmount = pending.reduce((s, r) => s + Number(r.order_amount), 0) + 649;
+// Quiet kiosks: an account manager for A (a client owned by TEST-BD), an open task for B and a finished one for C (both owned by TEST-FIN).
+const quietClient = (await must(admin.from("clients").insert({ name: `${TEST_CLIENT} quiet`, type: "other", business: "icharge", status: "active", owner_id: bd.id, created_by: ldr.id }).select("id")))[0].id;
+await must(admin.from("client_kiosks").insert({ client_id: quietClient, kiosk_id: QA.toUpperCase() }).select("kiosk_id"));
+const soon = new Date(Date.now() + 3 * 86400000).toISOString(), nowIso = new Date().toISOString();
+const quietTask = (ref, sn, more) => ({ ref, title: `TEST check quiet kiosk ${ref}`, description: "TEST", owner_id: fin.id, assigned_by: ldr.id, business: "icharge", priority: "normal", due_at: soon,
+  status: "todo", assign_state: "accepted", acknowledged_at: nowIso, created_at: nowIso, updated_at: nowIso, waiting_on: null, needs_approval: false, approval_state: "none",
+  completion_note: null, completed_at: null, quiet_kiosk: sn.toUpperCase(), ...more });                    // every row names every field (LESSONS L-017)
+const madeTasks = await must(admin.from("tasks").insert([quietTask(QUIET_TASKS[0], QB, {}), quietTask(QUIET_TASKS[1], QC, { status: "done", completion_note: "TEST note: unplugged by the venue", completed_at: nowIso })]).select("id, ref"));
+const taskB = madeTasks.find((t) => t.ref === QUIET_TASKS[0]).id;
+const names = Object.fromEntries((await must(admin.from("profiles").select("id, name").in("id", [bd.id, fin.id]))).map((x) => [x.id, x.name]));
 
 const b = await chromium.launch();
 try {
@@ -152,17 +191,44 @@ try {
       check(`${W} Rentals: no dark card or tile`, dark === 0, dark);
       check(`${W} Rentals: "More figures" is closed until it is opened`, await pg.locator("details[data-more]").evaluate((d) => !d.open) && !(await pg.locator("[data-staff]").isVisible()));
 
-      // Kiosks gone quiet: the number from the orders, a Send button each, and the send answers with a reason for a kiosk that is not on the list.
+      // Kiosks gone quiet: the number from the orders; each goes to its account manager as a task, and with none the Leader picks the person.
       check(`${W} Rentals: kiosks gone quiet, counted from the orders`, Number(await pg.locator("[data-quiet]").getAttribute("data-quiet")) === quiet && await pg.locator("[data-quiet-sn]").count() === quiet, `${await pg.locator("[data-quiet]").getAttribute("data-quiet")} / ${quiet}`);
       check(`${W} Rentals: five quiet kiosks are open, the fold names the right number of others`, quiet <= 5 || (await text("#quiet details summary")).includes(String(quiet - 5)), await text("#quiet details summary").catch(() => "no fold"));
       check(`${W} Rentals: four things to do are open, the rest is one tap away`, await pg.locator("[data-actions] > ul > [data-action]").count() <= 4 && await pg.locator("[data-actions-more] [data-action]").count() === await pg.locator("[data-actions] [data-action]").count() - await pg.locator("[data-actions] > ul > [data-action]").count());
+      const quietRow = (sn) => `[data-quiet-sn="${sn}"]`;
+      check(`${W} Rentals: with a person, checked, no account manager yet: counted from the tables`, await pg.locator("[data-quiet-count]").getAttribute("data-quiet-count") === `${want.open}/${want.checked}/${want.none}`, `${await pg.locator("[data-quiet-count]").getAttribute("data-quiet-count")} / ${want.open}/${want.checked}/${want.none}`);
+      check(`${W} Rentals: a kiosk on a client names the client's owner as account manager, and its button sends to that person without a list`,
+        await pg.locator(quietRow(QA)).getAttribute("data-quiet-manager") === "yes" && (await text(`${quietRow(QA)} [data-quiet-who]`)).includes(names[bd.id]) && (await text(`${quietRow(QA)} form button`)).includes(names[bd.id]) && await pg.locator(`${quietRow(QA)} [data-quiet-pick]`).count() === 0, await text(`${quietRow(QA)} [data-quiet-who]`));
+      check(`${W} Rentals: a kiosk with an open task shows the task and who has it, and no Send button`,
+        await pg.locator(`${quietRow(QB)} a[data-quiet-open]`).getAttribute("href") === `/tasks/${taskB}` && (await text(`${quietRow(QB)} [data-quiet-open]`)).includes(names[fin.id]) && await pg.locator(`${quietRow(QB)} form`).count() === 0, await text(`${quietRow(QB)} [data-quiet-open]`));
+      check(`${W} Rentals: a kiosk whose check is finished shows the result, and can be sent again`,
+        (await text(`${quietRow(QC)} [data-quiet-result]`)).includes("TEST note: unplugged by the venue") && await pg.locator(`${quietRow(QC)} form[data-quiet-pick]`).count() === 1, await text(`${quietRow(QC)} [data-quiet-result]`));
       const sendForms = pg.locator("[data-quiet-sn] form");
-      check(`${W} Rentals: every quiet kiosk without an open issue has a Send button`, await sendForms.count() >= 1 && await pg.locator("[data-quiet] > form button").count() === 1, await sendForms.count());
-      await sendForms.first().locator('input[name="sn"]').evaluate((el) => { el.value = "T-NOT-ON-THE-LIST"; });
-      const sent = await clickAndWaitResult(pg, "[data-quiet-sn] form button >> nth=0");
+      check(`${W} Rentals: every quiet kiosk without an open task has a Send button`, await sendForms.count() === quiet - want.open, `${await sendForms.count()} / ${quiet - want.open}`);
+      check(`${W} Rentals: "send the 10 biggest" covers the next ${Math.min(10, quiet - want.open)}, with one list for the ones that have no account manager`,
+        await pg.locator("[data-quiet-top]").getAttribute("data-quiet-top") === String(Math.min(10, quiet - want.open)) && await pg.locator("[data-quiet-top] button:not([type=button])").count() === 1 && await pg.locator('[data-quiet-top] input[name="to"]').count() === 1);
+      // No account manager and nobody picked: the form does not leave the page, and the list of people opens.
+      const send = `${quietRow(QD)} form[data-quiet-pick] button:not([type=button])`;
+      const url0 = pg.url();
+      await pg.click(send);
+      await pg.waitForSelector(`${quietRow(QD)} [role=listbox]`, { timeout: 10000 });
+      check(`${W} Rentals: no account manager and nobody picked: nothing is sent, the list of people opens`, pg.url() === url0 && await pg.locator("#quiet p[role=alert]").count() === 0 && await pg.locator(`${quietRow(QD)} [role=option]`).count() >= 3, await pg.locator(`${quietRow(QD)} [role=option]`).count());
+      await pg.locator(`${quietRow(QD)} [role=option]`, { hasText: names[fin.id] }).click();
+      check(`${W} Rentals: the picked person goes with the form`, await pg.locator(`${quietRow(QD)} input[name="to"]`).inputValue() === fin.id);
+      await pg.locator(`${quietRow(QD)} input[name="sn"]`).evaluate((el) => { el.value = "T-NOT-ON-THE-LIST"; });
+      const sent = await clickAndWaitResult(pg, send);
       check(`${W} Rentals: sending a kiosk that is not on the list is refused with the reason`, sent.get("error") === "This kiosk is not on the quiet list any more." && !sent.get("sent"), sent.toString());
       check(`${W} Rentals: the page itself shows the reason`, await redrawn(pg) && await pg.locator("#quiet p[role=alert]").isVisible());
-      check(`${W} Rentals: no issue was made`, (await real()).issues === before.issues);
+      const now2 = await real();
+      check(`${W} Rentals: no task and no issue was made`, now2.tasks === before.tasks + 2 && now2.lastTask === before.lastTask && now2.issues === before.issues, `${now2.tasks} tasks, last T-${now2.lastTask}`);
+      await shot("story-rentals-quiet");
+      // What the page says after a send (the address a real send comes back to), and the task opens from the list.
+      await openExact(pg, `/dashboard/rentals?sent=${QUIET_TASKS[0]}&to=${encodeURIComponent(names[fin.id])}&due=${manilaDay(soon)}`, "#quiet p[role=status]");
+      const said = await text("#quiet p[role=status]");
+      check(`${W} Rentals: after a send the page names the person and the task`, said.includes(names[fin.id]) && said.includes(`T-${QUIET_TASKS[0]}`), said);
+      await openExact(pg, `/tasks/${taskB}`, "main h1");
+      check(`${W} the task opens from the list for the Leader`, (await text("main")).includes(`TEST check quiet kiosk ${QUIET_TASKS[0]}`));
+      await openExact(pg, "/dashboard/rentals", "[data-quiet]");
       check(`${W} Rentals does not scroll sideways`, !(await sideways()));
       await shot("story-rentals");
       await pg.click("details[data-more] > summary");
@@ -253,6 +319,6 @@ try {
 } finally { await b.close(); await clean(); }
 const after = await real();
 console.log("after: ", JSON.stringify(after));
-check("the real data is as before (orders, issues, marks, targets, clients, kiosks, usage lines)", JSON.stringify(after) === JSON.stringify(before));
+check("the real data is as before (orders, issues, tasks, marks, targets, clients, kiosks, usage lines)", JSON.stringify(after) === JSON.stringify(before));
 console.log(bad ? `${bad} FAILED` : "ALL PASS");
 process.exit(bad ? 1 : 0);

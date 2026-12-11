@@ -2,12 +2,14 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Flash } from "@/components/Flash";
+import { PickOne } from "@/components/PickOne";
 import { PeriodFilter } from "@/components/rentals/PeriodFilter";
 import { RentalColumns } from "@/components/rentals/RentalColumns";
 import { ActionList, Delta, StoryCard } from "@/components/rentals/StoryParts";
 import { green } from "@/lib/rental-colors";
 import { rentalStory } from "@/lib/rental-story";
-import { RENTAL_LENGTHS, daysInMonth, perDay, peso, readPeriod, rentalFigures, type RentalMonth, type RentalMover, type RentalQuiet } from "@/lib/rentals";
+import { getPeople } from "@/lib/people";
+import { QUIET_CHECK_DAYS, RENTAL_LENGTHS, daysInMonth, perDay, peso, readPeriod, rentalFigures, type RentalMonth, type RentalMover, type RentalQuiet } from "@/lib/rentals";
 import { getViewer } from "@/lib/viewer";
 import { sendQuiet, sendQuietTop } from "../actions";
 
@@ -30,7 +32,7 @@ function BarRow({ label, sub, text, share, href }: { label: string; sub?: string
 }
 
 /** Rentals (spec 8): what the rental orders say and what to do about it, for a month or a whole year. Leaders only, like the Dashboard (strict rule). */
-export default async function RentalsPage({ searchParams }: { searchParams: Promise<{ month?: string; year?: string; sent?: string; had?: string; top?: string; error?: string }> }) {
+export default async function RentalsPage({ searchParams }: { searchParams: Promise<{ month?: string; year?: string; sent?: string; had?: string; top?: string; skipped?: string; to?: string; due?: string; error?: string }> }) {
   const viewer = await getViewer();
   if (!viewer || viewer.level !== "leader") notFound();
   const t = await getTranslations("dash.r");
@@ -58,6 +60,8 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
   const monthName = (m: string) => format.dateTime(at(m), { month: "long", year: "numeric", timeZone: "Asia/Manila" });
   const monthShort = (m: string) => format.dateTime(at(m), { month: "short", timeZone: "Asia/Manila" });
   const dayName = (d: string) => format.dateTime(at(d), { day: "numeric", month: "short", timeZone: "Asia/Manila" });
+  /** The Manila day ("2026-12-16") of a moment from the database. */
+  const manilaDay = (moment: string) => new Date(moment).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
   const hourName = (h: number) => format.dateTime(new Date(Date.UTC(2000, 0, 1, (h % 24) - 8)), { hour: "numeric", timeZone: "Asia/Manila" });
   const weekday = (dow: number) => format.dateTime(new Date(Date.UTC(2024, 0, dow)), { weekday: "long", timeZone: "UTC" });
   const vsDay = story.prevName ? ts("vsDay", { prev: story.prevName }) : "";
@@ -84,9 +88,17 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
   const allLengths = lengths.reduce((a, b) => a + b, 0);
   const median = f.median_minutes == null ? "—" : f.median_minutes < 60 ? t("minutes", { n: f.median_minutes }) : t("hoursMin", { h: Math.floor(f.median_minutes / 60), m: f.median_minutes % 60 });
   const top10 = f.kiosks.reduce((a, k) => a + Number(k.sales), 0);
-  const dept = f.quiet.dept;
-  const toSend = f.quiet.n - f.quiet.sent;
-  const ok = sp.sent ? ts("sentOk", { ref: Number(sp.sent) }) : sp.had ? ts("sentHad", { ref: Number(sp.had) }) : sp.top != null ? ts("sentTop", { n: Number(sp.top) }) : null;
+  // Kiosks gone quiet go to their account manager as a task; for a kiosk with none the Leader picks the person (owner's decision, 11 Dec 2026).
+  const open = (k: RentalQuiet) => k.task_id != null && k.task_status !== "done";
+  const nextTop = f.quiet.all.filter((k) => !open(k)).slice(0, 10);       // the same order as the database's "10 biggest"
+  const topNeedsPick = nextTop.some((k) => !k.manager_id);
+  const people = f.quiet.n > f.quiet.with_task ? (await getPeople()).map((p) => ({ value: p.id, label: p.position ? `${p.name} · ${p.position}` : p.name })) : [];
+  const isDay = (d?: string) => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const ok = sp.sent ? ts("sentOk", { ref: Number(sp.sent), name: sp.to ?? "", day: isDay(sp.due) ? dayName(sp.due!) : "" })
+    : sp.had ? ts("sentHad", { ref: Number(sp.had), name: sp.to ?? "" })
+    : sp.top != null ? [ts("sentTop", { n: Number(sp.top) }), Number(sp.skipped) > 0 ? ts("sentSkipped", { n: Number(sp.skipped) }) : ""].filter(Boolean).join(" ")
+    : null;
+  const sendBtn = "min-h-11 rounded-[10px] border border-field bg-white px-3 py-2 text-left text-sm font-semibold";
 
   const mover = (k: RentalMover, down: boolean) => (
     <li key={k.sn} className="flex items-baseline justify-between gap-3 border-t border-line pt-2 text-sm">
@@ -95,11 +107,25 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
     </li>
   );
   const quietLine = (k: RentalQuiet) => (
-    <li key={k.sn} data-quiet-sn={k.sn} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-2 text-sm">
-      <span className="min-w-0 flex-[1_1_200px] [overflow-wrap:anywhere]"><b>{k.name || t("noNameKiosk")}</b><span className="block text-xs text-muted">{t("sn", { sn: k.sn })} · {ts("quietSub", { day: dayName(k.last_day), n: k.before, sales: peso(k.before_sales) })}</span></span>
-      {k.issue_id
-        ? <Link href={`/issues/${k.issue_id}`} className="inline-flex min-h-11 items-center rounded-[10px] bg-charge-soft px-3 py-2 text-sm font-semibold text-leaf">{ts("sentAs", { ref: k.issue_ref ?? 0 })}</Link>
-        : dept && <form action={sendQuiet}><input type="hidden" name="sn" value={k.sn} /><input type="hidden" name="q" value={story.query} /><button className="min-h-11 rounded-[10px] border border-field bg-white px-3 py-2 text-left text-sm font-semibold">{ts("send", { dept })}</button></form>}
+    <li key={k.sn} data-quiet-sn={k.sn} data-quiet-manager={k.manager_id ? "yes" : "no"} data-quiet-task={k.task_status ?? ""}
+      className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-t border-line pt-2 text-sm">
+      <span className="min-w-0 flex-[1_1_220px] [overflow-wrap:anywhere]"><b>{k.name || t("noNameKiosk")}</b>
+        <span className="block text-xs text-muted">{t("sn", { sn: k.sn })} · {ts("quietSub", { day: dayName(k.last_day), n: k.before, sales: peso(k.before_sales) })}</span>
+        <span className="block text-xs text-muted" data-quiet-who>{k.manager ? ts("manager", { name: k.manager }) : ts("noManager")}</span>
+        {k.task_status === "done" && k.task_done_at && (
+          <span className="mt-1 block rounded-lg bg-charge-soft px-2 py-1.5 text-xs" data-quiet-result>
+            <Link href={`/tasks/${k.task_id}`} className="font-semibold text-leaf">T-{k.task_ref}</Link> · {ts("checked", { name: k.task_to ?? "", day: dayName(manilaDay(k.task_done_at)), note: k.task_note ?? "" })}
+          </span>
+        )}
+      </span>
+      {open(k)
+        ? <Link href={`/tasks/${k.task_id}`} data-quiet-open className="inline-flex min-h-11 items-center rounded-[10px] bg-charge-soft px-3 py-2 text-sm font-semibold text-leaf">{ts("sentAs", { ref: k.task_ref ?? 0, name: k.task_to ?? "", day: k.task_due ? dayName(manilaDay(k.task_due)) : "" })}</Link>
+        : k.manager_id
+          ? <form action={sendQuiet}><input type="hidden" name="sn" value={k.sn} /><input type="hidden" name="q" value={story.query} /><button className={sendBtn}>{ts("send", { name: k.manager ?? "" })}</button></form>
+          : <form action={sendQuiet} data-quiet-pick className="flex min-w-0 flex-[0_1_340px] flex-wrap items-start gap-2"><input type="hidden" name="sn" value={k.sn} /><input type="hidden" name="q" value={story.query} />
+              <span className="min-w-0 flex-[1_1_180px]"><PickOne name="to" label={ts("pickLabel")} options={people} empty={ts("pickPerson")} required compact /></span>
+              <button className={sendBtn}>{ts("sendPick")}</button>
+            </form>}
     </li>
   );
 
@@ -152,10 +178,21 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
           <h2 className="text-base font-bold">{t("quiet")}</h2>
           <Flash ok={ok} error={sp.error} />
           <p className="text-sm">{f.quiet.n > 0 ? t("quietHelp", { n: f.quiet.n, since: dayName(f.quiet.since) }) : t("quietNone")}</p>
-          {f.quiet.n > 0 && dept && toSend > 0 && (
-            <form action={sendQuietTop} className="flex flex-col gap-1.5"><input type="hidden" name="q" value={story.query} />
-              <button className="min-h-11 w-fit rounded-[10px] bg-charge px-4 py-2 text-left text-sm font-bold text-forest">{ts("sendTop", { n: Math.min(10, toSend), dept })}</button>
-              <span className="text-xs text-muted">{ts("sendHelp", { dept })}</span>
+          {f.quiet.n > 0 && (
+            <p className="text-sm text-ink-2" data-quiet-count={`${f.quiet.with_task}/${f.quiet.checked}/${f.quiet.no_manager}`}>
+              {ts("quietCount", { open: f.quiet.with_task, checked: f.quiet.checked, none: f.quiet.no_manager })}
+              {f.quiet.no_manager > 0 && <> {ts("noManagerHint")} <Link href="/clients" className="font-semibold text-leaf underline">{ts("clientsLink")}</Link></>}
+            </p>
+          )}
+          {nextTop.length > 0 && (
+            <form action={sendQuietTop} data-quiet-top={nextTop.length} className="flex flex-col gap-1.5"><input type="hidden" name="q" value={story.query} />
+              {topNeedsPick && (
+                <span className="flex max-w-[380px] flex-col gap-1 text-sm font-semibold">{ts("pickTopLabel")}
+                  <PickOne name="to" label={ts("pickTopLabel")} options={people} empty={ts("pickPerson")} required compact />
+                </span>
+              )}
+              <button className="min-h-11 w-fit rounded-[10px] bg-charge px-4 py-2 text-left text-sm font-bold text-forest">{ts(topNeedsPick ? "sendTopPick" : "sendTop", { n: nextTop.length })}</button>
+              <span className="text-xs text-muted">{ts("sendHelp", { days: QUIET_CHECK_DAYS })}</span>
             </form>
           )}
           <ul className="flex flex-col gap-2">{f.quiet.all.slice(0, 5).map(quietLine)}</ul>
