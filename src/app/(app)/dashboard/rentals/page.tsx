@@ -9,6 +9,7 @@ import { ActionList, Delta, StoryCard } from "@/components/rentals/StoryParts";
 import { green } from "@/lib/rental-colors";
 import { rentalStory } from "@/lib/rental-story";
 import { getPeople } from "@/lib/people";
+import { modelAndScreen } from "@/lib/kiosk-models";
 import { QUIET_CHECK_DAYS, RENTAL_LENGTHS, daysInMonth, perDay, peso, readPeriod, rentalFigures, type RentalMonth, type RentalMover, type RentalQuiet } from "@/lib/rentals";
 import { getViewer } from "@/lib/viewer";
 import { sendQuiet, sendQuietTop } from "../actions";
@@ -38,6 +39,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
   const t = await getTranslations("dash.r");
   const ts = await getTranslations("dash.s");
   const td = await getTranslations("dash");
+  const tk = await getTranslations("dash.k");
   const format = await getFormatter();
   const sp = await searchParams;
   const want = readPeriod(sp);
@@ -112,6 +114,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
       <span className="min-w-0 flex-[1_1_220px] [overflow-wrap:anywhere]"><b>{k.name || t("noNameKiosk")}</b>
         <span className="block text-xs text-muted">{t("sn", { sn: k.sn })} · {ts("quietSub", { day: dayName(k.last_day), n: k.before, sales: peso(k.before_sales) })}</span>
         <span className="block text-xs text-muted" data-quiet-who>{k.manager ? ts("manager", { name: k.manager }) : ts("noManager")}</span>
+        <span className="block text-xs text-muted" data-quiet-model={k.model ?? ""}>{tk("modelLine", { model: modelAndScreen(tk, k) })}</span>
         {k.task_status === "done" && k.task_done_at && (
           <span className="mt-1 block rounded-lg bg-charge-soft px-2 py-1.5 text-xs" data-quiet-result>
             <Link href={`/tasks/${k.task_id}`} className="font-semibold text-leaf">T-{k.task_ref}</Link> · {ts("checked", { name: k.task_to ?? "", day: dayName(manilaDay(k.task_done_at)), note: k.task_note ?? "" })}
@@ -178,6 +181,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
           <h2 className="text-base font-bold">{t("quiet")}</h2>
           <Flash ok={ok} error={sp.error} />
           <p className="text-sm">{f.quiet.n > 0 ? t("quietHelp", { n: f.quiet.n, since: dayName(f.quiet.since) }) : t("quietNone")}</p>
+          <Link href="/dashboard/rentals/kiosks" data-models-link className="w-fit text-sm font-semibold text-leaf">{tk("link")} →</Link>
           {f.quiet.n > 0 && (
             <p className="text-sm text-ink-2" data-quiet-count={`${f.quiet.with_task}/${f.quiet.checked}/${f.quiet.no_manager}`}>
               {ts("quietCount", { open: f.quiet.with_task, checked: f.quiet.checked, none: f.quiet.no_manager })}

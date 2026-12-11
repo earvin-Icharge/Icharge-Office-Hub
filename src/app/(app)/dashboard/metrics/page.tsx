@@ -5,6 +5,7 @@ import { Flash } from "@/components/Flash";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { saveMetrics, saveTarget } from "../actions";
+import { KioskListUpload } from "./KioskListUpload";
 import { RentalUpload } from "./RentalUpload";
 
 export const metadata = { title: "Business figures" };
@@ -21,12 +22,15 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
   const month = sp.month && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 7);
   const supabase = await createClient();
   const format = await getFormatter();
-  const [{ data }, { data: last }, { count: orders }, { data: newest }, { data: target }] = await Promise.all([
+  const [{ data }, { data: last }, { count: orders }, { data: newest }, { data: target }, { count: listed }, { data: listedLast }] = await Promise.all([
+    // (the last two: the back office's kiosk list, version 1.0.16)
     supabase.from("business_metrics").select("metric, value").eq("month", `${month}-01`),
     supabase.from("rental_uploads").select("file_name, started_at, rows_read, rows_new, rows_updated, rows_bad, by:profiles(name)").order("started_at", { ascending: false }).limit(1).maybeSingle<LastUpload>(),
     supabase.from("rental_orders").select("order_id", { count: "exact", head: true }),
     supabase.from("rental_orders").select("ordered_at").order("ordered_at", { ascending: false }).limit(1).maybeSingle<{ ordered_at: string }>(),
     supabase.from("rental_targets").select("rentals, sales").eq("month", `${month}-01`).maybeSingle<{ rentals: number | null; sales: number | null }>(),
+    supabase.from("kiosk_list").select("kiosk_id", { count: "exact", head: true }),
+    supabase.from("kiosk_list").select("listed_at").order("listed_at", { ascending: false }).limit(1).maybeSingle<{ listed_at: string }>(),
   ]);
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
   const val = (m: string) => data?.find((x) => x.metric === m)?.value ?? "";
@@ -40,6 +44,11 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
         {orders ? <p>{t("rent.inApp", { n: orders, when: newest ? when(newest.ordered_at) : "—" })}</p> : <p className="text-muted">{t("rent.none")}</p>}
         {last && <p className="text-muted [overflow-wrap:anywhere]">{t("rent.last", { when: when(last.started_at), who: last.by?.name ?? t("rent.builder"), file: last.file_name ?? "—" })}<br />{t("rent.lastCounts", { read: last.rows_read, added: last.rows_new, updated: last.rows_updated, bad: last.rows_bad })}</p>}
         {orders ? <Link href="/dashboard/rentals" className="w-fit font-semibold text-leaf">{t("rent.seeFigures")} →</Link> : null}
+      </section>
+      <KioskListUpload />
+      <section data-kiosk-state={listed ?? 0} className="flex max-w-[640px] flex-col gap-1.5 rounded-[14px] border border-line bg-white p-5 text-sm">
+        {listed ? <p>{t("k.up.inApp", { n: listed, when: listedLast ? when(listedLast.listed_at) : "—" })}</p> : <p className="text-muted">{t("k.up.none")}</p>}
+        {listed ? <Link href="/dashboard/rentals/kiosks" className="w-fit font-semibold text-leaf">{t("k.up.seeModels")} →</Link> : null}
       </section>
       <h2 className="text-base font-bold">{t("byHand")}</h2>
       <form className="flex items-end gap-2"><label className="flex flex-col gap-1 text-xs font-semibold">Month<input type="month" name="month" defaultValue={month} className="h-10 rounded-[10px] border border-field bg-white px-3 text-sm" /></label><button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">OK</button></form>

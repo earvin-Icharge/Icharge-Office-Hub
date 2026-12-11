@@ -6,6 +6,7 @@ import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
 import { Pill } from "@/components/Pills";
 import { countdown, type Term } from "@/lib/clients";
+import { modelAndScreen } from "@/lib/kiosk-models";
 import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { TONE_CLS } from "@/lib/timers";
@@ -26,6 +27,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const { id } = await params;
   const sp = await searchParams;
   const t = await getTranslations("clients");
+  const tk = await getTranslations("dash.k");
   const format = await getFormatter();
   const d = (x: string) => format.dateTime(new Date(x.length === 10 ? `${x}T12:00:00Z` : x), { day: "numeric", month: "short", year: "numeric" });
   const supabase = await createClient();
@@ -47,6 +49,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const kioskIds = (kiosks ?? []).map((k) => k.kiosk_id);
   const { data: named } = kioskIds.length ? await supabase.from("rental_kiosks").select("kiosk_id, name").in("kiosk_id", kioskIds) : { data: [] };
   const kioskNames = new Map((named ?? []).map((k) => [k.kiosk_id, k.name]));
+  const { data: listed } = kioskIds.length ? await supabase.from("kiosk_list").select("kiosk_id, model, slots, has_screen").in("kiosk_id", kioskIds) : { data: [] };
+  const kioskModel = new Map((listed ?? []).map((k) => [k.kiosk_id as string, { model: k.model as string | null, slots: k.slots as number | null, screen: k.has_screen as boolean }]));
   const { data: issues } = kioskIds.length ? await supabase.from("issues").select("id, ref, title, status").in("kiosk_id", kioskIds).is("deleted_at", null).order("reported_at", { ascending: false }).limit(20) : { data: [] };
   const name = (pid: string | null) => people.find((p) => p.id === pid)?.name ?? "—";
   const T = (terms ?? []) as Term[];
@@ -180,7 +184,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           </section>
           <section className={card}>
             <h2 className="text-base font-bold">{t("kiosks")} ({kioskIds.length})</h2>
-            {kioskIds.length === 0 ? <p className="text-sm">—</p> : <ul className="flex flex-col gap-1 text-sm">{kioskIds.map((k) => <li key={k} className="[overflow-wrap:anywhere]">{kioskNames.get(k) ? `${kioskNames.get(k)} · ` : ""}<b>{k}</b></li>)}</ul>}
+            {kioskIds.length === 0 ? <p className="text-sm">—</p> : <ul className="flex flex-col gap-1 text-sm">{kioskIds.map((k) => <li key={k} className="[overflow-wrap:anywhere]">{kioskNames.get(k) ? `${kioskNames.get(k)} · ` : ""}<b>{k}</b>{kioskModel.get(k) && <span className="text-muted" data-kiosk-model={kioskModel.get(k)!.model ?? ""}> · {modelAndScreen(tk, kioskModel.get(k)!)}</span>}</li>)}</ul>}
             <p className="text-sm">{c.contact_name ?? "—"}{c.contact_phone ? ` · ${c.contact_phone}` : ""}</p>
           </section>
           {(issues ?? []).length > 0 && (

@@ -12,6 +12,7 @@ export type RentalMover = { sn: string; name: string; now_sales: number; before_
 export type RentalQuiet = {
   sn: string; name: string; before: number; before_sales: number; last_day: string; manager_id: string | null; manager: string | null;
   task_id: string | null; task_ref: number | null; task_status: string | null; task_due: string | null; task_done_at: string | null; task_note: string | null; task_to: string | null;
+  model: string | null; slots: number | null; screen: boolean | null;       // from the back office's kiosk list (version 1.0.16)
 };
 /** A quiet kiosk is checked within this many working days (the same number as in the database rule quiet_kiosk_check). */
 export const QUIET_CHECK_DAYS = 3;

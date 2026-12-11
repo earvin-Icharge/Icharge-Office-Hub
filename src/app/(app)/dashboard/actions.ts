@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { KioskLine } from "@/lib/kiosk-list-file";
 import type { RentalRow } from "@/lib/rental-file";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,6 +33,20 @@ export async function uploadRentalPart(uploadId: string, fileName: string, rows:
   const { data, error } = await (await createClient()).rpc("upload_rental_orders", { p_upload: uploadId, p_file: fileName, p_rows: rows });
   if (error) return { ok: false, error: error.message };
   const r = data as { read: number; new: number; updated: number; bad: { n: number; reason: string }[] };
+  return { ok: true, read: r.read, added: r.new, updated: r.updated, bad: r.bad };
+}
+
+export type KioskListResult = { ok: true; read: number; added: number; updated: number; bad: { n: number; reason: string }[] } | { ok: false; error: string };
+
+/**
+ * The back office's kiosk list (the page reads the Excel file itself). Each kiosk's model follows from its slots and screen.
+ * Safe to send twice: a kiosk already here is brought up to date. Leaders only (the database checks).
+ */
+export async function uploadKioskList(rows: KioskLine[]): Promise<KioskListResult> {
+  const { data, error } = await (await createClient()).rpc("upload_kiosk_list", { p_rows: rows });
+  if (error) return { ok: false, error: error.message };
+  const r = data as { read: number; new: number; updated: number; bad: { n: number; reason: string }[] };
+  revalidatePath("/dashboard", "layout");
   return { ok: true, read: r.read, added: r.new, updated: r.updated, bad: r.bad };
 }
 
