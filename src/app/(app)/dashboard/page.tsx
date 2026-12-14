@@ -51,30 +51,37 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const day = (d: string) => format.dateTime(new Date(`${d}T00:00:00+08:00`), { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Manila" });
   const lateByType = [...((lateIssues ?? []) as unknown as { type: { name: string } | null }[]).reduce((m, x) => m.set(x.type?.name ?? "—", (m.get(x.type?.name ?? "—") ?? 0) + 1), new Map<string, number>())];
   const maxOpen = Math.max(1, ...depts.map((d) => d.open));
+  // One business chosen: its panel takes the whole width, and on a computer screen its parts sit in two columns (owner's request, 14 Dec 2026).
+  // "All business" stays as it was: the two panels side by side. On a phone nothing changes: one column, same order.
+  const one = biz !== "all";
+  const wide = one && !!rent && !!story;
+  const cell = (at: string) => (wide ? `min-w-0 ${at}` : "contents");
 
   const businessPanels = (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div data-panels={biz} className={`grid grid-cols-1 gap-4 ${one ? "" : "lg:grid-cols-2"}`}>
       {(biz === "all" || biz === "icharge") && (
-        <section aria-label={t("icharge")} className="flex min-w-0 flex-col gap-3 rounded-[14px] border border-charge-line bg-white p-[18px]">
+        <section data-panel="icharge" aria-label={t("icharge")} className="flex min-w-0 flex-col gap-3 rounded-[14px] border border-charge-line bg-white p-[18px]">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold text-leaf"><BusinessIcon business="icharge" size={18} />{t("icharge")}</h2>
           {!latest("icharge", "kiosk_locations") && !rent && <p className="text-xs text-muted">{t("noFigures", { month: monthLabel })}</p>}
+          {rent && story && <PeriodFilter f={rent} base="/dashboard" />}
+          <div data-panel-grid={wide ? "two" : "one"} className={wide ? "grid grid-cols-1 gap-3 lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-4" : "contents"}>
           {rent && story && (
             <>
-              <PeriodFilter f={rent} base="/dashboard" />
-              <StoryCard story={story} />
-              <ActionList story={story} limit={3} />
+              <div data-part="story" className={cell("lg:col-start-1 lg:row-start-1")}><StoryCard story={story} /></div>
+              <div data-part="todo" className={cell("lg:col-start-2 lg:row-span-3 lg:row-start-1")}><ActionList story={story} limit={3} /></div>
             </>
           )}
-          <div className="flex flex-wrap gap-3">
+          <div data-part="tiles" className={`flex flex-wrap gap-3 ${wide ? "min-w-0 lg:col-start-1 lg:row-start-2" : ""}`}>
             <div className={tileGreen}><span className="font-display text-2xl font-bold">{fmt(latest("icharge", "kiosk_locations")?.value)}</span><span className="text-sm">{t("kioskLocations")}</span></div>
             <div className={tileGreen}><span className="font-display text-2xl font-bold" data-fig="rentals-day">{rm ? perDay(rm.rentals, rm.days) : "—"}</span><span className="text-sm">{t("rentalsDay")}</span></div>
             <div className={tileGreen}><span className="font-display text-2xl font-bold" data-fig="sales-day">{rm ? `₱${perDay(Number(rm.sales), rm.days)}` : "—"}</span><span className="text-sm">{t("salesDay")}</span></div>
             <div className={tileGreen}><span className="font-display text-2xl font-bold" data-fig="kiosks">{rm ? rm.kiosks.toLocaleString("en-US") : "—"}</span><span className="text-sm">{t("kiosksRenting")}</span></div>
             <div className={tileGreen}><span className="font-display text-2xl font-bold">{c.open_issues?.icharge ?? 0}</span><span className="text-sm">{t("openKioskIssues")}</span></div>
           </div>
-          <div className="flex flex-col gap-1">
+          <div data-part="repeat" className={`flex flex-col gap-1 ${wide ? "min-w-0 lg:col-start-1 lg:row-start-3" : ""}`}>
             <span className="text-sm">{t("repeat")}: <b data-fig="repeat">{repeat == null ? "—" : `${repeat}%`}</b></span>
             <Battery percent={repeat ?? 0} label={t("repeat")} />
+          </div>
           </div>
           {rent && story
             ? <p className="text-xs text-muted" data-rental-source>{t("rentalSource", { from: day(rent.from_day), to: day(rent.to_day) })} <Link href={`/dashboard/rentals${story.query}`} className="font-semibold text-leaf">{t("rentalDetails")} →</Link></p>
@@ -82,19 +89,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </section>
       )}
       {(biz === "all" || biz === "iscreen") && (
-        <section aria-label={t("iscreen")} className="flex flex-col gap-3 rounded-[14px] border border-[#D9D1FB] bg-white p-[18px]">
+        <section data-panel="iscreen" aria-label={t("iscreen")} className="flex min-w-0 flex-col gap-3 rounded-[14px] border border-[#D9D1FB] bg-white p-[18px]">
           <h2 className="flex items-center gap-2 font-display text-lg font-bold text-screen-text"><BusinessIcon business="iscreen" size={18} />{t("iscreen")}</h2>
           {!latest("iscreen", "slots_sold") && <p className="text-xs text-muted">{t("noFigures", { month: monthLabel })}</p>}
-          <div className="flex flex-col gap-1.5">
+          <div data-panel-grid={one ? "two" : "one"} className={one ? "grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-x-4" : "contents"}>
+          <div data-part="slots" className="flex min-w-0 flex-col gap-1.5">
             <span className="text-sm">{t("slots")}: <b>{t("slotsOf", { n: Number(latest("iscreen", "slots_sold")?.value ?? 0) })}</b></span>
             <div role="img" aria-label={t("slotsOf", { n: Number(latest("iscreen", "slots_sold")?.value ?? 0) })} className="grid grid-cols-10 gap-1">
               {Array.from({ length: 20 }, (_, i) => <span key={i} className={`h-5 rounded ${i < Number(latest("iscreen", "slots_sold")?.value ?? 0) ? "bg-screen" : "border border-[#D9D1FB] bg-screen-soft"}`} />)}
             </div>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div data-part="tiles" className="flex min-w-0 flex-wrap gap-3">
             <div className={tileCls}><span className="font-display text-2xl font-bold">{fmt(latest("iscreen", "proposals_waiting")?.value)}</span><span className="text-sm">{t("proposals")}</span></div>
             <div className={tileCls}><span className="font-display text-2xl font-bold">{peso(latest("iscreen", "ad_sales_month")?.value)}</span><span className="text-sm">{t("adSales")}</span></div>
             <div className={tileCls}><span className="font-display text-2xl font-bold">{c.open_issues?.iscreen ?? 0}</span><span className="text-sm">{t("openAdIssues")}</span></div>
+          </div>
           </div>
         </section>
       )}
