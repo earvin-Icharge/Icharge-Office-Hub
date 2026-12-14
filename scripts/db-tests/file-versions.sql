@@ -147,7 +147,8 @@ begin
     insert into storage.objects (bucket_id, name) values ('attachments', 'task/' || gen_random_uuid() || '/TEST-u-other.pdf') returning name into e;   -- a stored file, but in another task's folder
     perform public.add_attachment('task', v_task, e, 'TEST other.pdf', 500, 'application/test', stf);
     r := r || E'\nU1 an upload from another folder: listed (BAD)';
-  exception when others then r := r || E'\nU1 an upload from another folder is refused: ' || sqlerrm || case when sqlerrm = 'Not allowed.' then '' else ' (BAD)' end; end;
+  exception when others then r := r || E'\nU1 an upload from another folder (a stored file: ' || (e like 'task/%/TEST-u-other.pdf' and e not like folder || '%')::text || ') is refused: ' || sqlerrm
+         || case when sqlerrm = 'Not allowed.' and e like 'task/%/TEST-u-other.pdf' and e not like folder || '%' then '' else ' (BAD)' end; end;
   begin
     perform public.add_attachment('cs_case', v_task, 'cs_case/' || v_task || '/TEST.pdf', 'TEST.pdf', 500, 'application/test', stf);
     r := r || E'\nU1 an upload to a kind of record the app has no uploads for: listed (BAD)';
