@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { BusinessPill } from "@/components/BusinessPill";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { FILE_COLS, FileList } from "@/components/FileList";
 import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
 import { Pill, PriorityLabel, TaskStatusPill } from "@/components/Pills";
@@ -12,7 +13,7 @@ import { isOverdue } from "@/lib/tasks";
 import { toManilaInput } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import {
-  acknowledgeTask, addChecklistItem, addComment, decideTaskRequest, deleteTask, openAttachment, reviewTask, setTaskStatus, toggleChecklist, updateTask,
+  acknowledgeTask, addChecklistItem, addComment, decideTaskRequest, deleteTask, reviewTask, setTaskStatus, toggleChecklist, updateTask,
 } from "../actions";
 
 export const metadata = { title: "Task" };
@@ -51,11 +52,12 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
     supabase.from("task_checklist").select("id, text, done").eq("task_id", id).order("position"),
     supabase.from("task_comments").select("id, body, created_at, author:profiles!task_comments_author_id_fkey(name)").eq("task_id", id).order("created_at"),
     supabase.from("task_history").select("id, field, old_value, new_value, at, actor_id").eq("task_id", id).order("at", { ascending: false }).limit(50),
-    supabase.from("attachments").select("id, name, size_bytes, created_at").eq("entity", "task").eq("entity_id", id).is("deleted_at", null).order("created_at"),
+    supabase.from("attachments").select(FILE_COLS).eq("entity", "task").eq("entity_id", id).is("deleted_at", null).order("created_at"),
     supabase.from("task_watchers").select("profile_id").eq("task_id", id),
     getPeople(),
   ]);
   const name = (pid: string | null) => people.find((p) => p.id === pid)?.name ?? "—";
+  const names = new Map(people.map((p) => [p.id, p.name]));   // who uploaded each file
   const isOwner = task.owner_id === viewer.id;
   const isAssigner = task.assigned_by === viewer.id;
   const isLeader = viewer.level === "leader";
@@ -174,18 +176,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
 
           <section className={card} aria-label={t("attachments")}>
             <h2 className="text-base font-bold">{t("attachments")}</h2>
-            {(files ?? []).length === 0 ? <p className="text-sm text-muted">{t("noFiles")}</p> : (
-              <ul className="flex flex-col gap-1">
-                {(files ?? []).map((a) => (
-                  <li key={a.id}>
-                    <form action={openAttachment}><input type="hidden" name="attachment_id" value={a.id} />
-                      <button className="text-left text-sm font-semibold text-leaf hover:underline">{a.name}</button>
-                      <span className="ml-2 text-xs text-muted">{Math.max(1, Math.round(a.size_bytes / 1024))} KB</span>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <FileList entity="task" entityId={task.id} files={files ?? []} names={names} canReplace empty={t("noFiles")} />
             <FileUpload entity="task" entityId={task.id} />
           </section>
 

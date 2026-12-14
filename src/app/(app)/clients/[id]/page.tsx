@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { BusinessPill } from "@/components/BusinessPill";
+import { FILE_COLS, FileList } from "@/components/FileList";
 import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
 import { Pill } from "@/components/Pills";
@@ -11,7 +12,6 @@ import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { TONE_CLS } from "@/lib/timers";
 import { getViewer } from "@/lib/viewer";
-import { openAttachment } from "../../tasks/actions";
 import { addNote, decideTerm, editNote, saveContract, setTerm } from "../actions";
 import { ClientForm } from "../ClientForm";
 
@@ -43,7 +43,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     supabase.rpc("bd_plan_rate", { p_client: id }),
     supabase.rpc("can_see_bd_share", { p_client: id }),
     supabase.rpc("client_zero_usage", { p_client: id }),
-    supabase.from("attachments").select("id, name").eq("entity", "client").eq("entity_id", id).is("deleted_at", null),
+    supabase.from("attachments").select(FILE_COLS).eq("entity", "client").eq("entity_id", id).is("deleted_at", null).order("created_at"),
     getPeople(),
   ]);
   const kioskIds = (kiosks ?? []).map((k) => k.kiosk_id);
@@ -53,6 +53,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const kioskModel = new Map((listed ?? []).map((k) => [k.kiosk_id as string, { model: k.model as string | null, slots: k.slots as number | null, screen: k.has_screen as boolean }]));
   const { data: issues } = kioskIds.length ? await supabase.from("issues").select("id, ref, title, status").in("kiosk_id", kioskIds).is("deleted_at", null).order("reported_at", { ascending: false }).limit(20) : { data: [] };
   const name = (pid: string | null) => people.find((p) => p.id === pid)?.name ?? "—";
+  const names = new Map(people.map((p) => [p.id, p.name]));   // who uploaded each file
   const T = (terms ?? []) as Term[];
   const active = (kind: string) => T.find((x) => x.kind === kind && x.status === "active");
   const pending = T.filter((x) => x.status === "pending");
@@ -169,7 +170,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               </>
             ) : <p className="text-sm text-muted">{t("noContract")}</p>}
             <div className="flex flex-col gap-1"><span className="text-xs font-semibold">{t("contractFile")}</span>
-              {(files ?? []).map((a) => <form key={a.id} action={openAttachment}><input type="hidden" name="attachment_id" value={a.id} /><button className="text-sm font-semibold text-leaf hover:underline">{a.name}</button></form>)}
+              <FileList entity="client" entityId={id} files={files ?? []} names={names} canReplace={!!canEdit} />
               {canEdit && <FileUpload entity="client" entityId={id} />}</div>
             {canEdit && (
               <details><summary className="cursor-pointer text-sm font-semibold text-leaf">{t("addContract")}</summary>

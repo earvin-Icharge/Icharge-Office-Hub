@@ -6,6 +6,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Battery } from "@/components/Battery";
 import { BusinessPill } from "@/components/BusinessPill";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { FILE_COLS, FileList } from "@/components/FileList";
 import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
 import { Pill } from "@/components/Pills";
@@ -14,7 +15,6 @@ import { getPeople } from "@/lib/people";
 import { TASK_LIST_SELECT, type TaskRow } from "@/lib/tasks";
 import { getViewer } from "@/lib/viewer";
 import { TaskList } from "../../tasks/TaskList";
-import { openAttachment } from "../../tasks/actions";
 import { addMilestone, deleteProject, moveProject, toggleMilestone } from "../actions";
 import { ProjectForm } from "../ProjectForm";
 
@@ -39,13 +39,14 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     supabase.from("project_departments").select("department_id").eq("project_id", id),
     supabase.from("milestones").select("id, title, due_date, done_at").eq("project_id", id).order("due_date"),
     supabase.from("tasks").select(TASK_LIST_SELECT).eq("project_id", id).is("deleted_at", null).order("due_at"),
-    supabase.from("attachments").select("id, name, size_bytes").eq("entity", "project").eq("entity_id", id).is("deleted_at", null),
+    supabase.from("attachments").select(FILE_COLS).eq("entity", "project").eq("entity_id", id).is("deleted_at", null).order("created_at"),
     supabase.rpc("project_progress", { p_project: id }),
     supabase.rpc("can_edit_project", { p_project: id }),
     getPeople(),
   ]);
   const pr = ((Array.isArray(prog) ? prog[0] : prog) ?? { done: 0, total: 0 }) as { done: number; total: number };
   const name = (pid: string) => people.find((x) => x.id === pid)?.name ?? "—";
+  const names = new Map(people.map((p) => [p.id, p.name]));   // who uploaded each file
   const d = (x: string) => format.dateTime(new Date(x), { day: "numeric", month: "short", year: "numeric" });
 
   return (
@@ -94,11 +95,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           </section>
           <section className={card}>
             <h2 className="text-base font-bold">{t("files")}</h2>
-            <ul className="flex flex-col gap-1">
-              {(files ?? []).map((a) => (
-                <li key={a.id}><form action={openAttachment}><input type="hidden" name="attachment_id" value={a.id} /><button className="text-sm font-semibold text-leaf hover:underline">{a.name}</button></form></li>
-              ))}
-            </ul>
+            <FileList entity="project" entityId={id} files={files ?? []} names={names} canReplace />
             <FileUpload entity="project" entityId={id} />
           </section>
         </div>

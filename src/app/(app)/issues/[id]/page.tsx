@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { BusinessPill } from "@/components/BusinessPill";
+import { FILE_COLS, FileList } from "@/components/FileList";
 import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
 import { Pill } from "@/components/Pills";
@@ -11,7 +12,6 @@ import { getPeople } from "@/lib/people";
 import { TASK_LIST_SELECT, type TaskRow } from "@/lib/tasks";
 import { getViewer } from "@/lib/viewer";
 import { TaskList } from "../../tasks/TaskList";
-import { openAttachment } from "../../tasks/actions";
 import { addIssueNote, reassignIssue, setIssueAmount, setIssueStatus } from "../actions";
 
 export const metadata = { title: "Issue" };
@@ -36,10 +36,11 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
     supabase.rpc("can_see_issue_amount", { p_issue: id }),
     supabase.rpc("can_work_issue", { p_issue: id }),
     supabase.from("tasks").select(TASK_LIST_SELECT).eq("issue_id", id).is("deleted_at", null),
-    supabase.from("attachments").select("id, name").eq("entity", "issue").eq("entity_id", id).is("deleted_at", null),
+    supabase.from("attachments").select(FILE_COLS).eq("entity", "issue").eq("entity_id", id).is("deleted_at", null).order("created_at"),
     getPeople(),
   ]);
   const name = (pid: string | null) => people.find((p) => p.id === pid)?.name ?? "—";
+  const names = new Map(people.map((p) => [p.id, p.name]));   // who uploaded each file
   const open = !["resolved", "closed"].includes(i.status);
   const statusBtn = (status: string, text: string, primary = false) => (
     <form action={setIssueStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status} />
@@ -98,7 +99,7 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
           </section>
           <section className={card}>
             <h2 className="text-base font-bold">{t("files")}</h2>
-            <ul>{(files ?? []).map((a) => <li key={a.id}><form action={openAttachment}><input type="hidden" name="attachment_id" value={a.id} /><button className="text-sm font-semibold text-leaf hover:underline">{a.name}</button></form></li>)}</ul>
+            <FileList entity="issue" entityId={id} files={files ?? []} names={names} canReplace />
             <FileUpload entity="issue" entityId={id} />
           </section>
         </div>

@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { FILE_COLS, FileList } from "@/components/FileList";
 import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
 import { Pill } from "@/components/Pills";
 import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
-import { openAttachment } from "../../../tasks/actions";
 import { acknowledge, decide, respond } from "../actions";
 
 export const metadata = { title: "Disciplinary case" };
@@ -25,8 +25,9 @@ export default async function DisciplineCasePage({ params, searchParams }: { par
   const supabase = await createClient();
   const { data: c } = await supabase.from("disciplinary_cases").select("*").eq("id", id).maybeSingle();
   if (!c) notFound();
-  const [{ data: files }, people] = await Promise.all([supabase.from("attachments").select("id, name").eq("entity", "discipline").eq("entity_id", id).is("deleted_at", null), getPeople()]);
+  const [{ data: files }, people] = await Promise.all([supabase.from("attachments").select(FILE_COLS).eq("entity", "discipline").eq("entity_id", id).is("deleted_at", null).order("created_at"), getPeople()]);
   const name = (pid: string | null) => people.find((p) => p.id === pid)?.name ?? "—";
+  const names = new Map(people.map((p) => [p.id, p.name]));   // who uploaded each file
   const own = c.profile_id === viewer.id;
   return (
     <>
@@ -60,7 +61,7 @@ export default async function DisciplineCasePage({ params, searchParams }: { par
       </section>
       <section className={card}>
         <h2 className="text-base font-bold">{t("files")}</h2>
-        <ul>{(files ?? []).map((a) => <li key={a.id}><form action={openAttachment}><input type="hidden" name="attachment_id" value={a.id} /><button className="text-sm font-semibold text-leaf hover:underline">{a.name}</button></form></li>)}</ul>
+        <FileList entity="discipline" entityId={id} files={files ?? []} names={names} canReplace />
         <FileUpload entity="discipline" entityId={id} />
       </section>
     </>

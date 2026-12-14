@@ -164,6 +164,7 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 
 ### 4.2 Tasks
 Fields: title, description, owner (exactly one), assigned by, watchers, project (optional), due date and time, priority (Low / Normal / High / Urgent), status, checklist items, attachments, comments with @mentions.
+File versions (owner's choice, 14 Dec 2026, version 1.0.19; the same on tasks, projects, issues, a client's contract files and disciplinary records): each file has an "Upload new version" button. The new copy takes the file's place, so the list shows one current file instead of copies side by side; the line shows "Version N", the date, the size and who uploaded it. Older versions are kept in a fold under the file ("N older versions") and can still be opened by everyone who can see the record. Whoever may add a file to the record may upload a new version. A version that was already replaced cannot be replaced again: the second person is told to reload. Limit 20 MB, as for any upload.
 Statuses: To do → In progress → Waiting → Done (or Cancelled).
 Rules:
 - A task cannot be saved without an owner and a due date.
@@ -429,7 +430,7 @@ Menu items a person can't use are hidden.
 - `departments` (id, name, head_id)
 - `projects` (… **business**), `project_members`, `milestones`
 - `tasks` (id, project_id, parent_task_id, title, description, owner_id, assigned_by, due_at, priority, status, waiting_on, needs_approval, acknowledged_at, completed_at, completion_note, follow_up_at, recurrence_rule, meeting_id, issue_id, **business**, created_at)
-- `task_watchers`, `task_comments`, `task_history`, `attachments`
+- `task_watchers`, `task_comments`, `task_history`, `attachments` (… **file_key** shared by all versions of one file, **version**, **superseded_at** set when a newer version takes its place; version 1.0.19)
 - `task_nudges` (task_id, by_id, to_id, day, at) — a Leader asked for an update from My day; one per task, Leader and day (version 1.0.13)
 - `meetings`, `meeting_attendees`
 - `issue_types` (id, name, department_id, default_owner_id, backup_id, respond_minutes, fix_minutes, is_finance, **business**)
@@ -507,6 +508,7 @@ Menu items a person can't use are hidden.
 - No location is recorded between time-in and time-out.
 - Time-in cannot be saved without a live selfie, and a gallery photo cannot be used.
 - Selfies older than 90 days and location data older than 1 year are deleted automatically.
+- "Upload new version" on a file puts the new copy in that file's place: the list still shows one line for the file, marked "Version 2", and the fold under it holds version 1, which still opens. Uploading a new version of a file that someone else has just replaced is refused with "This file already has a newer version" and saves nothing.
 - All pages work on a 320px-wide phone screen: the side menu is hidden, the ☰ menu reaches every page, and the bottom menu with the Time in button shows.
 - The app installs to the Home Screen on an iPhone and on an Android phone, opens full screen, and receives a push notification on both.
 - A Field time-in within 200 m of the chosen site is verified; one further away is saved and flagged; "Other" is always flagged with its reason.

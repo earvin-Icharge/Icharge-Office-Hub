@@ -135,6 +135,29 @@ export async function finishUpload(entity: string, entityId: string, path: strin
   return { ok: true as const };
 }
 
+/**
+ * Step 2 of "Upload new version": the new file takes the place of the current version; older versions are kept (version 1.0.19).
+ * Whoever may add a file to the record may replace one. The database checks the rest: the file being replaced is still the
+ * current version, the new file sits in that record's folder, and the upload really arrived in storage.
+ */
+export async function finishReplace(attachmentId: string, path: string, name: string, size: number, mime: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: att } = await supabase.from("attachments").select("entity, entity_id").eq("id", attachmentId).maybeSingle();   // only a file this person can see
+  const rule = att ? CAN_SEE[att.entity] : undefined;
+  if (!user || !att || !rule) return { ok: false as const, error: "gone" as const };
+  const { data: allowed } = await supabase.rpc(rule[0], { [rule[1]]: att.entity_id });
+  if (!allowed) return { ok: false as const, error: "denied" as const };
+  const r = await createAdminClient().rpc("replace_attachment", { p_old: attachmentId, p_path: path, p_name: name, p_size: size, p_mime: mime, p_by: user.id });
+  if (r.error) {
+    const m = r.error.message;
+    console.error("File version not saved:", m);
+    return { ok: false as const, error: m.startsWith("This file already") ? "stale" as const : m.startsWith("This file is not") ? "gone" as const : m.startsWith("File too large") ? "large" as const : m.startsWith("Not allowed") ? "denied" as const : "failed" as const };
+  }
+  revalidatePath(`/${rule[2]}/${att.entity_id}`);
+  return { ok: true as const };
+}
+
 /** Opens a file through a short-lived signed link (60 s). */
 export async function openAttachment(f: FormData) {
   const supabase = await createClient();

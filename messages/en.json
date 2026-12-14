@@ -19,6 +19,20 @@
       "foreverBody": "“{name}” will be deleted for good. This cannot be undone.",
       "foreverYes": "Yes, delete permanently",
       "cancel": "Cancel"
+    },
+    "files": {
+      "replace": "Upload new version",
+      "replacing": "Uploading…",
+      "version": "Version {n}",
+      "older": "{n, plural, one {# older version} other {# older versions}}",
+      "help": "Edited a file? Use “Upload new version” on that file. The new copy takes its place and the older versions are kept.",
+      "err": {
+        "stale": "This file already has a newer version. Reload the page, then try again.",
+        "gone": "This file is not there any more. Reload the page.",
+        "large": "File too large (max 20 MB).",
+        "denied": "You are not allowed to change this file.",
+        "failed": "The upload did not finish. Please try again."
+      }
     }
   },
   "business": {
