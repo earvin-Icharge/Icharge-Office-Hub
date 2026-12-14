@@ -212,12 +212,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS stop a test server by its real process name (next-server) and confirm the port is free before starting another; a test that passes when it must fail means the test setting did not arrive.
 - Check: The start log has no "address already in use", and the failing case really fails.
 
-### L-021 · 2026-12-07 · Test Leader · [testing]
-- What happened: The first all-pages scan as the new Test Leader ran out of time with nothing to show; every page read "no heading".
-- Root cause: A new account's first sign-in lands on the privacy notice, so no page opened; and the scan printed nothing until the end, so the cause was hidden.
-- Rule: ALWAYS take a new test account through first sign-in (privacy notice) before testing with it, and ALWAYS print each page's heading as a scan goes.
-- Check: scripts/check-text-fits.mjs prints one line per page with its heading; none says "no heading" or "404" for a page the role may open.
-
 ### L-022 · 2026-12-10 · Microsoft sign-in · [other] · repeat of X-009
 - What happened: Switching on Microsoft sign-in took five rounds: "microsoft ready" twice with nothing saved, then the Tenant ID was pasted into the Application ID box, and Earvin had to ask where the IDs are.
 - Root cause: My steps said "get the three values from HR" instead of showing the exact Entra page and line for each value, and I did not offer to enter the non-secret values myself.
@@ -362,6 +356,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: `node scripts/e2e/microsoft-button.mjs` prints ALL PASS; `bash scripts/check-microsoft.sh` has the line "asks Microsoft to show the account list" (both fail on the old code).
 - Proven 2026-12-11: after the fix, the person with two accounts signed out, chose his own account in Microsoft's list and got in (the sign-in log shows the shared mailbox at 09:35 and his own account at 09:36, Manila time).
 
+### L-050 · 2026-12-14 · Release 1.0.17 · [testing]
+- What happened: The "What's new" test failed 5 checks on the new version although the app was right. Nothing was published; it cost a few minutes of an approved test window.
+- Root cause: I ran it before the new version's note was in the database. The box reads its notes from there, and the note is applied only after publishing.
+- Rule: ALWAYS run a test that reads the release note after the note is applied (publish, apply the note, then test); NEVER before.
+- Check: `node scripts/e2e/whats-new.mjs` now stops at once with "STOP: the What's new note for version … is not in the database yet" (guard), and prints ALL PASS after the note is applied.
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
@@ -478,3 +478,10 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: NEVER type a setting's value into a test from memory; ALWAYS read it from the database in the test, and name every field in every made-up row.
 - Check: `bash scripts/db-test.sh scripts/db-tests/leader-day.sql` line A1 compares with Settings; the `task()` helper in `scripts/e2e/leader-day.mjs` names every field.
 - Archived 2026-12-11: merged into L-017 (same rule, its repeat line and guards are there).
+
+### L-021 · 2026-12-07 · Test Leader · [testing]
+- What happened: The first all-pages scan as the new Test Leader ran out of time with nothing to show; every page read "no heading".
+- Root cause: A new account's first sign-in lands on the privacy notice, so no page opened; and the scan printed nothing until the end, so the cause was hidden.
+- Rule: ALWAYS take a new test account through first sign-in (privacy notice) before testing with it, and ALWAYS print each page's heading as a scan goes.
+- Check: scripts/check-text-fits.mjs prints one line per page with its heading; none says "no heading" or "404" for a page the role may open.
+- Archived 2026-12-14: merged into L-015 (its repeat line there has the same rule and guard: take a new test account through first sign-in, print each heading as a scan goes).

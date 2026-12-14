@@ -1,10 +1,15 @@
 // Builder screen test: the "What's new" box shows once for each version on each device (LESSONS L-029).
 // Run against a local build:  npm run build && npx next start -p 3107   then   node scripts/e2e/whats-new.mjs
 // Signs in as TEST-LDR (a test account; ask the owner before switching it on). It only reads pages and this browser's own memory.
-import { chromium, openExact, signIn, testAccount } from "./helper.mjs";
+import { BASE, admin, chromium, openExact, signIn, testAccount } from "./helper.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
 const check = (name, ok, got = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${got !== "" ? `  [${got}]` : ""}`); if (!ok) bad++; };
+// Guard (LESSONS L-050): the box reads its notes from the database. Without the note of the version under test, part B cannot pass.
+const built = (await (await fetch(`${BASE}/api/health`)).json()).version;
+const { data: note, error: noteError } = await admin.from("app_releases").select("version").eq("version", built).maybeSingle();
+if (noteError) throw noteError;
+if (!note) { console.log(`STOP: the What's new note for version ${built} is not in the database yet. Publish, apply its release note, then run this test.`); process.exit(2); }
 const ldr = await testAccount("TEST-LDR");
 const BOX = "#oh-whats-new";
 const isNotes = (u) => new URL(u).pathname === "/api/version" && new URL(u).searchParams.has("v");
