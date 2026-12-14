@@ -134,8 +134,7 @@ try {
       v = await versions(task.id);
       check(`${W} new version: still ONE file line (the copy took the file's place)`, s.lines.length === 1, `${s.lines.length} lines`);
       check(`${W} new version: the line shows the new name and the tag "Version 2"`, s.lines[0].name === V2 && s.lines[0].tag === "Version 2", `${s.lines[0].tag} / ${s.lines[0].name.slice(0, 30)}`);
-      check(`${W} new version: the fold says "1 older version" and holds version 1 with its old name`, s.lines[0].older === "1" && s.lines[0].olderLabel === "1 older version" && s.lines[0].old.length === 1 && s.lines[0].old[0].version === "1" && s.lines[0].old[0].name === V1,
-        `${s.lines[0].olderLabel} / ${s.lines[0].old.map((o) => o.name).join(",")}`);
+      check(`${W} new version: the closed fold says "1 older version"`, s.lines[0].older === "1" && s.lines[0].olderLabel === "1 older version", s.lines[0].olderLabel);
       check(`${W} new version: saved as version 2 of the same file; version 1 is kept and marked replaced`, v.length === 2 && v[0].file_key === v[1].file_key && v[0].superseded_at !== null && v[1].version === 2 && v[1].superseded_at === null && v[1].uploaded_by === stf.id && v[1].name === V2);
       check(`${W} new version: both files are in storage with their own contents`, await text(v[0].path) === "TEST version one" && await text(v[1].path) === "TEST version two, edited");
       check(`${W} new version: everything stays inside the card, buttons fit their text, nothing scrolls sideways`, s.inside && s.fits && !s.sideways, `inside=${s.inside} fits=${s.fits} sideways=${s.sideways}`);
@@ -143,6 +142,8 @@ try {
       await pS.locator(`${line} details[data-file-older] > summary`).click();
       s = await read(pS);
       check(`${W} older versions open: still inside the card`, s.inside && !s.sideways);
+      check(`${W} older versions open: the fold holds version 1 with its old name and uploader`, s.lines[0].old.length === 1 && s.lines[0].old[0].version === "1" && s.lines[0].old[0].name === V1 && s.lines[0].old[0].meta.includes(who[stf.id]),
+        s.lines[0].old.map((o) => `${o.version} ${o.name}`).join(","));
       await shot(pS, "files-v2-open");
       check(`${W} the older version's name opens the OLD file`, await opens(pS, pS.locator("[data-file-old] [data-file-open]")) === v[0].path);
       await openExact(pS, page, line);
@@ -160,6 +161,7 @@ try {
       await openExact(pL, page, `${line}[data-file-version="2"]`);
       await pL.setInputFiles(`${line} [data-file-replace] input[type=file]`, file(V3, "TEST version three"));
       await pL.waitForSelector(`${line}[data-file-version="3"]`);
+      await pL.locator(`${line} details[data-file-older] > summary`).click();   // names inside a closed fold are not on screen: open it, then read (LESSONS L-044)
       l = await read(pL);
       v = await versions(task.id);
       check(`${W} third version: one file line, "Version 3", uploaded by the Leader`, l.lines.length === 1 && l.lines[0].tag === "Version 3" && l.lines[0].name === V3 && l.lines[0].meta.includes(who[ldr.id]), l.lines[0].meta.replace(who[ldr.id], "<Test Leader>"));
@@ -173,7 +175,7 @@ try {
       l = await read(pL);
       check(`${W} "Upload file" still adds a separate file: 2 lines, the first is still version 3`, l.lines.length === 2 && l.lines[0].version === "3" && l.lines[1].version === "1" && l.lines[1].name === "TEST other file.pdf" && l.lines[1].replace === 1);
       check(`${W} with two files: everything stays inside the card, nothing scrolls sideways`, l.inside && l.fits && !l.sideways);
-      await pL.locator(`${line} details[data-file-older] > summary`).click();
+      await pL.locator(`${line} details[data-file-older] > summary`).first().click();   // the page was redrawn by the upload; open the fold again for the picture
       await shot(pL, "files-v3-open");
 
       check(`${W} the browser's own confirm box is never used`, dialogs.length === 0, dialogs.join(","));
