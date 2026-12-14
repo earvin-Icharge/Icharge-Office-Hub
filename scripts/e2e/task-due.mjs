@@ -5,7 +5,7 @@
 // Its made-up data: one task (number -9501, so no real task number is used up, LESSONS L-037), given by TEST-LDR to TEST-STF, so the
 // only notice goes to a test account. Each pass removes what it made before the next pass starts (L-044).
 // CLEAN_TRIAL=1 needs no sign-in: it makes the task and a notice directly, then removes them, to prove the clean-up (L-051).
-import { admin, chromium, clickAndWaitResult, openExact, redrawn, seenText, signIn, testAccount } from "./helper.mjs";
+import { admin, chromium, clickAndWaitResult, openExact, outsideOf, redrawn, seenText, signIn, testAccount } from "./helper.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
 const check = (name, ok, got = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${got !== "" ? `  [${got}]` : ""}`); if (!ok) bad++; };
@@ -76,9 +76,10 @@ try {
       check(`${W} owner: the box starts with the task's own due date`, same(`${await pS.inputValue(box)}:00+08:00`, D0), await pS.inputValue(box));
       const help = (await seenText(pS, `${form} p`)).join(" ");
       check(`${W} owner: the help line names who will be told`, help.includes(who[ldr.id]), help.replace(who[ldr.id], "<Test Leader>"));
-      const fit = await pS.locator(form).evaluate((el) => { const c = el.closest("section").getBoundingClientRect(); return { inside: [...el.querySelectorAll("input, button, p, label")].every((x) => { const r = x.getBoundingClientRect(); return r.left >= c.left - 1 && r.right <= c.right + 1; }),
-        button: [...el.querySelectorAll("button")].every((x) => x.scrollWidth <= x.clientWidth + 1), sideways: document.documentElement.scrollWidth > innerWidth + 1 }; });
-      check(`${W} owner: the box and button stay inside the card, nothing scrolls sideways`, fit.inside && fit.button && !fit.sideways, JSON.stringify(fit));
+      // the card that holds the fold; only what is shown is measured (the form's hidden id box has no place on the page, L-044)
+      const out = await outsideOf(pS, `${form} input, ${form} button, ${form} p, ${form} label`, "section:has([data-due-fold])");
+      const fit = await pS.locator(form).evaluate((el) => ({ button: [...el.querySelectorAll("button")].every((x) => x.scrollWidth <= x.clientWidth + 1), sideways: document.documentElement.scrollWidth > innerWidth + 1 }));
+      check(`${W} owner: the box, help line and button stay inside the card, nothing scrolls sideways`, out.length === 0 && fit.button && !fit.sideways, `${out.join()} ${JSON.stringify(fit)}`);
       await shot(pS, "due-open");
       await pS.fill(box, TYPED);
       const saved = await clickAndWaitResult(pS, `${form} button`);

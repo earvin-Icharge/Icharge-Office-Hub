@@ -67,3 +67,24 @@ export async function seenText(pg, selector) {
   }
   return out;
 }
+
+/**
+ * Which of the things a selector matches reach outside a box, as a list of names (empty list = all inside). Only things that are
+ * shown count: a hidden box (type=hidden, or inside a closed fold) has no place on the page and reads as "outside" (LESSONS L-044).
+ * Stops the test when nothing shown matches, so a check cannot pass or fail on nothing.
+ */
+export async function outsideOf(pg, itemsSelector, boxSelector) {
+  const box = pg.locator(boxSelector);
+  if (await box.count() !== 1 || !(await box.isVisible())) throw new Error(`STOP: the box "${boxSelector}" is not on screen exactly once.`);
+  const c = await box.boundingBox(), all = pg.locator(itemsSelector), out = [];
+  let seen = 0;
+  for (let i = 0; i < await all.count(); i++) {
+    const el = all.nth(i);
+    if (!(await el.isVisible())) continue;
+    seen++;
+    const r = await el.boundingBox();
+    if (r.x < c.x - 1 || r.x + r.width > c.x + c.width + 1) out.push(await el.evaluate((x) => `${x.tagName.toLowerCase()}${x.getAttribute("name") ? `[name=${x.getAttribute("name")}]` : ""}`));
+  }
+  if (!seen) throw new Error(`STOP: nothing shown matches "${itemsSelector}" (inside a closed fold?). Open it first.`);
+  return out;
+}
