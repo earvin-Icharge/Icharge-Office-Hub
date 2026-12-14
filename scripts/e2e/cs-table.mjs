@@ -5,6 +5,7 @@
 // Signs in as TEST-CS and TEST-LDR (ask the owner before switching them on).
 // Its made-up data: five cases with their own numbers (-9201 to -9205, so no real case number is used up, LESSONS L-037), owned by the
 // two test accounts. It makes no case through the app (that would take a real number). Each pass removes its cases before the next (L-044).
+import { execFileSync } from "child_process";
 import { admin, chromium, clickAndWaitResult, openExact, redrawn, signIn, testAccount } from "./helper.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
@@ -30,11 +31,16 @@ const CASES = [
   kase(REFS.A, { customer_uid: UID.A, type_code: SHORT.code, created_at: iso(now - 2 * DAY) }),                                                   // open, past its time: Overdue
   kase(REFS.B, { customer_uid: UID.B }),                                                                                                          // open, new: no mark
   kase(REFS.C, { customer_uid: UID.C, status: "solved", created_at: iso(now - 40 * DAY), first_reply_at: iso(now - 40 * DAY + 5 * MIN), solved_at: iso(now - 39 * DAY) }),   // Done
-  kase(REFS.D, { order_no: "TESTORD920004", kiosk_id: "TESTK920004", status: "waiting_customer", waiting_since: iso(now), first_reply_at: iso(now) }),   // no UID
+  kase(REFS.D, { customer_name: "UTESTN920004", order_no: "TESTORD920004", kiosk_id: "TESTK920004", status: "waiting_customer", waiting_since: iso(now), first_reply_at: iso(now) }),   // no UID
   kase(REFS.E, { customer_uid: UID.E, owner_id: ldr.id, created_at: iso(now - 12 * DAY) }),                                                       // another owner, Overdue
 ];
 const ALL = Object.values(REFS);
-const clean = () => must(admin.from("cs_cases").delete().in("ref", ALL).select("id"));   // their trail lines go with them
+// The trail of a case is locked against deletion (a rule of the app), so the made-up cases go through the builder's clean-up script.
+const clean = async () => {
+  if (!(await must(admin.from("cs_cases").select("id").in("ref", ALL))).length) return;
+  console.log(execFileSync("bash", [new URL("./clean-test-cases.sh", import.meta.url).pathname, ...ALL.map(String)], { encoding: "utf8" }).trim());
+  if ((await must(admin.from("cs_cases").select("id").in("ref", ALL))).length) throw new Error("The made-up cases are still there.");
+};
 const real = async () => ({
   cases: await count(admin.from("cs_cases").select("id", { count: "exact", head: true })),
   trail: await count(admin.from("cs_case_events").select("id", { count: "exact", head: true })),
@@ -56,7 +62,7 @@ try {
     const pg = await ctx.newPage();
     const errors = []; pg.on("pageerror", (e) => errors.push(e.message));
     const out = await signIn(ctx, pg, acc);
-    const wide = W >= 900, list = wide ? "[data-cs-table] tbody" : "[data-cs-cards]", line = wide ? "tr" : "li";
+    const wide = W >= 1180, list = wide ? "[data-cs-table] tbody" : "[data-cs-cards]", line = wide ? "tr" : "li";
     const sideways = () => pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     const shot = async (name) => { if (SHOTS) await pg.screenshot({ path: `${SHOTS}/${name}-${who}-${W}.png`, fullPage: true }); };
     /** The cases on screen, made-up ones only unless every = true. */
@@ -83,7 +89,7 @@ try {
       check(`${tag} "All": ${mine ? "my four made-up cases, not the other owner's" : "all five made-up cases"}`, refs(r) === (mine ? "-9201,-9202,-9203,-9204" : "-9201,-9202,-9203,-9204,-9205"), refs(r));
       check(`${tag} the number above the list is the number of cases shown (LESSONS L-046)`, await said() === (await rows(true)).length, `${await said()} / ${(await rows(true)).length}`);
       const A = r.find((x) => x.ref === REFS.A), B = r.find((x) => x.ref === REFS.B), C = r.find((x) => x.ref === REFS.C), D = r.find((x) => x.ref === REFS.D);
-      check(`${tag} the customer UID shows on its case, "—" where there is none`, A.uid === UID.A && A.text.includes(UID.A) && D.uid === "" && !/UTEST/.test(D.text), `${A.uid} / "${D.uid}"`);
+      check(`${tag} the customer UID shows on its case, "—" where there is none`, A.uid === UID.A && A.text.includes(UID.A) && D.uid === "" && !D.text.includes("UTEST92"), `${A.uid} / "${D.uid}"`);
       check(`${tag} marks are automatic: open past its time = Overdue, new = none, solved = Done`, A.mark === "overdue" && A.text.includes("Overdue") && B.mark === "" && !/Overdue|Done/.test(B.text) && C.mark === "done" && C.text.includes("Done") && D.mark === "", `${A.mark}|${B.mark}|${C.mark}|${D.mark}`);
       const dueA = stamp(now - 2 * DAY + fix[SHORT.code] * MIN), dueB = stamp(now + fix[LONGEST.code] * MIN);
       check(`${tag} the due date is the start plus the time of the case type`, wide ? flat(A.due) === flat(dueA) && flat(B.due) === flat(dueB) : flat(A.text).includes(flat(dueA)) && flat(B.text).includes(flat(dueB)), `${flat(dueA)} | ${flat(dueB)}`);
@@ -116,6 +122,8 @@ try {
       check(`${tag} part of a UID finds every case that has it`, refs(await rows(true)) === (mine ? "-9201,-9202,-9203" : "-9201,-9202,-9203,-9205"), refs(await rows(true)));
       await open("?q=TESTORD920004");
       check(`${tag} search by order number`, refs(await rows(true)) === "-9204");
+      await open("?q=UTESTN920004");
+      check(`${tag} a UID typed in the customer name box (as before 1.0.18) is found too`, refs(await rows(true)) === "-9204", refs(await rows(true)));
       await open("?q=TESTK920004");
       check(`${tag} search by Kiosk ID`, refs(await rows(true)) === "-9204");
       if (!mine && realCase) { await open(`?q=${realCase}`); check(`${tag} search by case number`, (await rows(true)).some((x) => x.ref === realCase), `case ${realCase}`); }
@@ -130,6 +138,8 @@ try {
       await open(`?tab=all&type=${SHORT.code}`);
       r = await rows(true);
       check(`${tag} case type filter: only that type, my made-up one among them`, r.length > 0 && r.every((x) => x.type === SHORT.code) && r.some((x) => x.ref === REFS.A) && !r.some((x) => x.ref === REFS.B), `${r.length} cases`);
+      await open(`?tab=all&q=utest9200&type=${SHORT.code}`);
+      check(`${tag} the search and a filter together: exactly the one case that fits both`, refs(await rows(true)) === "-9201", refs(await rows(true)));
       await open("?tab=all&due=overdue");
       r = await rows(true);
       check(`${tag} "Overdue only": every case shown is overdue`, r.length > 0 && r.every((x) => x.mark === "overdue") && r.some((x) => x.ref === REFS.A) && !r.some((x) => [REFS.B, REFS.C, REFS.D].includes(x.ref)), `${r.length} cases`);

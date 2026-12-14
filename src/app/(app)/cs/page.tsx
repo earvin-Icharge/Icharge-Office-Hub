@@ -46,9 +46,10 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
     return q;
   };
   // The search asks the database itself, so an old solved case is found too (the list above keeps only the newest 300 solved ones).
+  // It also looks in the customer name box: before 1.0.18 there was no UID box, and the team typed the UID there.
   const search = () => {
     let q = supabase.from("cs_cases_v").select(COLS).is("deleted_at", null).order("created_at", { ascending: false }).limit(300)
-      .or([`customer_uid.ilike.*${find}*`, `order_no.ilike.*${find}*`, `kiosk_id.ilike.*${find}*`, ...(/^[0-9]{1,9}$/.test(find) ? [`ref.eq.${find}`] : [])].join(","));
+      .or([`customer_uid.ilike.*${find}*`, `customer_name.ilike.*${find}*`, `order_no.ilike.*${find}*`, `kiosk_id.ilike.*${find}*`, ...(/^[0-9]{1,9}$/.test(find) ? [`ref.eq.${find}`] : [])].join(","));
     if (!teamView && csPerson) q = q.eq("owner_id", viewer.id);
     if (sp.kiosk) q = q.eq("kiosk_id", sp.kiosk);
     return q;
@@ -158,10 +159,10 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
           <div className="flex items-center gap-3.5 border-t border-line px-4 py-[18px]"><Image src="/mascot/thumbs-up.png" alt="" width={64} height={64} className="h-16 w-16 object-contain" /><span className="text-sm text-muted" data-cs-none>{filtered ? t("v.noMatch") : t("none")}</span></div>
         ) : (
           <>
-            {/* Computer screens: a table, one line per case (owner's request, 14 Dec 2026). */}
-            <div className="hidden border-t border-line min-[900px]:block">
+            {/* Wide computer screens (1180 px and up; narrower ones leave the table too little room beside the menu): a table, one line per case (owner's request, 14 Dec 2026). */}
+            <div className="hidden border-t border-line min-[1180px]:block">
               <table data-cs-table className="w-full table-fixed text-sm">
-                <colgroup><col className="w-[13%]" /><col className="w-[21%]" /><col className="w-[15%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col />{teamView && <col className="w-[10%]" />}</colgroup>
+                <colgroup><col className="w-[14%]" /><col className="w-[20%]" /><col className="w-[15%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col />{teamView && <col className="w-[10%]" />}</colgroup>
                 <thead><tr className="bg-paper">
                   <th className={th}>{t("f.uid")}</th><th className={th}>{t("v.cCase")}</th><th className={th}>{t("v.cStatus")}</th><th className={th}>{t("v.cDue")}</th><th className={th}>{t("v.cLast")}</th><th className={th}>{t("v.cNotes")}</th>{teamView && <th className={th}>{t("f.owner")}</th>}
                 </tr></thead>
@@ -188,7 +189,7 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
               </table>
             </div>
             {/* Phones: the same cases as cards. */}
-            <ul data-cs-cards className="min-[900px]:hidden">
+            <ul data-cs-cards className="min-[1180px]:hidden">
               {rows.map((c) => {
                 const replyDue = new Date(new Date(c.created_at).getTime() + (c.channel === "email" ? 240 : 15) * 60000).toISOString();
                 return (

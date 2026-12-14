@@ -11,14 +11,14 @@ Never put passwords, API keys, or customer data in this file.
 - NEVER rewrite 01-SPEC.md / SPEC.md. Edit in place, and only when asked.
 - NEVER keep a test account on past the time the owner approved; switch it off first, then ask for more time (L-026).
 - NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready to publish in the same step; apply and publish back to back (L-027, repeated x2: L-043; guard: `scripts/db-apply.sh` stops while the pages here are not the live pages).
-- ALWAYS screenshot every changed page at 360 px and run scripts/check-text-fits.mjs before saying done, also after changing names in the data; NEVER put text that people type in an ordinary dropdown, use `PickOne` (phone layouts broke 5 times: L-002, L-010, L-011, L-013, L-035).
+- ALWAYS screenshot every changed page at 360 px, and a new table or side-by-side layout also at an in-between width (about 1000 px, with the side menu showing), and run scripts/check-text-fits.mjs before saying done, also after changing names in the data; NEVER put text that people type in an ordinary dropdown, use `PickOne` (layouts broke 6 times: L-002, L-010 x3, L-011, L-035).
 - ALWAYS save test helpers and guards in the repo; a guard that is not in git does not exist (X-002).
 - ALWAYS test login on a real phone, in the Android app (close and reopen), from a chat/email link, on the boss's own device, and in a browser that is already signed in to a second account of the same sign-in service, before saying login works (X-004, repeated x7: L-049).
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - NEVER let a script rewrite or empty a file the project keeps: change only the needed lines, then run `bash scripts/check-changes.sh` and read `git diff` before going on (X-006, repeated x2: L-016, L-040).
 - ALWAYS give every made-up row in a test every field the table needs, with values read from the table's own rules and settings, never typed from what I remember (L-017, repeated x2).
-- ALWAYS point a screen check at the one thing it checks and at what is on screen at that step: its own data- hook, never the whole page or its source, and never a button an earlier step of the same test already used; ALWAYS let each pass of a test remove what it made before the next pass starts (L-044, repeated x3).
+- ALWAYS point a screen check at the one thing it checks and at what is on screen at that step: its own data- hook, never the whole page or its source, and never a button an earlier step of the same test already used; ALWAYS let each pass of a test remove what it made before the next pass starts (L-044, repeated x4).
 - ALWAYS count a number in a sentence or label the same way as the list or cards beside it, and compare the two in the screen test (L-046, repeated x2).
 - ALWAYS search a file for a name before adding a variable, helper or column with that name, and write new test parts from what the file already has (L-039, repeated x2; guard: `scripts/check-changes.sh` reads every changed test script).
 - ALWAYS fix an error at its root cause, even if more than half of the code must be rewritten; NEVER use a bandage fix (workaround, extra retry, special case, longer timeout, hidden error); NEVER change the app's content (texts, data, rules, features, what users see) while fixing; ask Earvin first if a real fix would. [Earvin, 2026-12-10]
@@ -116,8 +116,8 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 ### L-002 · 2026-11-25 · Phone UI · [ui]
 - What happened: On phones most pages could not be reached; the top bar grew huge on short pages; the ☰ sheet sat under the bottom bar.
 - Root cause: No full menu on phones; wrapping flex rows stretch to min-h-screen; an overlay inside the sticky header was trapped in its layer.
-- Rule: ALWAYS give phones a ☰ menu to every page, use content-start on wrapping layouts, and portal full-screen overlays to document.body.
-- Check: At 320 and 360 px, screenshot short pages and tap every ☰ item.
+- Rule: ALWAYS give phones a ☰ menu to every page, use content-start on wrapping layouts, and portal full-screen overlays to document.body; ALWAYS put flex sizes meant for a side-by-side layout behind the same breakpoint as the row, never on the stacked phone version (merged L-013).
+- Check: At 320 and 360 px, screenshot short pages and tap every ☰ item; every section has height.
 
 ### L-003 · 2026-11-26 · Phone UI · [ui]
 - What happened: React error #418 (hydration) on My profile.
@@ -155,23 +155,18 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER trust a file path from the browser; check it in storage.objects (owner and folder) on the server.
 - Check: Try a fake path as a test user; it must be refused.
 
-### L-010 · 2026-11-26 · HR settings · [ui] · REPEATED x2 (see L-035; guard: text-fit scan, `scripts/e2e/pick-one.mjs`)
+### L-010 · 2026-11-26 · HR settings · [ui] · REPEATED x3 (see L-035; guard: text-fit scan, `scripts/e2e/pick-one.mjs`)
 - What happened: New settings screens showed "08:00 AN" (time cut) and a checklist dropdown ran past its card; long names were cut in dropdowns on phones.
 - Root cause: Time boxes too narrow for 16 px phone text; a row of fields with no wrap; long option text in a native dropdown on a 360 px screen.
 - Rule: ALWAYS give time boxes at least 9.5rem, let field rows wrap, and NEVER put long text in a phone dropdown (use wrapping choice buttons, or show the name only).
 - Check: node scripts/check-text-fits.mjs (all pages, then OPEN=1) prints PASS, and look at the 360 px screenshots too; the script alone missed problems (merged L-012).
+- Repeat 2026-12-14 (1.0.18): the new Customer service table was too cramped on a 1000 px screen (names broke in the middle of a word, a pill ran into the next column). The scan passed: it looks at 360 and 1280 px only. Seen on my own screenshot before publishing. Rule added: ALWAYS look at a new table or side-by-side layout at an in-between width too. Fix: the table shows from 1180 px, cards below. Guard: `node scripts/e2e/shots-cs-widths.mjs` (1000 and 1180 px).
 
 ### L-011 · 2026-11-26 · HR settings · [ui]
 - What happened: An empty gap appeared under every settings card title.
 - Root cause: Hidden inputs were wrapped in <span>s inside a flex column with gap, so each empty span added a gap.
 - Rule: ALWAYS put hidden inputs directly in the form (or a Fragment), NEVER inside an element in a gap layout.
 - Check: Screenshot the form and look for blank space under the title.
-
-### L-013 · 2026-11-26 · Calendar · [ui]
-- What happened: On phones the new calendar grid was invisible (zero height); only the side panel showed.
-- Root cause: flex-[3_1_0] (basis 0) meant for the side-by-side computer layout also applied in the stacked phone column, so the grid shrank to nothing.
-- Rule: ALWAYS put flex sizes for side-by-side layouts behind the same breakpoint as the row (e.g. min-[1100px]:flex-[3_1_0]), never on the stacked phone version.
-- Check: Screenshot the page at 360 px and confirm every section has height.
 
 ### L-014 · 2026-11-26 · Trial sign-in · [login]
 - What happened: One-time sign-in links for the testers said "expired or already used" in Chrome.
@@ -261,12 +256,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER write a root cause that is not proven by a test that turns the fault on and off; ALWAYS rebuild a fault on a small public test page first and trace it to the exact line before using test accounts.
 - Check: The lesson names the line or setting, and a test shows the fault with it and none without it (here: 5 to 7 of 10 saves blank before; 0 of 40 with the one line corrected).
 
-### L-032 · 2026-12-10 · Access · [setup]
-- What happened: Earvin's own Leader account had the HR and Finance switches off, while the two other Leaders had them on. He had to ask for it.
-- Root cause: The seed list created the owner's account with the level only, and nobody can change their own access in the app, so it stayed that way.
-- Rule: ALWAYS create the owner's account with every switch the owner should have, and ALWAYS read the access list back with the owner at go-live.
-- Check: The list of Leaders shows HR and Finance on for each; the owner's line in scripts/seed.ts has both.
-
 ### L-033 · 2026-12-10 · Framework upgrade · [setup]
 - What happened: During the move to Next 16, lint crashed (old settings format), the type check read leftover files of deleted test pages, and my trace lines in the framework copy did not show until the build cache was cleared.
 - Root cause: I ran the checks before reading the upgrade guide, and on top of an old build folder.
@@ -322,13 +311,14 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready; ALWAYS apply and publish back to back.
 - Check: The time between applying and the production deployment being Ready is a few minutes. Guard: `scripts/db-apply.sh` stops while src/ or messages/ differ from the live pages, until LIVE_OK="why the live pages are not affected" is given.
 
-### L-044 · 2026-12-10 · Release 1.0.12 · [testing] · REPEATED x3 (2026-12-11 twice; L-036 merged in)
+### L-044 · 2026-12-10 · Release 1.0.12 · [testing] · REPEATED x4 (2026-12-11 twice, 2026-12-14; L-036 merged in)
 - What happened: The older rental screen test failed twice although the app was right: it counted every number box on the figures page, and the new targets form added two.
 - Root cause: The check pointed at "all boxes on the page" instead of the one form it is about.
 - Rule: ALWAYS point a screen check at the one form or card it checks (its own data- hook); NEVER at every box, link or card of a page, at the page's source for a label (the app's text file travels with every page), or at a button an earlier step of the same test already used. ALWAYS take people's names and other data out of a wording check.
 - Check: `node scripts/e2e/rental-orders.mjs` and `node scripts/e2e/leader-day.mjs` print ALL PASS twice in a row; after adding a form or card to a page, run the older tests of that page before the new ones.
 - Repeat 2026-12-11 (1.0.13): the new My day test failed 3 checks although the app was right: at computer size it looked for a Nudge button the phone-size run had already used, and it searched the page source for the label "Needs follow-up". Guard: the corrected test, which reads data in the source and labels only on screen.
 - Repeat 2026-12-11 (1.0.16): the new Kiosk models test failed at computer size although the app was right: the page counted 986 kiosks because the phone-size pass had uploaded 3 made-up ones and left them there. Rule added: ALWAYS let each pass of a test remove what it made before the next pass starts. Guard: `scripts/e2e/kiosk-models.mjs` removes its made-up kiosks at the end of each pass, and each pass first compares the page's count with the table.
+- Repeat 2026-12-14 (1.0.18): the new Trash test waited for the "Move to Trash" button to be visible while it sits inside the closed "Edit" fold; the test stopped before its first check. Nothing wrong in the app. Rule added: ALWAYS open the fold a button sits in before waiting for it. Guard: the corrected `scripts/e2e/trash-confirm.mjs` (waits for the page heading, opens the fold, then looks for the button).
 
 ### L-045 · 2026-12-10 · Release 1.0.12 · [language]
 - What happened: My first Chinese texts for the new pages used other words than the rest of the app for kiosk, rentals and sales. Found on my own read-through, nothing published.
@@ -361,6 +351,18 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I ran it before the new version's note was in the database. The box reads its notes from there, and the note is applied only after publishing.
 - Rule: ALWAYS run a test that reads the release note after the note is applied (publish, apply the note, then test); NEVER before.
 - Check: `node scripts/e2e/whats-new.mjs` now stops at once with "STOP: the What's new note for version … is not in the database yet" (guard), and prints ALL PASS after the note is applied.
+
+### L-051 · 2026-12-14 · Release 1.0.18 · [testing]
+- What happened: The new Customer service screen test passed its checks and then stopped at its own clean-up; five made-up cases stayed in the live database for about a minute (owned by test accounts only, removed at once).
+- Root cause: The trail of a case is locked against deletion (a rule of the app), and removing a case removes its trail. I had read the rules of the case table but not those of the trail table under it, and had never run the clean-up before the timed test window.
+- Rule: ALWAYS read the rules (checks and triggers) of every table a test writes to, the tables under it included, and ALWAYS run a test's clean-up once on made-up rows before the timed window.
+- Check: `node scripts/e2e/cs-table.mjs` prints "made-up cases removed" after each pass and "the real data is as before". Guard: `scripts/e2e/clean-test-cases.sh` (made-up numbers and TEST- owners only, refuses anything else).
+
+### L-052 · 2026-12-14 · Release 1.0.18 · [testing]
+- What happened: The My day test failed 2 checks although the app was right: a real task fell due in the very minute between the test's "before" and "after" readings. And my screenshot helper opened the "Delete permanently" question on a real Trash item (I pressed Cancel; nothing changed).
+- Root cause: The test compared counts that include real data without checking that the real data stood still, and the helper pressed a button on whatever item came first instead of on a made-up one.
+- Rule: ALWAYS check in a before/after comparison on the live database that no real row moved between the two readings, and say "run again" when one did; NEVER press a button that can change a real record in a test, not even to cancel.
+- Check: `node scripts/e2e/leader-day.mjs` prints "RUN AGAIN: real task … became due" instead of a false FAIL (guard); `scripts/e2e/shots-cs-widths.mjs` presses nothing.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
@@ -485,3 +487,17 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Rule: ALWAYS take a new test account through first sign-in (privacy notice) before testing with it, and ALWAYS print each page's heading as a scan goes.
 - Check: scripts/check-text-fits.mjs prints one line per page with its heading; none says "no heading" or "404" for a page the role may open.
 - Archived 2026-12-14: merged into L-015 (its repeat line there has the same rule and guard: take a new test account through first sign-in, print each heading as a scan goes).
+
+### L-013 · 2026-11-26 · Calendar · [ui]
+- What happened: On phones the new calendar grid was invisible (zero height); only the side panel showed.
+- Root cause: flex-[3_1_0] (basis 0) meant for the side-by-side computer layout also applied in the stacked phone column, so the grid shrank to nothing.
+- Rule: ALWAYS put flex sizes for side-by-side layouts behind the same breakpoint as the row (e.g. min-[1100px]:flex-[3_1_0]), never on the stacked phone version.
+- Check: Screenshot the page at 360 px and confirm every section has height.
+- Archived 2026-12-14: merged into L-002 (same family: phone layout; its rule and check are there now).
+
+### L-032 · 2026-12-10 · Access · [setup]
+- What happened: Earvin's own Leader account had the HR and Finance switches off, while the two other Leaders had them on. He had to ask for it.
+- Root cause: The seed list created the owner's account with the level only, and nobody can change their own access in the app, so it stayed that way.
+- Rule: ALWAYS create the owner's account with every switch the owner should have, and ALWAYS read the access list back with the owner at go-live.
+- Check: The list of Leaders shows HR and Finance on for each; the owner's line in scripts/seed.ts has both.
+- Archived 2026-12-14: no longer applies: go-live is done and the access list was read back with the owner on 10 Dec 2026; the owner's line in scripts/seed.ts has both switches.

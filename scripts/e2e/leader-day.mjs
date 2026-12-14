@@ -91,10 +91,11 @@ try {
     const shot = async (name) => { if (SHOTS) await pg.screenshot({ path: `${SHOTS}/${name}-${W}.png`, fullPage: true }); };
     const row = (k) => `[data-leader-follow] [data-follow="${REFS[k]}"]`;
     try {
-      let t0 = null, p0 = null;
+      let t0 = null, p0 = null, read0 = 0;
       if (!made) {
         // ── Before the made-up tasks: the Leader's page is there, and we keep its numbers ──
         await openExact(pg, "/today", "[data-leader-story]");
+        read0 = Date.now();
         t0 = await tilesOf(pg); p0 = await personOf(pg, stf.id);
         console.log("before, tiles:", JSON.stringify(t0), "Test Staff:", JSON.stringify(p0));
         check(`${W} the Leader's My day has the story, five tiles, the follow-up list, projects, people and updates`,
@@ -113,6 +114,10 @@ try {
       // ── With the made-up tasks ──
       await openExact(pg, "/today", "[data-leader-story]");
       const t1 = await tilesOf(pg);
+      // A real task whose due time falls between the two readings would change the tiles by itself (seen 14 Dec 2026: one was due in that very minute).
+      // Then the comparison proves nothing: say so and stop, to be run again.
+      const moved = t0 ? await must(admin.from("tasks").select("ref").gt("ref", 0).is("deleted_at", null).gte("due_at", iso(read0 - 60000)).lte("due_at", iso(Date.now() + 60000))) : [];
+      if (moved.length) { console.log(`RUN AGAIN: real task ${moved.map((m) => `T-${m.ref}`).join(", ")} became due while the test was reading the tiles. Nothing is wrong with the app; the before/after comparison cannot be judged in this run.`); process.exitCode = 3; throw new Error("run again"); }
       if (t0) {
         const want = { follow: 12, overdue: 1, stale: 8, waiting: 1, done: 1 };
         for (const k of Object.keys(want)) check(`${W} tile "${k}" went up by ${want[k]}`, t1[k] - t0[k] === want[k], `${t0[k]} -> ${t1[k]}`);

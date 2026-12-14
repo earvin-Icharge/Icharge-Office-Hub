@@ -57,8 +57,8 @@ try {
       const meetingGone = async () => (await must(admin.from("meetings").select("deleted_at").eq("id", meeting.id)))[0]?.deleted_at ?? null;
 
       // ── A task: the question, and the three ways to say no ──
-      await openExact(pg, `/tasks/${task.id}`, ask);
-      await openEdit();
+      await openExact(pg, `/tasks/${task.id}`, "main h1");   // the button sits in the closed "Edit" fold: open the fold, then look for it
+      await openEdit(); await pg.waitForSelector(ask);
       check(`${W} task: the Trash button asks first (it cannot send the form by itself)`, (await pg.locator(ask).getAttribute("type")) === "button" && await pg.locator("form[data-trash-form] button[type=submit], form[data-trash-form] button:not([type])").count() === 0);
       posts = 0;
       await pg.click(ask);
@@ -97,8 +97,8 @@ try {
       check(`${W} Trash: "Delete permanently" in the question removes it for good`, erased.get("ok") === "1" && await count(admin.from("tasks").select("id", { count: "exact", head: true }).eq("id", task.id)) === 0, erased.toString());
 
       // ── A meeting ──
-      await openExact(pg, `/meetings/${meeting.id}`, ask);
-      await openEdit();
+      await openExact(pg, `/meetings/${meeting.id}`, "main h1");
+      await openEdit(); await pg.waitForSelector(ask);
       posts = 0;
       await pg.click(ask);
       check(`${W} meeting: the question opens and names the meeting`, await shown() && (await pg.locator(box).innerText()).includes(MEETING));
