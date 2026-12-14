@@ -54,3 +54,16 @@ export async function clickAndWaitResult(pg, selector) {
 export async function redrawn(pg, ms = 8000) {
   return pg.locator("p[role=status], p[role=alert]").first().waitFor({ timeout: ms }).then(() => true, () => false);
 }
+
+/**
+ * The text of everything a selector matches, as a list. Stops the test when one of them is not on screen (for example inside a closed
+ * fold): text that is not shown reads as empty and makes a right page look wrong. Open the fold first, then read (LESSONS L-044).
+ */
+export async function seenText(pg, selector) {
+  const all = pg.locator(selector), out = [];
+  for (let i = 0; i < await all.count(); i++) {
+    if (!(await all.nth(i).isVisible())) throw new Error(`STOP: "${selector}" is not on screen (inside a closed fold?). Open it first, then read it.`);
+    out.push(await all.nth(i).innerText());
+  }
+  return out;
+}
