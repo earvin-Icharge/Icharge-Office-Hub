@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { BusinessPill } from "@/components/BusinessPill";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
 import { Pill, PriorityLabel, TaskStatusPill } from "@/components/Pills";
@@ -35,6 +36,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const { id } = await params;
   const sp = await searchParams;
   const t = await getTranslations("tasks");
+  const tc = await getTranslations("common.confirm");
   const tl = await getTranslations("leave");
   const format = await getFormatter();
   const when = (d: string) => format.dateTime(new Date(d), { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -245,7 +247,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
                 {!["done", "cancelled"].includes(task.status) && (
                   <form action={setTaskStatus}><input type="hidden" name="id" value={task.id} /><input type="hidden" name="status" value="cancelled" /><button className={danger}>{t("cancelTask")}</button></form>
                 )}
-                <form action={deleteTask}><input type="hidden" name="id" value={task.id} /><button className={danger}>{t("delete")}</button></form>
+                <form action={deleteTask} data-trash-form><input type="hidden" name="id" value={task.id} /><ConfirmButton label={t("delete")} className={danger} title={tc("trashTitle")} body={tc("trashBody", { name: task.title })} yes={tc("trashYes")} no={tc("cancel")} /></form>
               </div>
             </details>
           )}

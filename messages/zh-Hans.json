@@ -10,7 +10,16 @@
     "comingSoonLater": "此页面将在计划的后续步骤中完成。",
     "backToMyDay": "返回我的一天",
     "chargeTip": "充电小贴士：",
-    "chargeTipText": "请在 4 小时内确认新任务。"
+    "chargeTipText": "请在 4 小时内确认新任务。",
+    "confirm": {
+      "trashTitle": "移到回收站？",
+      "trashBody": "“{name}”将被移到回收站。领导可以在 30 天内恢复。",
+      "trashYes": "是，移到回收站",
+      "foreverTitle": "永久删除？",
+      "foreverBody": "“{name}”将被永久删除，无法恢复。",
+      "foreverYes": "是，永久删除",
+      "cancel": "取消"
+    }
   },
   "business": {
     "label": "业务",
@@ -177,7 +186,9 @@
       "more": "再显示 {n, number} 项任务",
       "projectsTitle": "项目",
       "allProjects": "全部项目",
-      "projectsHelp": "已过期和有风险的项目排在最前。有风险是指：有逾期任务，或有进行中的任务但已 {days} 个工作日没有进展。",
+      "projectsHelp": "按项目负责人归类；有已过期或有风险项目的人排在最前。有风险是指：有逾期任务，或有进行中的任务但已 {days} 个工作日没有进展。",
+      "noOwner": "没有负责人",
+      "ownerCount": "{n, number} 个项目",
       "h": {"late": "已过截止日期", "risk": "有风险", "ok": "进度正常", "empty": "暂无任务", "hold": "暂停"},
       "pOverdueTasks": "{n, number} 项任务已逾期",
       "pQuiet": "已 {n} 个工作日没有进展",
@@ -953,7 +964,8 @@
       "amount": "金额（₱）",
       "business": "业务",
       "message": "客户反映的内容",
-      "owner": "负责人"
+      "owner": "负责人",
+      "uid": "客户 UID"
     },
     "create": "创建工单",
     "ref": "工单 #{ref}",
@@ -1010,9 +1022,30 @@
       "msg": "已加入处理记录。",
       "refund": "退款申请已发给财务。",
       "ops": "已转给 {dept}。",
-      "status": "状态已更新。"
+      "status": "状态已更新。",
+      "uid": "客户 UID 已保存。"
     },
-    "internalNote": "Office Hub 不会联系客户。请在此记录客户流程中已完成的事项（例如客户评分）。"
+    "internalNote": "Office Hub 不会联系客户。请在此记录客户流程中已完成的事项（例如客户评分）。",
+    "v": {
+      "searchLabel": "搜索客户 UID、工单号、订单号或设备编号",
+      "search": "搜索",
+      "clear": "清除",
+      "allTypes": "全部工单类型",
+      "everyone": "所有人",
+      "overdueOnly": "只看已逾期",
+      "searching": "在全部工单中查找，包括已解决的",
+      "count": "{n, number} 个工单",
+      "noMatch": "没有符合的工单。请检查 UID，或点“清除”。",
+      "cCase": "工单",
+      "cStatus": "状态",
+      "cDue": "截止时间",
+      "cLast": "最近更新",
+      "cNotes": "备注",
+      "overdue": "已逾期",
+      "done": "已完成",
+      "saveUid": "保存 UID",
+      "uidHelp": "客户在 iCharge 应用中的编号，例如 U00057843。"
+    }
   },
   "hr": {
     "employees": "员工",

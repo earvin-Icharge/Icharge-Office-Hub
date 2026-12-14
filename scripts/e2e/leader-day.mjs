@@ -69,9 +69,11 @@ const before = await real();
 console.log("before:", JSON.stringify(before));
 
 // What the real projects must show, worked out here from the tables themselves.
-const running = await must(admin.from("projects").select("id, name").is("deleted_at", null).in("status", ["planning", "active", "on_hold"]));
-const projTasks = running.length ? await must(admin.from("tasks").select("project_id, status").is("deleted_at", null).in("project_id", running.map((p) => p.id))) : [];
-const progress = (id) => { const mine = projTasks.filter((t) => t.project_id === id && t.status !== "cancelled"); return { total: mine.length, done: mine.filter((t) => t.status === "done").length }; };
+const running = await must(admin.from("projects").select("id, name, owner_id").is("deleted_at", null).in("status", ["planning", "active", "on_hold"]));
+// Since 1.0.18 the projects are short lines filed under each project owner: who owns how many, from the tables themselves.
+const ownerNames = Object.fromEntries((running.length ? await must(admin.from("profiles").select("id, name").in("id", [...new Set(running.map((p) => p.owner_id).filter(Boolean))])) : []).map((p) => [p.id, p.name]));
+const ownerOf = (p) => (p.owner_id ? ownerNames[p.owner_id] ?? "" : "");
+const wantOwners = {}; for (const p of running) wantOwners[ownerOf(p)] = (wantOwners[ownerOf(p)] ?? 0) + 1;
 
 const b = await chromium.launch();
 const tilesOf = (pg) => pg.locator("[data-leader-tiles] [data-tile]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-tile"), Number(e.querySelector("[data-n]").textContent)])));
@@ -139,14 +141,23 @@ try {
       check(`${W} latest updates show the owner's comment and a new task`, await pg.locator('[data-leader-updates] [data-update="comment"]', { hasText: "TEST still working on it" }).count() === 1
         && await pg.locator('[data-leader-updates] [data-update="created"]', { hasText: "TEST follow F fine" }).count() === 1);
       const cards = await pg.locator("[data-leader-projects] [data-project]").count();
-      check(`${W} projects: one card for each running project`, cards === running.length, `${cards} / ${running.length}`);
+      check(`${W} projects: one short line for each running project`, cards === running.length, `${cards} / ${running.length}`);
       const okCards = await pg.locator('[data-leader-projects] [data-project="ok"]').count(), emptyCards = await pg.locator('[data-leader-projects] [data-project="empty"]').count();
-      check(`${W} the story counts the projects the way the cards show them (LESSONS L-046)`, (await text("[data-leader-story] p")).includes(`${okCards} on track, ${emptyCards} with no tasks yet`), `${okCards} on track, ${emptyCards} with no tasks yet`);
-      const withTasks = running.find((p) => progress(p.id).total > 0);
-      if (withTasks) {
-        const pr = progress(withTasks.id), cardText = await text(`[data-leader-projects] [data-project]:has(a[href="/projects/${withTasks.id}"])`);
-        check(`${W} projects: progress of a real project is right`, cardText.includes(`${pr.done} of ${pr.total} tasks done`) && cardText.includes(`${Math.round((pr.done / pr.total) * 100)}%`), `${pr.done} of ${pr.total}`);
-      }
+      check(`${W} the story counts the projects the way the lines show them (LESSONS L-046)`, (await text("[data-leader-story] p")).includes(`${okCards} on track, ${emptyCards} with no tasks yet`), `${okCards} on track, ${emptyCards} with no tasks yet`);
+      // Filed under each project owner (owner's request, 14 Dec 2026).
+      const groups = await pg.locator("[data-leader-projects] [data-owner]").evaluateAll((els) => els.map((e) => ({ owner: e.getAttribute("data-owner"), n: Number(e.getAttribute("data-owner-n")), lines: e.querySelectorAll("[data-project]").length,
+        said: e.firstElementChild?.textContent ?? "", more: e.querySelector("details[data-projects-more]")?.getAttribute("data-projects-more") ?? null, links: [...e.querySelectorAll("[data-project] a")].map((a) => a.getAttribute("href")) })));
+      const gotOwners = Object.fromEntries(groups.map((g) => [g.owner, g.n]));
+      const sortKeys = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+      check(`${W} projects: one group for each project owner, with that owner's number of projects`, sortKeys(gotOwners) === sortKeys(wantOwners), `${groups.length} owners, ${groups.reduce((n, g) => n + g.n, 0)} projects`);
+      check(`${W} projects: each group shows as many lines as its number says (LESSONS L-046)`, groups.every((g) => g.lines === g.n && g.said.includes(`${g.n} project`)), groups.map((g) => `${g.lines}/${g.n}`).join(" "));
+      check(`${W} projects: "Show N more" under an owner says how many are folded away`, groups.every((g) => (g.n > 6 ? Number(g.more) === g.n - 6 : g.more === null)), groups.map((g) => g.more ?? "-").join(" "));
+      check(`${W} projects: every project sits under its own owner`, running.every((p) => groups.find((g) => g.owner === ownerOf(p))?.links.includes(`/projects/${p.id}`)));
+      const lines = await pg.locator("[data-leader-projects] [data-project]").evaluateAll((els) => els.map((e) => ({ title: e.querySelector("a")?.textContent ?? "", tag: e.querySelector("[data-project-tag]")?.textContent ?? "", all: e.textContent ?? "" })));
+      check(`${W} projects: a line is the title and a small status tag, nothing else`, lines.length > 0 ? lines.every((l) => l.title && l.tag && l.all === l.title + l.tag) : true, lines[0] ? `${lines[0].title.slice(0, 30)} | ${lines[0].tag}` : "no projects");
+      check(`${W} projects: every title is the project's own name`, running.every((p) => lines.some((l) => l.title === p.name)));
+      const inPage = await pg.locator("[data-leader-projects] [data-owner]").evaluateAll((els, w) => els.every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= w + 1; }), W);
+      check(`${W} projects: every owner box stays inside the page`, inPage);
       check(`${W} the Leader's own tasks are one tap away`, await pg.locator('details[data-leader-mine] a', { hasText: "TEST follow G" }).count() >= 1 && (await text("details[data-leader-mine] summary")).includes("1 due today"), await text("details[data-leader-mine] summary"));
       check(`${W} My day does not scroll sideways (everything opened)`, !(await sideways()));
       await shot("leader-day-open");

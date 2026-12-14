@@ -9,7 +9,7 @@ import { TimerPill } from "@/components/TimerPill";
 import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
-import { addMessage, requestRefund, sendToOps, setCaseStatus, setRating } from "../actions";
+import { addMessage, requestRefund, sendToOps, setCaseStatus, setCaseUid, setRating } from "../actions";
 import { QuickReplyBox } from "./QuickReplyBox";
 
 export const metadata = { title: "Case" };
@@ -113,6 +113,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
           <section className={card} aria-label={t("customerBox")}>
             <h2 className="text-base font-bold">{t("customerBox")}</h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+              <dt className="text-muted">{t("f.uid")}</dt><dd className="font-semibold [overflow-wrap:anywhere]" data-case-uid>{c.customer_uid ?? "—"}</dd>
               <dt className="text-muted">{t("f.customer")}</dt><dd className="font-semibold">{c.customer_name ?? "—"}</dd>
               <dt className="text-muted">{t("f.mobile")}</dt><dd>{c.customer_mobile ?? "—"}</dd>
               <dt className="text-muted">{t("f.order")}</dt><dd>{c.order_no ?? "—"}</dd>
@@ -122,6 +123,15 @@ export default async function CasePage({ params, searchParams }: { params: Promi
               <dt className="text-muted">{t("f.owner")}</dt><dd>{name(c.owner_id)}</dd>
               {c.rating != null && <><dt className="text-muted">{t("rating")}</dt><dd>{c.rating}/5</dd></>}
             </dl>
+            {canWork && (
+              <form action={setCaseUid} data-uid-form className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+                <input type="hidden" name="id" value={id} />
+                <label className="flex min-w-0 flex-[1_1_150px] flex-col gap-1 text-xs font-semibold">{t("f.uid")}
+                  <input name="customer_uid" defaultValue={c.customer_uid ?? ""} autoComplete="off" autoCapitalize="characters" maxLength={40} placeholder="U00057843" className={`${field} font-normal`} />
+                </label>
+                <button className={`${btn} border border-field bg-white`}>{t("v.saveUid")}</button>
+              </form>
+            )}
           </section>
           {issue && <section className={card}><h2 className="text-base font-bold">{t("issue")}</h2><Link href={`/issues/${issue.id}`} className="text-sm font-semibold text-leaf">ISS-{issue.ref} {issue.title}</Link><span className="text-xs text-muted">{issue.status}</span></section>}
           {(refunds ?? []).length > 0 && (

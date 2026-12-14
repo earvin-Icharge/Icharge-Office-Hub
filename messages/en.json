@@ -10,7 +10,16 @@
     "comingSoonLater": "This page is built in a later step of the plan.",
     "backToMyDay": "Back to My day",
     "chargeTip": "Charge tip:",
-    "chargeTipText": "Acknowledge new tasks within 4 hours."
+    "chargeTipText": "Acknowledge new tasks within 4 hours.",
+    "confirm": {
+      "trashTitle": "Move to the Trash?",
+      "trashBody": "“{name}” will be moved to the Trash. A Leader can bring it back within 30 days.",
+      "trashYes": "Yes, move to Trash",
+      "foreverTitle": "Delete permanently?",
+      "foreverBody": "“{name}” will be deleted for good. This cannot be undone.",
+      "foreverYes": "Yes, delete permanently",
+      "cancel": "Cancel"
+    }
   },
   "business": {
     "label": "Business",
@@ -177,7 +186,9 @@
       "more": "{n, plural, one {Show # more task} other {Show # more tasks}}",
       "projectsTitle": "Projects",
       "allProjects": "All projects",
-      "projectsHelp": "Late and at-risk projects first. At risk means: it has overdue tasks, or open tasks and nothing moved for {days} working days.",
+      "projectsHelp": "Filed under each project owner; people with a late or at-risk project come first. At risk means: it has overdue tasks, or open tasks and nothing moved for {days} working days.",
+      "noOwner": "No owner",
+      "ownerCount": "{n, plural, one {# project} other {# projects}}",
       "h": {"late": "Past its due date", "risk": "At risk", "ok": "On track", "empty": "No tasks yet", "hold": "On hold"},
       "pOverdueTasks": "{n, plural, one {# overdue task} other {# overdue tasks}}",
       "pQuiet": "Nothing moved for {n} working days",
@@ -953,7 +964,8 @@
       "amount": "Amount (₱)",
       "business": "Business",
       "message": "What the customer said",
-      "owner": "Owner"
+      "owner": "Owner",
+      "uid": "Customer UID"
     },
     "create": "Create case",
     "ref": "Case #{ref}",
@@ -1010,9 +1022,30 @@
       "msg": "Added to the trail.",
       "refund": "Refund request sent to Finance.",
       "ops": "Sent to {dept}.",
-      "status": "Status updated."
+      "status": "Status updated.",
+      "uid": "Customer UID saved."
     },
-    "internalNote": "Office Hub never contacts customers. Record here what was done in the customer process (e.g. the customer's rating)."
+    "internalNote": "Office Hub never contacts customers. Record here what was done in the customer process (e.g. the customer's rating).",
+    "v": {
+      "searchLabel": "Search customer UID, case, order or Kiosk ID",
+      "search": "Search",
+      "clear": "Clear",
+      "allTypes": "All case types",
+      "everyone": "Everyone",
+      "overdueOnly": "Overdue only",
+      "searching": "looking in every case, solved ones too",
+      "count": "{n, plural, one {# case} other {# cases}}",
+      "noMatch": "No case matches. Check the UID, or tap Clear.",
+      "cCase": "Case",
+      "cStatus": "Status",
+      "cDue": "Due date",
+      "cLast": "Last update",
+      "cNotes": "Notes",
+      "overdue": "Overdue",
+      "done": "Done",
+      "saveUid": "Save UID",
+      "uidHelp": "The customer's number in the iCharge app, for example U00057843."
+    }
   },
   "hr": {
     "employees": "Employees",

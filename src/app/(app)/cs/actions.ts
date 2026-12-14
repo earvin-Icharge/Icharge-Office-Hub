@@ -12,7 +12,7 @@ const back = (path: string, error: { message: string } | null, ok: string): neve
 const rpc = async (fn: string, args: Record<string, unknown>) => (await createClient()).rpc(fn, args);
 
 export async function createCase(f: FormData) {
-  const { data, error } = await rpc("create_case", { p: Object.fromEntries(["channel", "type_code", "customer_name", "customer_mobile", "order_no", "kiosk_id", "location", "amount", "business", "message", "owner_id"].map((k) => [k, s(f, k)])) });
+  const { data, error } = await rpc("create_case", { p: Object.fromEntries(["channel", "type_code", "customer_uid", "customer_name", "customer_mobile", "order_no", "kiosk_id", "location", "amount", "business", "message", "owner_id"].map((k) => [k, s(f, k)])) });
   if (error) redirect(`/cs/new?error=${encodeURIComponent(error.message)}`);
   redirect(`/cs/${data}?ok=created`);
 }
@@ -24,6 +24,10 @@ export async function addMessage(f: FormData) {
 export async function setCaseStatus(f: FormData) {
   const id = s(f, "id");
   back(`/cs/${id}`, (await rpc("set_case_status", { p_case: id, p_status: s(f, "status") })).error, "status");
+}
+export async function setCaseUid(f: FormData) {
+  const id = s(f, "id");
+  back(`/cs/${id}`, (await rpc("set_case_uid", { p_case: id, p_uid: s(f, "customer_uid") })).error, "uid");
 }
 export async function setRating(f: FormData) {
   const id = s(f, "id");

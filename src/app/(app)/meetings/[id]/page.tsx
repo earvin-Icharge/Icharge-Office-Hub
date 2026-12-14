@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { Flash } from "@/components/Flash";
 import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
@@ -21,6 +22,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   const sp = await searchParams;
   const t = await getTranslations("meetings");
+  const tc = await getTranslations("common.confirm");
   const tt = await getTranslations("tasks");
   const tb = await getTranslations("business");
   const format = await getFormatter();
@@ -72,7 +74,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
           <details className={card}>
             <summary className="cursor-pointer text-sm font-bold">{t("edit")}</summary>
             <MeetingForm me={viewer.id} meeting={{ ...m, attendees: (att ?? []).map((a) => a.profile_id) }} />
-            <form action={deleteMeeting} className="border-t border-line pt-3"><input type="hidden" name="id" value={id} /><button className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger">{t("delete")}</button></form>
+            <form action={deleteMeeting} data-trash-form className="border-t border-line pt-3"><input type="hidden" name="id" value={id} /><ConfirmButton label={t("delete")} className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger" title={tc("trashTitle")} body={tc("trashBody", { name: m.title })} yes={tc("trashYes")} no={tc("cancel")} /></form>
           </details>
         </aside>
       </div>

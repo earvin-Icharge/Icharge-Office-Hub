@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Battery } from "@/components/Battery";
 import { BusinessPill } from "@/components/BusinessPill";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
 import { Pill } from "@/components/Pills";
@@ -28,6 +29,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   const sp = await searchParams;
   const t = await getTranslations("projects");
+  const tc = await getTranslations("common.confirm");
   const format = await getFormatter();
   const supabase = await createClient();
   const { data: p } = await supabase.from("projects").select("*").eq("id", id).is("deleted_at", null).maybeSingle();
@@ -119,7 +121,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <details className={card}>
               <summary className="cursor-pointer text-sm font-bold">{t("edit")}</summary>
               <ProjectForm me={viewer.id} project={{ ...p, members: (members ?? []).map((m) => m.profile_id), departments: (depts ?? []).map((x) => x.department_id) }} />
-              <form action={deleteProject} className="border-t border-line pt-3"><input type="hidden" name="id" value={id} /><button className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger">{t("delete")}</button></form>
+              <form action={deleteProject} data-trash-form className="border-t border-line pt-3"><input type="hidden" name="id" value={id} /><ConfirmButton label={t("delete")} className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger" title={tc("trashTitle")} body={tc("trashBody", { name: p.name })} yes={tc("trashYes")} no={tc("cancel")} /></form>
             </details>
           )}
         </aside>

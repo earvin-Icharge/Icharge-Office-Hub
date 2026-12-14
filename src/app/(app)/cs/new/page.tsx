@@ -27,6 +27,7 @@ export default async function NewCasePage({ searchParams }: { searchParams: Prom
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <fieldset className={`${label} sm:col-span-2`}><legend className="mb-1.5">{t("f.type")}</legend><ChoiceList name="type_code" required options={(types ?? []).map((x) => ({ value: x.code, label: viewer.language === "zh-Hans" ? x.name_zh : x.name_en }))} /></fieldset>
           <label className={label}>{t("f.channel")}<select name="channel" required className={field}>{["hotline", "viber", "facebook", "app", "email", "walkin"].map((x) => <option key={x} value={x}>{t(`channel.${x}`)}</option>)}</select></label>
+          <label className={label}>{t("f.uid")}<input name="customer_uid" autoComplete="off" autoCapitalize="characters" maxLength={40} placeholder="U00057843" className={field} /><span className="text-xs font-normal text-muted">{t("v.uidHelp")}</span></label>
           <label className={label}>{t("f.customer")}<input name="customer_name" autoComplete="off" className={field} /></label>
           <label className={label}>{t("f.mobile")}<input name="customer_mobile" type="tel" autoComplete="off" className={field} /></label>
           <label className={label}>{t("f.order")}<input name="order_no" className={field} /></label>

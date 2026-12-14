@@ -44,7 +44,7 @@ try {
       const noShort = (v, where) => check(`${W} ${where}: no "Ops" short form`, !/\bOps\b/.test(v.main.replaceAll(dept, "")), (v.main.match(/.{0,25}\bOps\b.{0,25}/) ?? [""])[0]);
 
       await openExact(pg, "/cs?tab=all", "main h1");
-      let v = await look("main li span");
+      let v = await look(W >= 900 ? "[data-cs-table] td span" : "[data-cs-cards] li span");   // since 1.0.18: a table on computer screens, cards on phones
       check(`${W} case list: the status shows "${dept}"`, v.found && v.inside, v.text);
       check(`${W} case list: the page does not scroll sideways`, !v.sideways);
       noShort(v, "case list");

@@ -13,7 +13,7 @@ const card = "flex min-w-0 flex-col gap-3 rounded-[14px] border border-line bg-w
 const more = "min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-leaf";
 const EDGE: Record<FollowReason, string> = { overdue: "border-l-danger", stale: "border-l-warn", waiting: "border-l-warn", requested: "border-l-warn", unack: "border-l-warn", review: "border-l-sage" };
 const HEALTH: Record<ProjectHealth, string> = { late: "bg-danger-soft text-danger", risk: "bg-warn-soft text-warn", ok: "bg-charge-soft text-leaf", empty: "bg-company-soft text-ink-2", hold: "bg-company-soft text-ink-2" };
-const HEALTH_EDGE: Record<ProjectHealth, string> = { late: "border-t-danger", risk: "border-t-warn", ok: "border-t-charge", empty: "border-t-line", hold: "border-t-line" };
+const HEALTH_RANK: Record<ProjectHealth, number> = { late: 0, risk: 1, ok: 2, empty: 3, hold: 4 };
 /** How many lines stay open before "Show N more". */
 const OPEN_FOLLOW = 8, OPEN_PROJECTS = 6, OPEN_PEOPLE = 8, OPEN_UPDATES = 6;
 
@@ -96,27 +96,17 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
     </li>
   );
 
-  const projectCard = (p: ProjectRow) => {
-    const pct = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
-    const note = p.health === "risk" ? (p.overdue > 0 ? t("pOverdueTasks", { n: p.overdue }) : t("pQuiet", { n: p.quiet_days })) : p.health === "late" && p.overdue > 0 ? t("pOverdueTasks", { n: p.overdue }) : null;
-    return (
-      <li key={p.id} data-project={p.health} className={`flex min-w-0 flex-col gap-2 rounded-[12px] border border-t-4 border-line bg-white p-3.5 ${HEALTH_EDGE[p.health]}`}>
-        <span className="flex flex-wrap items-start justify-between gap-2">
-          <Link href={`/projects/${p.id}`} className="min-w-0 text-[15px] font-semibold text-forest [overflow-wrap:anywhere] hover:underline">{p.name}</Link>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${HEALTH[p.health]}`}>{t(`h.${p.health}`)}</span>
-        </span>
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted"><BusinessPill business={p.business} /><span className="min-w-0 [overflow-wrap:anywhere]">{p.owner ?? "—"}</span></span>
-        {p.total > 0 && (
-          <>
-            <span role="img" aria-label={`${pct}%`} className="block h-2.5 rounded-full bg-paper ring-1 ring-charge-line"><span className="block h-full rounded-full bg-charge" style={{ width: `${pct}%` }} /></span>
-            <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]"><span>{tp("progress", { done: p.done, total: p.total })}</span><b>{pct}%</b></span>
-          </>
-        )}
-        {note && <span className={`text-[13px] font-semibold ${p.health === "late" ? "text-danger" : "text-warn"}`}>{note}</span>}
-        <span className="text-xs text-muted [overflow-wrap:anywhere]">{p.due_date ? tp("due", { date: day(p.due_date) }) : t("noDue")} · {t("pLast", { date: day(p.last_at) })}</span>
-      </li>
-    );
-  };
+  // Projects, small and filed under each project owner (owner's request, 14 Dec 2026): one short line per project, its title and a small status tag.
+  // Owners with a late or at-risk project come first, then by name; projects with no owner last. Inside an owner the database's order stays (late and at risk first).
+  const projectLine = (p: ProjectRow) => (
+    <li key={p.id} data-project={p.health} className="flex items-start justify-between gap-2 border-t border-line py-2 first:border-t-0 first:pt-0 last:pb-0">
+      <Link href={`/projects/${p.id}`} className="min-w-0 text-sm font-semibold text-forest [overflow-wrap:anywhere] hover:underline">{p.name}</Link>
+      <span data-project-tag className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-bold ${HEALTH[p.health]}`}>{t(`h.${p.health}`)}</span>
+    </li>
+  );
+  const owners = [...d.projects.reduce((m, p) => m.set(p.owner ?? "", [...(m.get(p.owner ?? "") ?? []), p]), new Map<string, ProjectRow[]>())]
+    .map(([owner, list]) => ({ owner, list, worst: Math.min(...list.map((p) => HEALTH_RANK[p.health])) }))
+    .sort((x, y) => (x.owner === "" ? 1 : 0) - (y.owner === "" ? 1 : 0) || x.worst - y.worst || x.owner.localeCompare(y.owner));
 
   const stat = (key: string, n: number, label: string, tone: string) => <span className={`inline-flex items-baseline gap-1 rounded-md px-2 py-1 text-xs ${tone}`}><b data-stat={key} className="text-sm">{n}</b>{label}</span>;
   const personLine = (p: PersonRow) => (
@@ -200,7 +190,19 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-[17px] font-bold">{t("projectsTitle")}</h2><Link href="/projects" className="text-sm font-semibold text-leaf">{t("allProjects")} →</Link></div>
         <p className="text-sm text-muted">{t("projectsHelp", { days })}</p>
         {d.projects.length === 0 ? <p className="text-sm text-muted">{t("projectsNone")}</p>
-          : fold(d.projects, OPEN_PROJECTS, projectCard, "grid grid-cols-1 gap-2.5 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-3", (n) => t("moreProjects", { n }), "data-projects-more")}
+          : (
+            <ul className="grid grid-cols-1 items-start gap-2.5 min-[700px]:grid-cols-2 min-[1100px]:grid-cols-3">
+              {owners.map((g) => (
+                <li key={g.owner} data-owner={g.owner} data-owner-n={g.list.length} className="flex min-w-0 flex-col gap-2 rounded-[12px] border border-line bg-paper p-3.5">
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <b className="min-w-0 text-[15px] [overflow-wrap:anywhere]">{g.owner || t("noOwner")}</b>
+                    <span className="text-xs text-muted">{t("ownerCount", { n: g.list.length })}</span>
+                  </span>
+                  <div className="rounded-[10px] bg-white px-3 py-2.5">{fold(g.list, OPEN_PROJECTS, projectLine, "flex flex-col", (n) => t("moreProjects", { n }), "data-projects-more")}</div>
+                </li>
+              ))}
+            </ul>
+          )}
       </section>
 
       <div className="flex flex-wrap items-start gap-5">
