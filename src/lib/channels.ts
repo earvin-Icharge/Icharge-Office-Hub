@@ -20,4 +20,4 @@ export async function sendEmail(to: string, subject: string, text: string) {
 }
 
 /** Kinds that stay in the app (bell + push) only; everything else may also go by email (spec 7). */
-export const APP_ONLY_KINDS = new Set(["task_comment", "task_done", "task_accepted", "task_cancelled", "task_reassigned", "task_request_decided", "mention"]);
+export const APP_ONLY_KINDS = new Set(["task_comment", "task_done", "task_accepted", "task_cancelled", "task_reassigned", "task_request_decided", "task_due_changed", "mention"]);

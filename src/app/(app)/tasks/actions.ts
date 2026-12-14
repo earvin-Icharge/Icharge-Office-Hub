@@ -49,6 +49,21 @@ export async function updateTask(f: FormData) {
   back(id, r, "saved");
 }
 
+/**
+ * The task's owner moves the due date (the team's request and the owner's answer, 14 Dec 2026; version 1.0.21). The one who
+ * assigned it is told and the history keeps both dates. The one who assigned it, and a Leader, change it under "Edit task".
+ */
+export async function setTaskDue(f: FormData) {
+  const id = s(f, "id");
+  const due = fromManilaInput(s(f, "due_at"));
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: warn } = user && due ? await supabase.rpc("leave_conflict", { p_owner: user.id, p_due: due }) : { data: null };
+  const r = await supabase.rpc("set_task_due", { p_id: id, p_due: due });
+  if (!r.error && warn) { revalidatePath(`/tasks/${id}`); redirect(`/tasks/${id}?ok=due&warn=${encodeURIComponent(String(warn))}`); }
+  back(id, r, "due");
+}
+
 export async function acknowledgeTask(f: FormData) {
   const id = s(f, "id");
   back(id, await (await createClient()).rpc("acknowledge_task", { p_id: id }), "ack");

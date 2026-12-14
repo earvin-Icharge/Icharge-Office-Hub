@@ -13,7 +13,7 @@ import { isOverdue } from "@/lib/tasks";
 import { toManilaInput } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 import {
-  acknowledgeTask, addChecklistItem, addComment, decideTaskRequest, deleteTask, reviewTask, setTaskStatus, toggleChecklist, updateTask,
+  acknowledgeTask, addChecklistItem, addComment, decideTaskRequest, deleteTask, reviewTask, setTaskDue, setTaskStatus, toggleChecklist, updateTask,
 } from "../actions";
 
 export const metadata = { title: "Task" };
@@ -63,6 +63,8 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const isLeader = viewer.level === "leader";
   const canEdit = isAssigner || isLeader;
   const canWork = (isOwner || canEdit) && task.assign_state === "accepted" && !["done", "cancelled"].includes(task.status);
+  // The person doing the task may move its due date (version 1.0.21); whoever can edit the task does that under "Edit task".
+  const canMoveDue = isOwner && !canEdit && task.assign_state === "accepted" && !["done", "cancelled"].includes(task.status);
   const historyValue = (field: string, v: string | null) =>
     !v ? "—" : field === "owner_id" ? name(v) : field === "status" ? (t.has(`status.${v}`) ? t(`status.${v}`) : v) : field === "priority" ? t(`priority.${v}`)
       : field.endsWith("_at") ? when(v) : v.length > 60 ? `${v.slice(0, 60)}…` : v;
@@ -204,10 +206,21 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted">{t("owner")}</dt><dd className="font-semibold">{task.owner?.name}</dd>
               <dt className="text-muted">{t("assignedBy")}</dt><dd>{task.assigner?.name}</dd>
-              <dt className="text-muted">{t("due")}</dt><dd className={isOverdue(task) ? "font-semibold text-danger" : ""}>{when(task.due_at)}</dd>
+              <dt className="text-muted">{t("due")}</dt><dd data-task-due={task.due_at} className={isOverdue(task) ? "font-semibold text-danger" : ""}>{when(task.due_at)}</dd>
               <dt className="text-muted">{t("project")}</dt><dd>{task.project ? <Link className="text-leaf" href={`/projects/${task.project.id}`}>{task.project.name}</Link> : "—"}</dd>
               <dt className="text-muted">{t("watchers")}</dt><dd>{(watchers ?? []).map((w) => name(w.profile_id)).join(", ") || "—"}</dd>
             </dl>
+            {canMoveDue && (
+              <details data-due-fold>
+                <summary className="w-fit cursor-pointer text-sm font-semibold text-leaf">{t("changeDue")}</summary>
+                <form action={setTaskDue} data-due-form className="mt-2 flex flex-col gap-2">
+                  <input type="hidden" name="id" value={task.id} />
+                  <label className="flex flex-col gap-1 text-xs font-semibold">{t("newDue")}<input type="datetime-local" name="due_at" required defaultValue={toManilaInput(task.due_at)} className={`${field} min-w-[9.5rem]`} /></label>
+                  <p className="text-xs text-muted">{t("changeDueHelp", { name: task.assigner?.name ?? "—" })}</p>
+                  <button className={`${plain} w-fit`}>{t("saveDue")}</button>
+                </form>
+              </details>
+            )}
             <p className="text-xs text-muted">{task.acknowledged_at ? t("acknowledged", { date: when(task.acknowledged_at) }) : t("notAcknowledged")}</p>
             {task.status === "waiting" && task.waiting_on && <p className="text-sm text-[#92400E]">{t("waitingLabel", { what: task.waiting_on })}</p>}
             {task.follow_up_at && <p className="text-xs text-muted">{t("followUp", { date: when(task.follow_up_at) })}</p>}

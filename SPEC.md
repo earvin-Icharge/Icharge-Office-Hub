@@ -174,6 +174,7 @@ Rules:
 - If "needs approval" is ticked, the assigner must **Accept** or **Reopen (with reason)**.
 - Recurring tasks: daily, weekly or monthly (e.g., "Monday back-office export").
 - Every change is kept in the task history (who, what, when).
+- **The owner can change the due date** (the team's request, owner's answer "Owner changes it freely", 14 Dec 2026, version 1.0.21): on the task's page the person doing the task has "Change due date"; the new date is saved at once, the one who assigned the task gets a notice (who moved it, from which date to which date; in the app and as a push notice, not by email), and the task history keeps the old and the new date. Builder's choices, waiting for the owner's confirmation: only on an open task that was accepted (not Done, Cancelled or still waiting to be accepted); no reason is asked; any date can be picked, as under "Edit task"; saving the same date again tells nobody; the leave warning shows when the owner is on leave on the new date. The assigner and Leaders keep changing the date under "Edit task". The owner still cannot change the rest of the task (title, owner, priority).
 
 ### 4.3 Delegation and follow-up
 - New task → owner must tap **Acknowledge** within 4 working hours (setting).
@@ -498,6 +499,7 @@ Menu items a person can't use are hidden.
 
 ### Work and HR
 - A task without an owner or due date cannot be saved.
+- The owner of an open task changes its due date on the task's page; the assigner gets one notice with the old and the new date, and the history shows both. Somebody who is neither owner, assigner nor Leader cannot change it.
 - An unacknowledged task reminds the owner after 4 working hours and notifies their Manager after 1 working day.
 - An overdue task appears in the owner's and Manager's digest the next morning.
 - Assigning a task due during approved leave shows a warning.
