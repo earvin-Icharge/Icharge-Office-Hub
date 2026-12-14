@@ -1,6 +1,7 @@
 -- Database test for version 1.0.19 (owner's choice, 14 Dec 2026): a new version of an uploaded file takes the place of the file,
 -- older versions are kept.
--- Run:  bash scripts/db-test.sh scripts/db-tests/file-versions.sql   (before the migration is applied: PRE=supabase/migrations/20261214000062_file_versions.sql)
+-- Run:  bash scripts/db-test.sh scripts/db-tests/file-versions.sql   (before a migration is applied: PRE=supabase/migrations/<that file>)
+-- Lines U1 to U3 (version 1.0.20): an ordinary upload is listed only when the file really arrived in storage.
 -- It runs inside a trial that is always undone, so live data, real files and real inboxes are untouched. TEST- accounts only.
 -- Number counters are NOT undone with a trial (LESSONS L-037): the made-up task is number -1. Line N1 proves no real number was used.
 do $$
@@ -136,6 +137,36 @@ begin
   -- F12 the files that were there before are untouched
   select count(*) into n from public.attachments where entity_id <> v_task and version = 1 and superseded_at is null;
   r := r || E'\nF12 files from before, still version 1 and current: ' || n || case when n = real_before then '' else ' (BAD, want ' || real_before || ')' end;
+
+  -- U1 an ordinary upload (version 1.0.20): listed only when the file really arrived in storage, in that record's own folder
+  begin
+    perform public.add_attachment('task', v_task, folder || 'TEST-u-never-uploaded.pdf', 'TEST ghost.pdf', 500, 'application/test', stf);
+    r := r || E'\nU1 an upload that is not in storage: listed (BAD)';
+  exception when others then r := r || E'\nU1 an upload that is not in storage is refused: ' || sqlerrm || case when sqlerrm like 'The upload did not finish%' then '' else ' (BAD)' end; end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('attachments', 'task/' || gen_random_uuid() || '/TEST-u-other.pdf') returning name into e;   -- a stored file, but in another task's folder
+    perform public.add_attachment('task', v_task, e, 'TEST other.pdf', 500, 'application/test', stf);
+    r := r || E'\nU1 an upload from another folder: listed (BAD)';
+  exception when others then r := r || E'\nU1 an upload from another folder is refused: ' || sqlerrm || case when sqlerrm = 'Not allowed.' then '' else ' (BAD)' end; end;
+  begin
+    perform public.add_attachment('cs_case', v_task, 'cs_case/' || v_task || '/TEST.pdf', 'TEST.pdf', 500, 'application/test', stf);
+    r := r || E'\nU1 an upload to a kind of record the app has no uploads for: listed (BAD)';
+  exception when others then r := r || E'\nU1 an upload to a kind of record the app has no uploads for is refused: ' || sqlerrm || case when sqlerrm = 'Not allowed.' then '' else ' (BAD)' end; end;
+  select count(*) into n from public.attachments where entity_id = v_task;
+  insert into storage.objects (bucket_id, name) values ('attachments', folder || 'TEST-u-arrived.pdf');
+  a9 := public.add_attachment('task', v_task, folder || 'TEST-u-arrived.pdf', ' TEST arrived.pdf ', 500, '', stf);
+  select version || ' / ' || name || ' / ' || (superseded_at is null)::text || ' / ' || (mime is null)::text || ' / ' || (uploaded_by = stf)::text into e from public.attachments where id = a9;
+  select count(*) into m from public.attachments where entity_id = v_task;
+  r := r || E'\nU2 an upload that arrived, version / name / current / no type kept as nothing / uploader: ' || e || case when e = '1 / TEST arrived.pdf / true / true / true' then '' else ' (BAD)' end;
+  r := r || E'\nU2 file rows added by 3 refusals and 1 upload: ' || (m - n) || case when m - n = 1 then '' else ' (BAD, want 1)' end;
+  begin
+    perform public.add_attachment('task', v_task, folder || 'TEST-u-arrived.pdf', 'TEST twice.pdf', 500, '', stf);
+    r := r || E'\nU2 the same stored file listed a second time: accepted (BAD)';
+  exception when unique_violation then r := r || E'\nU2 the same stored file cannot be listed twice: yes'; end;
+  e := has_function_privilege('authenticated', 'public.add_attachment(text, uuid, text, text, int, text, uuid)', 'execute')::text || ' / '
+    || has_function_privilege('anon', 'public.add_attachment(text, uuid, text, text, int, text, uuid)', 'execute')::text || ' / '
+    || has_function_privilege('service_role', 'public.add_attachment(text, uuid, text, text, int, text, uuid)', 'execute')::text;
+  r := r || E'\nU3 may call it, signed-in person / visitor / the app''s server: ' || e || case when e = 'false / false / true' then '' else ' (BAD, want false / false / true)' end;
 
   select last_value, is_called into s2, c2 from public.tasks_ref_seq;
   r := r || E'\nN1 real task numbers used up: ' || (s2 - s1) || case when s2 = s1 and c1 = c2 then '' else ' (BAD, want 0)' end;

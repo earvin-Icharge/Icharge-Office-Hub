@@ -11,6 +11,7 @@ export type FileEntity = "task" | "project" | "issue" | "meeting" | "client" | "
 /** Uploads straight to the private bucket with a one-time link (max 20 MB). */
 export function FileUpload({ entity, entityId }: { entity: FileEntity; entityId: string }) {
   const t = useTranslations("tasks");
+  const tf = useTranslations("common.files");
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -25,9 +26,10 @@ export function FileUpload({ entity, entityId }: { entity: FileEntity; entityId:
     if (!start.ok) { setError(start.error); setBusy(false); return; }
     const { error: upErr } = await createClient().storage.from("attachments").uploadToSignedUrl(start.path, start.token, file, { contentType: file.type || undefined });
     if (upErr) { setError(upErr.message); setBusy(false); return; }
-    await finishUpload(entity, entityId, start.path, file.name, file.size, file.type);
+    const done = await finishUpload(entity, entityId, start.path, file.name, file.size, file.type);
     setBusy(false);
     if (input.current) input.current.value = "";
+    if (!done.ok) { setError(tf(`err.${done.error}`)); return; }   // not listed: say why (the file did not arrive, or no access)
     router.refresh();
   }
 
@@ -37,7 +39,7 @@ export function FileUpload({ entity, entityId }: { entity: FileEntity; entityId:
         {busy ? t("uploading") : t("upload")}
         <input ref={input} type="file" className="sr-only" disabled={busy} onChange={onPick} />
       </label>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && <p role="alert" data-file-error className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

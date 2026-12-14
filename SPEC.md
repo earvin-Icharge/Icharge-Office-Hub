@@ -164,7 +164,7 @@ Everyone is also an employee, so every group also gets the Staff basics for thei
 
 ### 4.2 Tasks
 Fields: title, description, owner (exactly one), assigned by, watchers, project (optional), due date and time, priority (Low / Normal / High / Urgent), status, checklist items, attachments, comments with @mentions.
-File versions (owner's choice, 14 Dec 2026, version 1.0.19; the same on tasks, projects, issues, a client's contract files and disciplinary records): each file has an "Upload new version" button. The new copy takes the file's place, so the list shows one current file instead of copies side by side; the line shows "Version N", the date, the size and who uploaded it. Older versions are kept in a fold under the file ("N older versions") and can still be opened by everyone who can see the record. Whoever may add a file to the record may upload a new version. A version that was already replaced cannot be replaced again: the second person is told to reload. Limit 20 MB, as for any upload.
+File versions (owner's choice, 14 Dec 2026, version 1.0.19; the same on tasks, projects, issues, a client's contract files and disciplinary records): each file has an "Upload new version" button. The new copy takes the file's place, so the list shows one current file instead of copies side by side; the line shows "Version N", the date, the size and who uploaded it. Older versions are kept in a fold under the file ("N older versions") and can still be opened by everyone who can see the record. Whoever may add a file to the record may upload a new version. A version that was already replaced cannot be replaced again: the second person is told to reload. Limit 20 MB, as for any upload. Since version 1.0.20 an ordinary "Upload file" is listed only when the file really arrived in storage; if it did not, the person sees "The upload did not finish. Please try again." and nothing is listed.
 Statuses: To do → In progress → Waiting → Done (or Cancelled).
 Rules:
 - A task cannot be saved without an owner and a due date.
@@ -509,6 +509,7 @@ Menu items a person can't use are hidden.
 - Time-in cannot be saved without a live selfie, and a gallery photo cannot be used.
 - Selfies older than 90 days and location data older than 1 year are deleted automatically.
 - "Upload new version" on a file puts the new copy in that file's place: the list still shows one line for the file, marked "Version 2", and the fold under it holds version 1, which still opens. Uploading a new version of a file that someone else has just replaced is refused with "This file already has a newer version" and saves nothing.
+- An upload (a new file or a new version) that never arrived in storage is not listed: the person sees "The upload did not finish. Please try again."
 - All pages work on a 320px-wide phone screen: the side menu is hidden, the ☰ menu reaches every page, and the bottom menu with the Time in button shows.
 - The app installs to the Home Screen on an iPhone and on an Android phone, opens full screen, and receives a push notification on both.
 - A Field time-in within 200 m of the chosen site is verified; one further away is saved and flagged; "Other" is always flagged with its reason.

@@ -122,15 +122,28 @@ export async function startUpload(entity: string, entityId: string, name: string
   return { ok: true as const, path, token: data.token };
 }
 
-/** Step 2: record the uploaded file. */
+/** What the database said about a file that was not saved, as one of the app's own reasons (texts: common.files.err). */
+function fileError(message: string) {
+  return message.startsWith("This file already") ? "stale" as const : message.startsWith("This file is not") ? "gone" as const
+    : message.startsWith("File too large") ? "large" as const : message.startsWith("Not allowed") ? "denied" as const : "failed" as const;
+}
+
+/**
+ * Step 2: record the uploaded file. The database lists it only when the file sits in that record's own folder and the upload
+ * really arrived in storage (version 1.0.20; LESSONS L-009). A file that was not saved gives its reason back, never silence.
+ */
 export async function finishUpload(entity: string, entityId: string, path: string, name: string, size: number, mime: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const rule = CAN_SEE[entity];
-  if (!rule) return { ok: false as const };
+  if (!rule) return { ok: false as const, error: "denied" as const };
   const { data: allowed } = await supabase.rpc(rule[0], { [rule[1]]: entityId });
-  if (!user || !allowed || !path.startsWith(`${entity}/${entityId}/`)) return { ok: false as const };
-  await createAdminClient().from("attachments").insert({ entity, entity_id: entityId, path, name: name.slice(0, 200), size_bytes: size, mime, uploaded_by: user.id });
+  if (!user || !allowed) return { ok: false as const, error: "denied" as const };
+  const r = await createAdminClient().rpc("add_attachment", { p_entity: entity, p_entity_id: entityId, p_path: path, p_name: name, p_size: size, p_mime: mime, p_by: user.id });
+  if (r.error) {
+    console.error("Uploaded file not saved:", r.error.message);
+    return { ok: false as const, error: fileError(r.error.message) };
+  }
   revalidatePath(`/${rule[2]}/${entityId}`);
   return { ok: true as const };
 }
@@ -150,9 +163,8 @@ export async function finishReplace(attachmentId: string, path: string, name: st
   if (!allowed) return { ok: false as const, error: "denied" as const };
   const r = await createAdminClient().rpc("replace_attachment", { p_old: attachmentId, p_path: path, p_name: name, p_size: size, p_mime: mime, p_by: user.id });
   if (r.error) {
-    const m = r.error.message;
-    console.error("File version not saved:", m);
-    return { ok: false as const, error: m.startsWith("This file already") ? "stale" as const : m.startsWith("This file is not") ? "gone" as const : m.startsWith("File too large") ? "large" as const : m.startsWith("Not allowed") ? "denied" as const : "failed" as const };
+    console.error("File version not saved:", r.error.message);
+    return { ok: false as const, error: fileError(r.error.message) };
   }
   revalidatePath(`/${rule[2]}/${att.entity_id}`);
   return { ok: true as const };

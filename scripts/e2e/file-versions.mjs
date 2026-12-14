@@ -4,7 +4,8 @@
 // Signs in as TEST-STF (the made-up task's owner) and TEST-LDR only (ask the owner before switching them on).
 // Its made-up data: one task (number -9401, so no real task number is used up, LESSONS L-037), given by TEST-LDR to TEST-STF, with
 // made-up files in that task's own folder. Each pass removes what it made before the next pass starts (L-044).
-// Stored files cannot be removed with a database line (the storage refuses it); the clean-up removes them through the storage itself.
+// Since version 1.0.20 it also fakes the storage's answer for one upload and one new version (nothing is sent anywhere), to prove that a
+// file that never arrived is not listed. Stored files cannot be removed with a database line (the storage refuses it); the clean-up removes them through the storage itself.
 // CLEAN_TRIAL=1 needs no sign-in and no test account switched on: it makes the same rows and files directly, then removes them, to
 // prove the clean-up before the timed test window (L-051).
 import { admin, chromium, openExact, signIn, testAccount } from "./helper.mjs";
@@ -114,6 +115,18 @@ try {
       await openExact(pS, page, "[data-file-add]");
       let s = await read(pS);
       check(`${W} before any upload: no file list, no help line`, s.none && s.help === 0);
+
+      // ── an upload that never arrives in storage (version 1.0.20): the storage's answer is faked, so the browser believes it went through ──
+      const lost = "**/storage/v1/object/upload/sign/**";
+      const lose = (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ Key: "attachments/TEST-never-stored" }) });
+      await pS.route(lost, lose);
+      await pS.setInputFiles("[data-file-add] input[type=file]", file("TEST lost upload.xlsx", "TEST never stored"));
+      await pS.waitForSelector("[data-file-add] [data-file-error]");
+      s = await read(pS);
+      check(`${W} lost upload: "Upload file" says the upload did not finish`, s.error === "The upload did not finish. Please try again.", s.error);
+      check(`${W} lost upload: nothing is listed and nothing is saved`, s.none && (await versions(task.id)).length === 0 && (await stored(task.id)).length === 0);
+      await shot(pS, "files-lost");
+      await pS.unroute(lost, lose);
       await pS.setInputFiles("[data-file-add] input[type=file]", file(V1, "TEST version one"));
       await pS.waitForSelector(line);
       s = await read(pS);
@@ -122,6 +135,15 @@ try {
       check(`${W} first upload: the line has its own "Upload new version" button and the help line shows once`, s.lines[0].replace === 1 && s.help === 1);
       check(`${W} first upload: the line says who uploaded it`, s.lines[0].meta.includes(who[stf.id]) && s.lines[0].meta.includes("KB"), s.lines[0].meta.replace(who[stf.id], "<Test Staff>"));
       check(`${W} first upload: saved as version 1, current`, v.length === 1 && v[0].version === 1 && v[0].superseded_at === null && v[0].uploaded_by === stf.id);
+
+      // ── a new version that never arrives in storage: refused the same way, the file stays as it is ──
+      await pS.route(lost, lose);
+      await pS.setInputFiles(`${line} [data-file-replace] input[type=file]`, file("TEST lost version.xlsx", "TEST never stored"));
+      await pS.waitForSelector(`${line} [data-file-error]`);
+      s = await read(pS);
+      check(`${W} lost new version: told that the upload did not finish; still version 1, one stored file`, s.error === "The upload did not finish. Please try again." && (v = await versions(task.id)).length === 1 && v[0].superseded_at === null && (await stored(task.id)).length === 1, s.error);
+      await pS.unroute(lost, lose);
+      await openExact(pS, page, line);
 
       // ── Test Leader opens the same page now; this tab goes stale when Test Staff uploads a new version ──
       await openExact(pL, page, line);
