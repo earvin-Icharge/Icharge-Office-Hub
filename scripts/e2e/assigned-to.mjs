@@ -45,14 +45,15 @@ const clean = async () => {
   await must(admin.from("reminder_log").delete().in("entity_id", mine).select("entity_id"));
   await must(admin.from("tasks").delete().in("id", mine).select("id"));
 };
-// The team heads the pages must show: read with the app's own rule, as it stands at that moment (never typed here).
-const headsOf = async (person) => (await must(admin.rpc("heads_of", { p_profile: person }))).filter((h) => h !== person);
+// The team heads the pages must show, worked out here from the tables as they stand at that moment (never typed here): the person's
+// supervisor first, then the head of their department; only accounts that are switched on; never the person themself.
 const headNames = async (person) => {
-  const hs = await headsOf(person);
+  const p = await must(admin.from("profiles").select("supervisor_id, department_id").eq("id", person).single());
+  const dep = p.department_id ? await must(admin.from("departments").select("head_id").eq("id", p.department_id).single()) : { head_id: null };
+  const hs = [...new Set([p.supervisor_id, dep.head_id].filter((h) => h && h !== person))];
   if (!hs.length) return [];
-  const rows = await must(admin.from("profiles").select("id, name").in("id", hs));
-  const sup = (await must(admin.from("profiles").select("supervisor_id").eq("id", person).single())).supervisor_id;
-  return rows.sort((a, b) => (a.id === sup ? 0 : 1) - (b.id === sup ? 0 : 1) || a.name.localeCompare(b.name)).map((r) => r.name);
+  const rows = await must(admin.from("profiles").select("id, name").in("id", hs).eq("active", true));
+  return rows.sort((a, b) => (a.id === p.supervisor_id ? 0 : 1) - (b.id === p.supervisor_id ? 0 : 1) || a.name.localeCompare(b.name)).map((r) => r.name);
 };
 // What the test accounts own. Only this test can change these numbers, whatever real people do meanwhile (LESSONS L-052).
 const real = async () => ({
@@ -70,6 +71,9 @@ if (process.env.CLEAN_TRIAL) {
   await setUp();
   const id = await ids();
   check("trial: the five made-up tasks are there and Test Staff's supervisor is Test Leader", Object.keys(id).length === 5 && (await real()).supervisor === ldr.id);
+  // Every look-up the timed run does outside the browser is run here once too, so a refused call shows before the test window (L-017).
+  const looked = [await headNames(stf.id), await headNames(hr.id), await headNames(cs.id), await headNames(mgr.id)];
+  check("trial: every look-up of the timed run works without a sign-in (team heads of the four accounts, notices to others)", looked.every(Array.isArray) && (await others()) === 0, looked.map((l) => l.join(", ")).join(" / "));
   await clean();
   check("trial: the clean-up removed the tasks", Object.keys(await ids()).length === 0);
   const after = await real();
