@@ -186,6 +186,8 @@ Rules:
 
 ### 4.4 Projects
 Fields: name, department(s), owner, members, start and due dates, status (Planning / Active / On hold / Done), priority, description, milestones, attachments.
+- **Client project or normal project** (owner's request and answers, 16 Dec 2026, version 1.0.23): every project has a kind. A **client project** brings in money and belongs to iCharge or iScreen; a **normal project** is any other. The kind is chosen when the project is made and can be changed under "Edit project"; the board shows the tag "Client project". Projects made before 1.0.23 are normal projects until somebody changes them.
+- **Done-deal step**: a client project cannot simply be moved to Done. "Finish project" (also reached by choosing Done) asks: is it a done deal? **Done deal**: the person fills in the client (name, type, contact person, phone, Kiosks, deal amount in pesos, contract start and end) and the client goes to the Clients page (section 4.8) as **Active**, with a contract holding the dates and the amount; the client's business and account owner are the project's. An existing client of the same business can be chosen instead: it is updated and gets one more contract. The account owner gets a notice when somebody else finished the project. **No deal**: a reason is typed; the project is Done with the tag "No deal" and nothing goes to Clients. The project page shows the result (and the reason, or a link to the client for people who may open it); the deal amount shows on the client page only. Builder's choices, waiting for the owner's confirmation: the owner, their Manager or a Leader finishes a project; required are client name, type, contact person and both contract dates, the amount may stay empty; a second new client with the same name is refused; reopening a finished client project keeps the old answer until the step is answered again.
 Views: Kanban board by status, list, calendar. Progress = done tasks ÷ all tasks.
 
 ### 4.5 My day and team views
@@ -195,7 +197,7 @@ Views: Kanban board by status, list, calendar. Progress = done tasks ÷ all task
   - **Nudge** (owner decision): one tap sends a notification asking for an update ("Update please: …", with a link to the task). It goes to the owner; for an assignment that waits for the team head, to that head; for finished work that waits for review, to the person who reviews. One nudge a day per task and Leader: the task then reads "Asked today". A nudge does not count as an update, and it is never sent by itself.
   - **Project health:** past its due date = late (red); overdue tasks, or open tasks and nothing moved for 3 working days = at risk (amber); otherwise on track (green); no tasks yet and on hold are shown in grey.
 - **Team workload** (Managers for their team, Leader for all): open and overdue tasks per person, who is on leave today, and each person's time-in or "At work" (5.2).
-- **Calendar**: tasks, project milestones, approved leave, holidays (each person sees what their access allows).
+- **Calendar**: tasks, project milestones, approved leave, holidays (each person sees what their access allows). Switch **"Colour tasks by status"** (owner's request, 16 Dec 2026, version 1.0.23): on, each task shows as New (not started), Ongoing (in progress or waiting), Overdue (past its due date and not done) or Done, each in its own colour with a key above the month, and finished tasks show too (on their due date); off, the Calendar is as before (open tasks only, one colour). The switch is remembered on the device. The four colours were checked so that people who cannot tell red from green can still tell them apart; a done task also has a tick and an overdue one an exclamation mark.
 
 ### 4.6 Meetings and action items
 - Create a meeting: date, attendees, agenda, notes.
@@ -230,7 +232,7 @@ For Business Development to keep track of their own clients: iCharge venue partn
 **Client record**
 - Name, type (Mall / Hospital / Resort / SME / Transport / Advertiser / Other), business (iCharge or iScreen), owner, contact person and number, kiosks (count and kiosk IDs), linked issues and tasks.
 - Status: Prospect → Proposal sent → Negotiating → Waiting for signature → Active → Renewal talks → Renewed or Ended.
-- Contract: start date, end date, auto-renew (yes/no), notice period, signed contract file (private bucket), special terms (e.g., "pull-out after 3 months with zero usage", "voucher is a ceiling, not a commitment").
+- Contract: start date, end date, deal amount in pesos (version 1.0.23; may stay empty, shown as "—"), auto-renew (yes/no), notice period, signed contract file (private bucket), special terms (e.g., "pull-out after 3 months with zero usage", "voucher is a ceiling, not a commitment").
 
 **Profit sharing (the agreed terms)**
 - **iCharge venues:** the venue's share in % and its basis (gross rental sales or gross operating profit) and payout timing.
@@ -446,7 +448,7 @@ Menu items a person can't use are hidden.
 - `holidays`
 - `clients` (id, name, type, business, owner_id, contact_name, contact_phone, status, created_by, created_at)
 - `client_kiosks` (client_id, kiosk_id)
-- `contracts` (id, client_id, start_date, end_date, auto_renew, notice_days, file_path, special_terms)
+- `contracts` (id, client_id, start_date, end_date, amount, auto_renew, notice_days, file_path, special_terms)
 - `client_terms` (id, client_id, kind (venue_share / client_price / bd_share), value, basis, valid_from, valid_to, set_by, approved_by, reason) — full history, never overwritten
 - `client_notes` (id, client_id, author_id, noted_on, text, tag (asked / offered / agreed / changed), created_at, edited_at)
 - `kiosk_usage_monthly` (kiosk_id, month, rentals, sales) — rentals and paid amount per kiosk and month; filled from the rental orders at every upload since version 1.0.12 (a kiosk with no rental in a month gets a line with 0), and from the small usage upload for months without orders
