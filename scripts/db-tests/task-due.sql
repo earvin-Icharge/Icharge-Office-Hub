@@ -63,10 +63,10 @@ begin
   -- D6 anyone who is not the owner is refused here: the one who assigned it and a Leader (they use Edit task), a stranger, a visitor
   perform set_config('request.jwt.claims', json_build_object('sub', mgr, 'role', 'authenticated')::text, true);
   begin perform public.set_task_due(t1, d0); r := r || E'\nD6 the one who assigned it: accepted (BAD)';
-  exception when others then r := r || E'\nD6 the one who assigned it is refused here: ' || sqlerrm || case when sqlerrm like 'Only the task''s owner%' then '' else ' (BAD)' end; end;
+  exception when others then r := r || E'\nD6 the one who assigned it is refused here: ' || sqlerrm || case when sqlerrm = 'Only the person the task is assigned to can change the due date here.' then '' else ' (BAD)' end; end;
   perform set_config('request.jwt.claims', json_build_object('sub', ldr, 'role', 'authenticated')::text, true);
   begin perform public.set_task_due(t1, d0); r := r || E'\nD6 a Leader: accepted (BAD)';
-  exception when others then r := r || E'\nD6 a Leader is refused here: ' || sqlerrm || case when sqlerrm like 'Only the task''s owner%' then '' else ' (BAD)' end; end;
+  exception when others then r := r || E'\nD6 a Leader is refused here: ' || sqlerrm || case when sqlerrm = 'Only the person the task is assigned to can change the due date here.' then '' else ' (BAD)' end; end;
   perform set_config('request.jwt.claims', json_build_object('sub', cs, 'role', 'authenticated')::text, true);
   begin perform public.set_task_due(t1, d0); r := r || E'\nD6 someone who is not on the task: accepted (BAD)';
   exception when others then r := r || E'\nD6 someone who is not on the task is refused: ' || sqlerrm || case when sqlerrm = 'Task not found.' then '' else ' (BAD)' end; end;

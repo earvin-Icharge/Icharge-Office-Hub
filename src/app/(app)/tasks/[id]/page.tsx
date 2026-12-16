@@ -49,14 +49,18 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
     .eq("id", id).is("deleted_at", null).maybeSingle<Task>();
   if (!task) notFound();
 
-  const [{ data: checklist }, { data: comments }, { data: history }, { data: files }, { data: watchers }, people] = await Promise.all([
+  const [{ data: checklist }, { data: comments }, { data: history }, { data: files }, { data: watchers }, people, headRows] = await Promise.all([
     supabase.from("task_checklist").select("id, text, done").eq("task_id", id).order("position"),
     supabase.from("task_comments").select("id, body, created_at, author:profiles!task_comments_author_id_fkey(name)").eq("task_id", id).order("created_at"),
     supabase.from("task_history").select("id, field, old_value, new_value, at, actor_id").eq("task_id", id).order("at", { ascending: false }).limit(50),
     supabase.from("attachments").select(FILE_COLS).eq("entity", "task").eq("entity_id", id).is("deleted_at", null).order("created_at"),
     supabase.from("task_watchers").select("profile_id").eq("task_id", id),
     getPeople(),
+    // The team head of the person the task is assigned to: who to coordinate with (a teammate's request, version 1.0.24).
+    supabase.rpc("team_heads", { p_people: [task.owner_id] }),
   ]);
+  if (headRows.error) console.error("team_heads:", headRows.error.message);
+  const heads = ((headRows.data ?? []) as { head_name: string }[]).map((h) => h.head_name);
   const name = (pid: string | null) => people.find((p) => p.id === pid)?.name ?? "—";
   const names = new Map(people.map((p) => [p.id, p.name]));   // who uploaded each file
   const isOwner = task.owner_id === viewer.id;
@@ -97,7 +101,10 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           {task.assign_state === "requested" && (
             <section className={`${card} border-[#FCD34D] bg-[#FFFBEB]`}>
               <h2 className="text-base font-bold">{t("requestTitle")}</h2>
-              <p className="text-sm">{t("requestBody", { name: task.assigner?.name ?? "—" })}</p>
+              <p data-request-body={heads.length} className="text-sm">
+                {heads.length ? t("requestBody", { name: task.assigner?.name ?? "—", person: task.owner?.name ?? "—", heads: heads.join(", ") })
+                  : t("requestBodyLeader", { name: task.assigner?.name ?? "—", person: task.owner?.name ?? "—" })}
+              </p>
               {viewer.level !== "staff" && !isAssigner && (
                 <form action={decideTaskRequest} className="flex flex-wrap gap-2">
                   <input type="hidden" name="id" value={task.id} />
@@ -210,8 +217,9 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
         <aside className="flex min-w-0 flex-[1_1_260px] flex-col gap-4">
           <section className={card}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted">{t("owner")}</dt><dd className="font-semibold">{task.owner?.name}</dd>
-              <dt className="text-muted">{t("assignedBy")}</dt><dd>{task.assigner?.name}</dd>
+              <dt className="text-muted">{t("assignedBy")}</dt><dd data-assigned-by className="font-semibold">{task.assigner?.name}</dd>
+              <dt className="text-muted">{t("owner")}</dt><dd data-assigned-to className="font-semibold">{task.owner?.name}</dd>
+              {!headRows.error && <><dt className="text-muted">{t("teamHead")}</dt><dd data-team-head={heads.length}>{heads.length ? heads.join(", ") : t("teamHeadNone")}</dd></>}
               <dt className="text-muted">{t("due")}</dt><dd data-task-due={task.due_at} className={isOverdue(task) ? "font-semibold text-danger" : ""}>{when(task.due_at)}</dd>
               <dt className="text-muted">{t("approval")}</dt><dd data-approval-line={task.approval_state === "accepted" ? "approved" : approval}>{task.approval_state === "accepted" ? t("accepted") : task.status === "done" && task.approval_state === "pending" ? <ApprovalWaiting own={ownTask} name={task.assigner?.name} /> : approval === "leader" ? t("approvalLeaderLine") : approval === "assigner" ? t("approvalByLine", { name: task.assigner?.name ?? "—" }) : t("approvalNone")}</dd>
               <dt className="text-muted">{t("project")}</dt><dd>{task.project ? <Link className="text-leaf" href={`/projects/${task.project.id}`}>{task.project.name}</Link> : "—"}</dd>

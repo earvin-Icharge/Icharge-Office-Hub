@@ -4,6 +4,8 @@
 Usage:  python3 scripts/add-texts.py <spec.json>          DRY=1 only checks and shows what it would add.
 The spec is a list of  {"before": "projects.progress", "add": {"newKey": ["English", "中文"], "group": {"k": ["English", "中文"]}}}
 "before" names a text that is already there (by its key, never by its wording); the new lines go right above it, in both files.
+A spec item may instead reword one text that is already there:  {"change": "tasks.owner", "to": ["English", "中文"]}  (found by its key;
+only that one line changes, in both files).
 Nothing is written unless every place is found in both files and none of the new keys is there already (LESSONS L-017, L-039).
 """
 import json, os, sys
@@ -46,8 +48,14 @@ def main():
         path = os.path.join(root, name)
         lines = open(path, encoding="utf-8").read().split("\n")
         have = set(keys(json.loads("\n".join(lines))))
-        todo = []
+        todo, changes = [], []
         for item in spec:
+            if "change" in item:
+                at = find(lines, item["change"].split("."))
+                if at is None or lines[at].rstrip().endswith("{"): problems.append(f"{name}: no single text named {item['change']}"); continue
+                head = lines[at][: lines[at].index(":") + 1]
+                changes.append((at, f"{head} {json.dumps(item['to'][which], ensure_ascii=False)}{',' if lines[at].rstrip().endswith(',') else ''}"))
+                continue
             anchor = item["before"].split(".")
             at = find(lines, anchor)
             if at is None: problems.append(f"{name}: no text named {item['before']}"); continue
@@ -55,11 +63,12 @@ def main():
             for k in keys(item["add"], parent + "." if parent else ""):
                 if k in have or any(h.startswith(k + ".") for h in have): problems.append(f"{name}: {k} is there already")
             todo.append((at, render(item["add"], which, "  " * len(anchor))))
-        plans.append((path, name, lines, todo))
+        plans.append((path, name, lines, todo, changes))
     if problems:
         print("STOP, nothing was changed:\n  " + "\n  ".join(problems)); sys.exit(1)
     results = []
-    for path, name, lines, todo in plans:
+    for path, name, lines, todo, changes in plans:
+        for at, line in changes: lines[at] = line                              # rewording keeps every line where it is
         for at, block in sorted(todo, key=lambda x: -x[0]): lines[at:at] = block
         text = "\n".join(lines)
         results.append((path, name, text, set(keys(json.loads(text)))))      # it must still be readable before anything is saved
@@ -67,6 +76,6 @@ def main():
         print("STOP, nothing was changed: the two files would not have the same texts:", sorted(results[0][3] ^ results[1][3])[:10]); sys.exit(1)
     for path, name, text, ks in results:
         if not os.environ.get("DRY"): open(path, "w", encoding="utf-8").write(text)
-        print(f"{'would add to' if os.environ.get('DRY') else 'added to'} {name}: now {len(ks)} texts")
+        print(f"{'would save' if os.environ.get('DRY') else 'saved'} {name}: now {len(ks)} texts")
 
 main()
