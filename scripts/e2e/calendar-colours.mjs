@@ -6,7 +6,7 @@
 // NOBODY REAL IS TOLD: the test presses only the Calendar switch. The late task is one day late (no escalation yet), the finished one
 // needs no approval, and the three open ones are due on a far day (10 Feb 2029), a day with nothing real on it, so the Calendar's
 // "first three of a day" shows exactly them. Each pass removes what it made (L-044). CLEAN_TRIAL=1 needs no sign-in (L-017).
-import { admin, chromium, openExact, outsideOf, seenText, signIn, testAccount } from "./helper.mjs";
+import { admin, chromium, openExact, outsideOf, seenText, signIn, sinceThen, standing, testAccount } from "./helper.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
 const check = (name, ok, got = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${got !== "" ? `  [${got}]` : ""}`); if (!ok) bad++; };
@@ -42,14 +42,15 @@ const clean = async () => {
   await must(admin.from("reminder_log").delete().in("entity_id", mine).select("entity_id"));
   await must(admin.from("tasks").delete().in("id", mine).select("id"));
 };
+// What Test Staff owns. Only this test can change these numbers, whatever real people do meanwhile (LESSONS L-052).
 const real = async () => ({
-  tasks: await count(admin.from("tasks").select("id", { count: "exact", head: true })),
-  comments: await count(admin.from("task_comments").select("id", { count: "exact", head: true })),
+  tasks: await count(admin.from("tasks").select("id", { count: "exact", head: true }).eq("owner_id", stf.id)),
+  comments: await count(admin.from("task_comments").select("id", { count: "exact", head: true }).eq("author_id", stf.id)),
 });
 const others = async () => count(admin.from("notifications").select("id", { count: "exact", head: true }).in("entity_id", Object.values(await ids())).neq("profile_id", stf.id));
 
 await clean();
-const before = await real();
+const before = await real(), stood = await standing("tasks");   // the real tasks that stand now must stand unchanged at the end
 console.log("before:", JSON.stringify(before));
 
 if (process.env.CLEAN_TRIAL) {
@@ -60,7 +61,7 @@ if (process.env.CLEAN_TRIAL) {
   await clean();
   check("trial: the clean-up removed them", Object.keys(await ids()).length === 0 && (await must(admin.from("notifications").select("id").eq("entity_id", id[REFS.O]))).length === 0);
   const after = await real();
-  check("trial: the real data is as before", JSON.stringify(after) === JSON.stringify(before), JSON.stringify(after));
+  check("trial: nothing of the test is left (what Test Staff owns is as before)", JSON.stringify(after) === JSON.stringify(before), JSON.stringify(after));
   console.log(bad ? `${bad} FAILED` : "ALL PASS");
   process.exit(bad ? 1 : 0);
 }
@@ -139,6 +140,9 @@ try {
 } finally { await b.close(); await clean(); }
 const after = await real();
 console.log("after: ", JSON.stringify(after));
-check("the real data is as before (tasks, comments)", JSON.stringify(after) === JSON.stringify(before));
-console.log(bad ? `${bad} FAILED` : "ALL PASS");
-process.exit(bad ? 1 : 0);
+check("nothing of the test is left: what Test Staff owns is as before (tasks, comments)", JSON.stringify(after) === JSON.stringify(before));
+const moved = sinceThen(stood, await standing("tasks"));
+if (moved.changed) console.log(`RUN AGAIN: ${moved.changed} real task(s) were changed while the test ran (somebody is working in the app). The test cannot prove in this run that it left them alone.`);
+else check("every real task that stood before the test stands unchanged", true, `added by real people meanwhile: ${moved.added}`);
+console.log(bad ? `${bad} FAILED` : moved.changed ? "RUN AGAIN" : "ALL PASS");
+process.exit(bad ? 1 : moved.changed ? 2 : 0);

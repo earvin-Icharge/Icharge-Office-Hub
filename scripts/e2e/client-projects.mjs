@@ -7,7 +7,7 @@
 // contracts have no number counters, so no real number is used up (LESSONS L-037).
 // NOBODY REAL IS TOLD: the only notice the step sends goes to the client's account owner, which is TEST-STF here; no project has members.
 // Each pass removes what it made before the next pass starts (L-044). CLEAN_TRIAL=1 needs no sign-in: it proves the clean-up (L-017).
-import { admin, BASE, chromium, clickAndWaitResult, openExact, outsideOf, redrawn, seenText, signIn, testAccount } from "./helper.mjs";
+import { admin, BASE, chromium, clickAndWaitResult, openExact, outsideOf, redrawn, seenText, signIn, sinceThen, standing, testAccount } from "./helper.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
 const check = (name, ok, got = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${got !== "" ? `  [${got}]` : ""}`); if (!ok) bad++; };
@@ -37,13 +37,15 @@ const clean = async () => {
   if (projects.length) await must(admin.from("projects").delete().in("id", projects).select("id"));     // first: a project points at its client
   if (clients.length) await must(admin.from("clients").delete().in("id", clients).select("id"));        // contracts and Kiosk links go with the client
 };
+// What the two test accounts own. Only this test can change these numbers, whatever real people do meanwhile (LESSONS L-052).
 const real = async () => ({
-  projects: await count(admin.from("projects").select("id", { count: "exact", head: true })),
-  clients: await count(admin.from("clients").select("id", { count: "exact", head: true })),
-  contracts: await count(admin.from("contracts").select("id", { count: "exact", head: true })),
-  client_kiosks: await count(admin.from("client_kiosks").select("client_id", { count: "exact", head: true })),
-  notifications: await count(admin.from("notifications").select("id", { count: "exact", head: true }).in("kind", ["client_owner", "project_added"])),
+  projects: await count(admin.from("projects").select("id", { count: "exact", head: true }).in("owner_id", MINE)),
+  clients: await count(admin.from("clients").select("id", { count: "exact", head: true }).in("owner_id", MINE)),
+  contracts: await count(admin.from("contracts").select("id", { count: "exact", head: true }).in("created_by", MINE)),
+  notifications: await count(admin.from("notifications").select("id", { count: "exact", head: true }).in("profile_id", MINE).in("kind", ["client_owner", "project_added"])),
 });
+// The real rows that stand now: they must stand unchanged at the end (rows real people add meanwhile are fine).
+const stoodNow = async () => ({ projects: await standing("projects"), clients: await standing("clients") });
 const project = async (id) => (await must(admin.from("projects").select("name, kind, status, deal, deal_note, deal_by, client_id").eq("id", id)))[0];
 const clients = () => must(madeUp("clients"));
 const client = async (id) => (await must(admin.from("clients").select("name, type, business, status, owner_id, contact_name, contact_phone, is_key_account").eq("id", id)))[0];
@@ -52,7 +54,7 @@ const kiosksOf = async (id) => (await must(admin.from("client_kiosks").select("k
 const notices = (id) => must(admin.from("notifications").select("profile_id, kind, title").eq("entity_id", id));
 
 await clean();
-const before = await real();
+const before = await real(), stood = await stoodNow();
 console.log("before:", JSON.stringify(before));
 
 if (process.env.CLEAN_TRIAL) {
@@ -67,7 +69,7 @@ if (process.env.CLEAN_TRIAL) {
   await clean();
   check("trial: the clean-up removed them", (await must(madeUp("projects"))).length === 0 && (await clients()).length === 0 && (await contracts(c)).length === 0 && (await kiosksOf(c)) === "" && (await notices(c)).length === 0);
   const after = await real();
-  check("trial: the real data is as before", JSON.stringify(after) === JSON.stringify(before), JSON.stringify(after));
+  check("trial: nothing of the test is left (what the test accounts own is as before)", JSON.stringify(after) === JSON.stringify(before), JSON.stringify(after));
   console.log(bad ? `${bad} FAILED` : "ALL PASS");
   process.exit(bad ? 1 : 0);
 }
@@ -253,8 +255,12 @@ try {
     } finally { await outS(); await outL(); await ctxS.close(); await ctxL.close(); await clean(); console.log(`${W} made-up projects, clients and notices removed`); }
   }
 } finally { await b.close(); await clean(); }
-const after = await real();
+const after = await real(), standNow = await stoodNow();
 console.log("after: ", JSON.stringify(after));
-check("the real data is as before (projects, clients, contracts, Kiosk links, notices)", JSON.stringify(after) === JSON.stringify(before));
-console.log(bad ? `${bad} FAILED` : "ALL PASS");
-process.exit(bad ? 1 : 0);
+check("nothing of the test is left: what the test accounts own is as before (projects, clients, contracts, notices)", JSON.stringify(after) === JSON.stringify(before));
+const moved = { projects: sinceThen(stood.projects, standNow.projects), clients: sinceThen(stood.clients, standNow.clients) };
+const changed = moved.projects.changed + moved.clients.changed;
+if (changed) console.log(`RUN AGAIN: ${changed} real project or client row(s) were changed while the test ran (somebody is working in the app). The test cannot prove in this run that it left them alone.`);
+else check("every real project and client that stood before the test stands unchanged", true, `added by real people meanwhile: ${moved.projects.added} projects, ${moved.clients.added} clients`);
+console.log(bad ? `${bad} FAILED` : changed ? "RUN AGAIN" : "ALL PASS");
+process.exit(bad ? 1 : changed ? 2 : 0);

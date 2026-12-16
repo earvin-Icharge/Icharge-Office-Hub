@@ -22,7 +22,8 @@ export async function ProjectForm({ project, me }: { project?: P; me: string }) 
       {/* Client project or normal project (version 1.0.23): a client project asks "done deal or not?" when it is finished. */}
       <fieldset data-kind-choice className="flex min-w-0 flex-col gap-1.5">
         <legend className="mb-1.5 text-[13px] font-semibold">{t("f.kind")}</legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {/* One under the other at every width: this form also sits in the narrow "Edit project" fold, where two columns squeeze the help text. */}
+        <div className="flex flex-col gap-2">
           {(["client", "normal"] as const).map((k) => (
             <label key={k} className="flex min-w-0 cursor-pointer items-start gap-2.5 rounded-[10px] border border-field bg-white p-3 has-[:checked]:border-leaf has-[:checked]:bg-charge-soft">
               <input type="radio" name="kind" value={k} required defaultChecked={p.kind === k} className="mt-0.5 h-4 w-4 flex-none accent-[#2F6B0A]" />

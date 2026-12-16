@@ -88,3 +88,23 @@ export async function outsideOf(pg, itemsSelector, boxSelector) {
   if (!seen) throw new Error(`STOP: nothing shown matches "${itemsSelector}" (inside a closed fold?). Open it first.`);
   return out;
 }
+
+/**
+ * For the before/after check at the end of a test on the live database (LESSONS L-052): real people work while a test runs, so a plain
+ * count of a table before and after proves nothing (seen 16 Dec 2026: two real projects were made during a test, and the count "failed").
+ * standing() notes every row of a table with its last-change time; sinceThen() says how many of the rows that stood before were changed or
+ * removed, and how many rows are new. A test may only ever add and remove its own made-up rows, so "changed" must be 0; rows added by real
+ * people are fine. When "changed" is not 0 nobody can tell who did it: the test says RUN AGAIN, it does not say PASS or FAIL.
+ */
+export async function standing(table, key = "id", mark = "updated_at") {
+  const out = new Map();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin.from(table).select(`${key}, ${mark}`).order(key).range(from, from + 999);
+    if (error) throw error;
+    for (const r of data) out.set(String(r[key]), String(r[mark]));
+    if (data.length < 1000) return out;
+  }
+}
+export function sinceThen(before, after) {
+  return { changed: [...before].filter(([k, v]) => after.get(k) !== v).length, added: [...after.keys()].filter((k) => !before.has(k)).length };
+}

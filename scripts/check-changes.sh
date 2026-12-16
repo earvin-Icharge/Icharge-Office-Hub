@@ -14,5 +14,8 @@ done < <(git diff --numstat HEAD)
 while read -r file; do
   [ -f "$file" ] || continue
   node --check "$file" 2>/dev/null || { echo "DOES NOT READ AS A SCRIPT: $file  (run: node --check $file)"; bad=1; }
+  # A changed or new screen test that compares "before" and "after" on the live database must use sinceThen() from the test helper:
+  # real people work while a test runs, so a plain count of a whole table proves nothing (LESSONS L-052, repeated 16 Dec 2026).
+  case "$file" in scripts/e2e/*) if grep -q 'JSON.stringify(after) === JSON.stringify(before)' "$file" && ! grep -q 'sinceThen(' "$file"; then echo "COMPARES PLAIN COUNTS BEFORE AND AFTER: $file  (use standing() and sinceThen() from scripts/e2e/helper.mjs)"; bad=1; fi;; esac
 done < <({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '\.mjs$' || true)
 [ "$bad" = 0 ] && echo "PASS: no kept file was emptied or gutted" || exit 1
