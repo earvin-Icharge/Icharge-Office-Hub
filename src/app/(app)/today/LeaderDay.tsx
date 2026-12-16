@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { ApprovalTag, ApprovalWaiting } from "@/components/ApprovalTag";
 import { BusinessPill } from "@/components/BusinessPill";
 import { BusinessSwitch } from "@/components/BusinessSwitch";
 import { Flash } from "@/components/Flash";
@@ -57,6 +58,7 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
     { key: "overdue", n: s.overdue, label: t("tOverdue"), href: "/today?why=overdue#follow", tone: s.overdue ? "border-t-danger bg-danger-soft text-danger" : "border-t-charge" },
     { key: "stale", n: s.stale, label: t("tStale", { days }), href: "/today?why=stale#follow", tone: s.stale ? "border-t-warn bg-warn-soft text-warn" : "border-t-charge" },
     { key: "waiting", n: s.waiting, label: t("tWaiting"), href: "/today?why=waiting#follow", tone: "border-t-charge" },
+    { key: "review", n: s.review, label: t("tReview"), href: "/today?why=review#follow", tone: s.review ? "border-t-leaf bg-charge-soft text-leaf" : "border-t-charge" },
     { key: "done", n: s.done_week, label: t("tDoneWeek"), tone: "border-t-charge" },
   ];
 
@@ -66,7 +68,7 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
     : r === "waiting" ? <Pill key={r} tone="wait" wrap>{tt("waitingLabel", { what: f.waiting_on ?? "—" })}</Pill>
     : r === "requested" ? <Pill key={r} tone="wait" wrap>{tt("requested")}</Pill>
     : r === "unack" ? <Pill key={r} tone="new" wrap>{tt("notAcknowledged")}</Pill>
-    : <Pill key={r} tone="info" wrap>{tt("reviewPending", { name: f.assigner ?? "—" })}</Pill>;
+    : <span key={r} data-approval-waiting={f.approval === "leader" ? "leader" : "assigner"}><Pill tone="info" wrap><ApprovalWaiting own={f.approval === "leader"} name={f.assigner} /></Pill></span>;
 
   const followLine = (f: FollowRow) => (
     <li key={f.id} data-follow={f.ref} data-why={f.reasons.join(" ")} className={`flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-l-4 border-line bg-white p-3.5 ${EDGE[f.reasons[0]]}`}>
@@ -76,10 +78,12 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
           <BusinessPill business={f.business} />
           <span className="min-w-0 [overflow-wrap:anywhere]"><b className="text-forest">{f.owner ?? "—"}</b>{f.project ? ` · ${f.project}` : ""}</span>
         </span>
-        <span className="flex flex-wrap gap-1.5">{f.reasons.map((r) => reasonPill(f, r))}</span>
+        <span className="flex flex-wrap gap-1.5">{f.reasons.map((r) => reasonPill(f, r))}{f.reasons[0] !== "review" && <ApprovalTag kind={f.approval} name={f.assigner} />}</span>
         <span className="text-xs text-muted [overflow-wrap:anywhere]">{tp("due", { date: dayTime(f.due_at) })}{f.reasons[0] !== "review" && ` · ${t("quietSince", { date: day(f.last_at) })}`}</span>
       </div>
-      {(f.ask || f.asked_at) && (
+      {f.can_approve && f.approval === "leader"
+        ? <Link href={`/tasks/${f.id}`} data-approve className="inline-flex min-h-11 items-center rounded-[10px] bg-charge px-3.5 py-2 text-sm font-bold text-forest [overflow-wrap:anywhere]">{t("approve")}</Link>
+        : (f.ask || f.asked_at) && (
         <div className="flex min-w-0 flex-col items-start gap-1">
           {f.asked_today
             ? <span data-asked className="inline-flex min-h-11 items-center rounded-[10px] bg-charge-soft px-3 py-2 text-sm font-semibold text-leaf">✓ {t("askedToday")}</span>
@@ -172,6 +176,7 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
       <section id="follow" data-leader-follow aria-label={t("follow")} className={`${card} scroll-mt-20`}>
         <h2 className="font-display text-[17px] font-bold">{t("follow")}</h2>
         <p className="text-sm text-muted">{t("followHelp", { days })}</p>
+        <p data-approval-help className="text-sm text-muted">{t("approvalHelp")}</p>
         <Flash ok={sp.nudged ? t("nudged", { name: sp.nudged }) : sp.again ? t("again", { name: sp.again }) : null} error={sp.error} />
         {d.follow.length > 0 && (
           <nav aria-label={t("filter")} className="flex flex-wrap gap-2">

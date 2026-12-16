@@ -367,6 +367,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS check in a before/after comparison on the live database that no real row moved between the two readings, and say "run again" when one did; NEVER press a button that can change a real record in a test, not even to cancel.
 - Check: `node scripts/e2e/leader-day.mjs` prints "RUN AGAIN: real task … became due" instead of a false FAIL (guard); `scripts/e2e/shots-cs-widths.mjs` presses nothing.
 
+### L-053 · 2026-12-16 · Release 1.0.22 · [testing]
+- What happened: An older database trial (the Leader's My day) failed one line although the app was right: it expected 7 "created" updates and found 8. It failed the same way without my change.
+- Root cause: One made-up task is dated "one working day and an hour ago". Whether that moment counts as "since the working day before today" depends on the time of day the test runs, and the expected number was typed as a fixed 7.
+- Rule: NEVER type a fixed expected number for something that depends on the time or day a test runs; ALWAYS work the expected number out in the test from the same dates, and when an older test fails, ALWAYS run it without the new change first to see whose fault it is.
+- Check: `bash scripts/db-test.sh scripts/db-tests/leader-day.sql` exits 0 in the morning and in the afternoon (line "U created" works out 7 or 8 itself).
+
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
 Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.

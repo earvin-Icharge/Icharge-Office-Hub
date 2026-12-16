@@ -75,7 +75,10 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
           <textarea name="checklist" rows={3} defaultValue={sp.checklist ?? ""} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" />
           <span className="text-xs font-normal text-muted">{t("f.checklistHelp")}</span>
         </label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needs_approval" defaultChecked={sp.needs_approval === "on"} className="h-4 w-4 accent-[#2F6B0A]" />{t("f.needsApproval")}</label>
+        <div className="flex flex-col gap-1" data-approval-choice>
+          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="needs_approval" defaultChecked={sp.needs_approval === "on"} className="h-4 w-4 flex-none accent-[#2F6B0A]" />{t("f.needsApproval")}</label>
+          <span className="text-xs text-muted">{t("f.needsApprovalHelp")}</span>
+        </div>
         <div className="flex gap-2">
           <button type="submit" className="h-11 rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("create")}</button>
           <Link href="/tasks" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-5 text-sm font-semibold">{t("cancel")}</Link>

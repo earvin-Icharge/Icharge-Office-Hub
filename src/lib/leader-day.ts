@@ -11,6 +11,10 @@ export type FollowRow = {
   id: string; ref: number; title: string; business: "icharge" | "iscreen" | "company"; owner_id: string; owner: string | null; assigner: string | null;
   project_id: string | null; project: string | null; due_at: string; status: string; priority: string; waiting_on: string | null; last_at: string;
   reasons: FollowReason[]; late_days: number | null; quiet_days: number;
+  /** Who checks and approves it when done: nobody (a normal task), a Leader (the owner made it for themselves) or the one who assigned it. */
+  approval: "none" | "leader" | "assigner";
+  /** Finished, waiting for approval, and the Leader looking at the page may approve it (never their own task). */
+  can_approve: boolean;
   /** Who a nudge goes to (names); null when there is nobody else to ask (the Leader's own task). */
   ask: string | null; asked_today: boolean; asked_at: string | null; asked_by: string | null;
 };

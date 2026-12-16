@@ -143,7 +143,9 @@ begin
   r := r || E'\nE Test Staff last update today: ' || case when (pe_a ->> 'last_at')::timestamptz > now() - interval '1 hour' then 'yes' else 'no (BAD)' end;
 
   -- U latest updates of the made-up tasks
-  for k, m in select * from (values ('created', 7), ('done', 1), ('comment', 3), ('moved', 1), ('started', 0), ('waiting', 0)) v(k, m) loop
+  -- "created" counts tasks made since the working day before today: the 7 made now, and task 8 (made one working day and an hour ago)
+  -- whenever that moment falls on the working day before today, which depends on the time of day this test runs (seen 16 Dec 2026, LESSONS L-053).
+  for k, m in select * from (values ('created', 7 + case when (ts_un at time zone 'Asia/Manila')::date >= (a ->> 'since')::date then 1 else 0 end), ('done', 1), ('comment', 3), ('moved', 1), ('started', 0), ('waiting', 0)) v(k, m) loop
     select count(*) into n from jsonb_array_elements(a -> 'updates') x where (x ->> 'ref')::int < 0 and x ->> 'kind' = k;
     r := r || E'\nU ' || k || ': ' || n || case when n = m then '' else ' (BAD, want ' || m || ')' end;
   end loop;

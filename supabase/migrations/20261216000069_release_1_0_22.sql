@@ -1,0 +1,4 @@
+-- Release 1.0.22 (owner's answer "Any Leader", 16 Dec 2026): who checks and approves a finished task, and clear tags for it.
+insert into public.app_releases (version, released_at, whats_new_en, whats_new_zh) values ('1.0.22', now(),
+'Tasks: it is now clear which tasks need checking and approval. A task you make for yourself and tick "Needs checking and approval when done" is approved by a Leader (not by yourself). A task you give to someone else is approved by you, as before. Such tasks carry the tag "For Leader approval" or "For approval by [name]"; a task with no tag is a normal task. Leaders: My day has a new "Waiting for approval" tile and a "Check and approve" button.',
+'任务：现在可以清楚看出哪些任务需要检查并验收。您给自己建的任务如果勾选了“完成后需要检查并验收”，由一位领导验收（不是您自己）。您分配给别人的任务仍由您验收。这类任务带有“需领导验收”或“需某人验收”标签；没有标签的是普通任务。领导：“我的一天”新增“等待验收”数字卡和“检查并验收”按钮。');

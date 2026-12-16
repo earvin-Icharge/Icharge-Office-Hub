@@ -24,8 +24,9 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   let q = supabase.from("tasks").select(TASK_LIST_SELECT).is("deleted_at", null);
   if (tab === "done") q = q.in("status", ["done", "cancelled"]).or(`owner_id.eq.${viewer.id},assigned_by.eq.${viewer.id}`).order("completed_at", { ascending: false, nullsFirst: false });
   else {
-    // Assigned: open tasks, plus done ones still waiting for my review (they must not vanish from every list).
-    q = (tab === "assigned" ? q.or(`status.in.${OPEN},and(status.eq.done,approval_state.eq.pending)`) : q.filter("status", "in", OPEN)).order("due_at");
+    // Open tasks, plus finished ones that still wait for approval (they must not vanish from every list: the owner sees them under
+    // "mine", the one who assigned them under "assigned", a Leader who must approve an own task under "team" and "all").
+    q = q.or(`status.in.${OPEN},and(status.eq.done,approval_state.eq.pending)`).order("due_at");
     if (tab === "mine") q = q.eq("owner_id", viewer.id);
     if (tab === "assigned") q = q.eq("assigned_by", viewer.id).neq("owner_id", viewer.id);
     if (tab === "team") q = q.neq("owner_id", viewer.id);

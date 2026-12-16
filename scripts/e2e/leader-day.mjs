@@ -98,8 +98,8 @@ try {
         read0 = Date.now();
         t0 = await tilesOf(pg); p0 = await personOf(pg, stf.id);
         console.log("before, tiles:", JSON.stringify(t0), "Test Staff:", JSON.stringify(p0));
-        check(`${W} the Leader's My day has the story, five tiles, the follow-up list, projects, people and updates`,
-          await pg.locator("[data-leader-story]").count() === 1 && Object.keys(t0).length === 5 && await pg.locator("[data-leader-follow]").count() === 1 && await pg.locator("[data-leader-projects]").count() === 1
+        check(`${W} the Leader's My day has the story, six tiles, the follow-up list, projects, people and updates`,
+          await pg.locator("[data-leader-story]").count() === 1 && Object.keys(t0).length === 6 && await pg.locator("[data-leader-follow]").count() === 1 && await pg.locator("[data-leader-projects]").count() === 1
           && await pg.locator("[data-leader-people]").count() === 1 && await pg.locator("[data-leader-updates]").count() === 1, Object.keys(t0).join(","));
         check(`${W} the list shows as many tasks as the first tile says`, await pg.locator("[data-leader-follow] [data-follow]").count() === t0.follow, `${await pg.locator("[data-leader-follow] [data-follow]").count()} / ${t0.follow}`);
         await shot("leader-day-real");
@@ -119,7 +119,7 @@ try {
       const moved = t0 ? await must(admin.from("tasks").select("ref").gt("ref", 0).is("deleted_at", null).gte("due_at", iso(read0 - 60000)).lte("due_at", iso(Date.now() + 60000))) : [];
       if (moved.length) { console.log(`RUN AGAIN: real task ${moved.map((m) => `T-${m.ref}`).join(", ")} became due while the test was reading the tiles. Nothing is wrong with the app; the before/after comparison cannot be judged in this run.`); process.exitCode = 3; throw new Error("run again"); }
       if (t0) {
-        const want = { follow: 12, overdue: 1, stale: 8, waiting: 1, done: 1 };
+        const want = { follow: 12, overdue: 1, stale: 8, waiting: 1, review: 1, done: 1 };   // review: the tile added in version 1.0.22
         for (const k of Object.keys(want)) check(`${W} tile "${k}" went up by ${want[k]}`, t1[k] - t0[k] === want[k], `${t0[k]} -> ${t1[k]}`);
         const p1 = await personOf(pg, stf.id);
         const wantP = { open: 10, overdue: 1, stale: 7, done: 1 };

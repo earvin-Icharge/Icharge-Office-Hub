@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { FILE_COLS, FileList } from "@/components/FileList";
 import { FileUpload } from "@/components/FileUpload";
 import { Flash } from "@/components/Flash";
+import { ApprovalTag, ApprovalWaiting, approvalKind } from "@/components/ApprovalTag";
 import { Pill, PriorityLabel, TaskStatusPill } from "@/components/Pills";
 import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
@@ -62,6 +63,10 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const isAssigner = task.assigned_by === viewer.id;
   const isLeader = viewer.level === "leader";
   const canEdit = isAssigner || isLeader;
+  // Who approves (version 1.0.22): never the owner. An own task with the tick is checked by a Leader, a given task by the one who gave it (a Leader may too).
+  const ownTask = task.owner_id === task.assigned_by;
+  const canReview = !isOwner && canEdit;
+  const approval = approvalKind(task);
   const canWork = (isOwner || canEdit) && task.assign_state === "accepted" && !["done", "cancelled"].includes(task.status);
   // The person doing the task may move its due date (version 1.0.21); whoever can edit the task does that under "Edit task".
   const canMoveDue = isOwner && !canEdit && task.assign_state === "accepted" && !["done", "cancelled"].includes(task.status);
@@ -80,6 +85,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           {task.assign_state === "requested" ? <Pill tone="wait">{t("requested")}</Pill>
             : <TaskStatusPill status={task.status} overdue={isOverdue(task)} unacknowledged={!task.acknowledged_at} />}
           {task.approval_state === "accepted" && <Pill tone="ok">{t("accepted")}</Pill>}
+          {!["done", "cancelled"].includes(task.status) && <ApprovalTag kind={approval} name={task.assigner?.name} />}
           <PriorityLabel priority={task.priority} />
         </div>
       </div>
@@ -137,9 +143,9 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
 
           {task.status === "done" && task.approval_state === "pending" && (
             <section className={`${card} border-[#FCD34D] bg-[#FFFBEB]`}>
-              <p className="text-sm font-semibold">{t("reviewPending", { name: task.assigner?.name ?? "—" })}</p>
-              {canEdit && (
-                <form action={reviewTask} className="flex flex-wrap items-end gap-2">
+              <p data-approval-waiting={ownTask ? "leader" : "assigner"} className="text-sm font-semibold"><ApprovalWaiting own={ownTask} name={task.assigner?.name} /></p>
+              {canReview && (
+                <form action={reviewTask} data-review-form className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="id" value={task.id} />
                   <button name="decision" value="accept" className={primary}>{t("accept")}</button>
                   <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs font-semibold">{t("reopenReason")}<input name="reason" className={field} /></label>
@@ -207,6 +213,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
               <dt className="text-muted">{t("owner")}</dt><dd className="font-semibold">{task.owner?.name}</dd>
               <dt className="text-muted">{t("assignedBy")}</dt><dd>{task.assigner?.name}</dd>
               <dt className="text-muted">{t("due")}</dt><dd data-task-due={task.due_at} className={isOverdue(task) ? "font-semibold text-danger" : ""}>{when(task.due_at)}</dd>
+              <dt className="text-muted">{t("approval")}</dt><dd data-approval-line={task.approval_state === "accepted" ? "approved" : approval}>{task.approval_state === "accepted" ? t("accepted") : task.status === "done" && task.approval_state === "pending" ? <ApprovalWaiting own={ownTask} name={task.assigner?.name} /> : approval === "leader" ? t("approvalLeaderLine") : approval === "assigner" ? t("approvalByLine", { name: task.assigner?.name ?? "—" }) : t("approvalNone")}</dd>
               <dt className="text-muted">{t("project")}</dt><dd>{task.project ? <Link className="text-leaf" href={`/projects/${task.project.id}`}>{task.project.name}</Link> : "—"}</dd>
               <dt className="text-muted">{t("watchers")}</dt><dd>{(watchers ?? []).map((w) => name(w.profile_id)).join(", ") || "—"}</dd>
             </dl>
@@ -244,7 +251,10 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
                   <select name="recurrence_rule" defaultValue={task.recurrence_rule ?? ""} className={field}>
                     <option value="">{t("f.recurNone")}</option><option value="daily">{t("f.daily")}</option><option value="weekly">{t("f.weekly")}</option><option value="monthly">{t("f.monthly")}</option>
                   </select></label>
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="needs_approval" defaultChecked={task.needs_approval} className="h-4 w-4 accent-[#2F6B0A]" />{t("f.needsApproval")}</label>
+                <div className="flex flex-col gap-1">
+                  <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="needs_approval" defaultChecked={task.needs_approval} className="h-4 w-4 flex-none accent-[#2F6B0A]" />{t("f.needsApproval")}</label>
+                  <span className="text-xs text-muted">{t("f.needsApprovalHelp")}</span>
+                </div>
                 <button className={`${primary} w-fit`}>{t("save")}</button>
               </form>
               <div className="flex flex-wrap gap-2 border-t border-line pt-3">
