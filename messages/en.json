@@ -623,6 +623,46 @@
       "done": "Done"
     },
     "moveTo": "Move to",
+    "kind": {
+      "client": "Client project",
+      "normal": "Normal project"
+    },
+    "kindLabel": "Kind",
+    "deal": {
+      "won": "Done deal",
+      "lost": "No deal"
+    },
+    "finish": "Finish project",
+    "finishHint": "This is a client project. To finish it, answer: done deal or not?",
+    "dealLine": "Result",
+    "dealReason": "Reason",
+    "dealClient": "Client",
+    "dealClientSent": "On the Clients page",
+    "fin": {
+      "question": "Is it a done deal?",
+      "yes": "Yes, done deal",
+      "yesHelp": "The client goes to the Clients page as Active.",
+      "no": "No deal",
+      "noHelp": "The project is closed. Nothing goes to the Clients page.",
+      "reason": "Why is it not a deal?",
+      "reasonHelp": "A few words, for example: the client chose another supplier.",
+      "finishNo": "Finish as No deal",
+      "client": "Client",
+      "newClient": "New client",
+      "existingClient": "Existing client",
+      "pickClient": "Choose the client",
+      "useClient": "Use this client",
+      "existingHelp": "The boxes below show what the Clients page has now. What you see here is what is saved. A new contract is added.",
+      "amount": "Deal amount (₱)",
+      "amountHelp": "Leave it empty if there is no fixed amount.",
+      "start": "Contract start",
+      "end": "Contract end",
+      "owner": "Account owner on the Clients page: {name} (the project's owner).",
+      "finishYes": "Finish as Done deal",
+      "back": "Back to the project",
+      "already": "This project is already finished.",
+      "notClient": "Only a client project has this step."
+    },
     "progress": "{done} of {total} tasks done",
     "f": {
       "name": "Project name",
@@ -635,6 +675,11 @@
       "priority": "Priority",
       "description": "Description",
       "status": "Status",
+      "kind": "Kind of project",
+      "kindClient": "Client project",
+      "kindClientHelp": "For a client; it can bring in money. When it is finished, Office Hub asks: done deal or not?",
+      "kindNormal": "Normal project",
+      "kindNormalHelp": "Not for a client.",
       "multiHelp": "Tick everyone who should be included."
     },
     "create": "Create project",
@@ -654,6 +699,8 @@
     "dates": "Dates",
     "due": "Due {date}",
     "ok": {
+      "deal_won": "Done deal. The client is on the Clients page.",
+      "deal_lost": "Project finished as No deal.",
       "created": "Project created.",
       "saved": "Saved.",
       "deleted": "Moved to Trash."
@@ -685,6 +732,21 @@
     "add": "Add",
     "saved": "Saved.",
     "legend": "Legend",
+    "byStatus": "Colour tasks by status",
+    "statusHelp": "New = not started. Ongoing = in progress or waiting. Overdue = past its due date and not done. Finished tasks show too.",
+    "leg": {
+      "new": "New task",
+      "ongoing": "Ongoing task",
+      "overdue": "Overdue task",
+      "done": "Done task"
+    },
+    "st": {
+      "new": "New",
+      "ongoing": "Ongoing",
+      "overdue": "Overdue",
+      "done": "Done"
+    },
+    "taskSt": "Task · {status}",
     "hrHint": "HR: tap a day to add or remove a holiday if there are sudden changes (e.g. a newly declared special day)."
   },
   "meetings": {
@@ -874,6 +936,8 @@
     "autoRenew": "Auto-renew",
     "notice": "Notice period (days)",
     "special": "Special terms",
+    "amount": "Deal amount",
+    "amountBox": "Deal amount (₱)",
     "addContract": "Save contract",
     "contractFile": "Signed contract file",
     "terms": "Agreed terms",

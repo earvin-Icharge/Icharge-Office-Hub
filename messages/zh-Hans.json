@@ -623,6 +623,46 @@
       "done": "已完成"
     },
     "moveTo": "移到",
+    "kind": {
+      "client": "客户项目",
+      "normal": "普通项目"
+    },
+    "kindLabel": "类型",
+    "deal": {
+      "won": "已成交",
+      "lost": "未成交"
+    },
+    "finish": "完成项目",
+    "finishHint": "这是客户项目。要完成它，请回答：成交了吗？",
+    "dealLine": "结果",
+    "dealReason": "原因",
+    "dealClient": "客户",
+    "dealClientSent": "已加入“客户”页面",
+    "fin": {
+      "question": "成交了吗？",
+      "yes": "是，已成交",
+      "yesHelp": "客户会加入“客户”页面，状态为“合作中”。",
+      "no": "未成交",
+      "noHelp": "项目结束，不会加入“客户”页面。",
+      "reason": "为什么没有成交？",
+      "reasonHelp": "写几个字，例如：客户选了别的供应商。",
+      "finishNo": "按“未成交”完成",
+      "client": "客户",
+      "newClient": "新客户",
+      "existingClient": "已有客户",
+      "pickClient": "选择客户",
+      "useClient": "用这个客户",
+      "existingHelp": "下面显示“客户”页面现在的内容。这里显示什么，就保存什么。并会新增一份合同。",
+      "amount": "成交金额（₱）",
+      "amountHelp": "没有固定金额可以留空。",
+      "start": "合同开始",
+      "end": "合同结束",
+      "owner": "“客户”页面的负责人：{name}（项目负责人）。",
+      "finishYes": "按“已成交”完成",
+      "back": "返回项目",
+      "already": "这个项目已经完成。",
+      "notClient": "只有客户项目才有这一步。"
+    },
     "progress": "已完成 {done}/{total} 项任务",
     "f": {
       "name": "项目名称",
@@ -635,6 +675,11 @@
       "priority": "优先级",
       "description": "描述",
       "status": "状态",
+      "kind": "项目类型",
+      "kindClient": "客户项目",
+      "kindClientHelp": "为客户做的项目，可以带来收入。完成时，系统会问：成交了吗？",
+      "kindNormal": "普通项目",
+      "kindNormalHelp": "不是为客户做的项目。",
       "multiHelp": "勾选所有需要加入的人。"
     },
     "create": "创建项目",
@@ -654,6 +699,8 @@
     "dates": "日期",
     "due": "截止 {date}",
     "ok": {
+      "deal_won": "已成交。客户已加入“客户”页面。",
+      "deal_lost": "项目已按“未成交”完成。",
       "created": "项目已创建。",
       "saved": "已保存。",
       "deleted": "已移到回收站。"
@@ -685,6 +732,21 @@
     "add": "添加",
     "saved": "已保存。",
     "legend": "图例",
+    "byStatus": "按状态给任务上色",
+    "statusHelp": "新 = 还没开始。进行中 = 进行中或等待中。已逾期 = 过了截止时间还没完成。已完成的任务也会显示。",
+    "leg": {
+      "new": "新任务",
+      "ongoing": "进行中的任务",
+      "overdue": "已逾期的任务",
+      "done": "已完成的任务"
+    },
+    "st": {
+      "new": "新",
+      "ongoing": "进行中",
+      "overdue": "已逾期",
+      "done": "已完成"
+    },
+    "taskSt": "任务 · {status}",
     "hrHint": "人事：如有临时变动（例如新宣布的特别假日），点日期即可添加或删除节假日。"
   },
   "meetings": {
@@ -874,6 +936,8 @@
     "autoRenew": "自动续约",
     "notice": "通知期（天）",
     "special": "特别条款",
+    "amount": "成交金额",
+    "amountBox": "成交金额（₱）",
     "addContract": "保存合同",
     "contractFile": "已签合同文件",
     "terms": "约定条款",

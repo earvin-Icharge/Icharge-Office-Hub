@@ -7,13 +7,14 @@ import { Battery } from "@/components/Battery";
 import { BusinessPill } from "@/components/BusinessPill";
 import { BusinessSwitch } from "@/components/BusinessSwitch";
 import { Flash } from "@/components/Flash";
+import { Pill } from "@/components/Pills";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { moveProject } from "./actions";
 
 export const metadata = { title: "Projects" };
 const STATUSES = ["planning", "active", "on_hold", "done"] as const;
-type Project = { id: string; name: string; business: "icharge" | "iscreen" | "company"; status: string; due_date: string | null; owner_id: string; owner: { name: string } | null };
+type Project = { id: string; name: string; business: "icharge" | "iscreen" | "company"; status: string; kind: string; deal: string | null; due_date: string | null; owner_id: string; owner: { name: string } | null };
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ view?: string; ok?: string; error?: string }> }) {
   const viewer = await getViewer();
@@ -24,7 +25,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const t = await getTranslations("projects");
   const format = await getFormatter();
   const supabase = await createClient();
-  let q = supabase.from("projects").select("id, name, business, status, due_date, owner_id, owner:profiles!projects_owner_id_fkey(name)").is("deleted_at", null).order("due_date", { nullsFirst: false });
+  let q = supabase.from("projects").select("id, name, business, status, kind, deal, due_date, owner_id, owner:profiles!projects_owner_id_fkey(name)").is("deleted_at", null).order("due_date", { nullsFirst: false });
   if (viewer.defaultBusiness !== "all") q = q.eq("business", viewer.defaultBusiness);
   const projects = ((await q).data ?? []) as unknown as Project[];
   const progress = new Map<string, { done: number; total: number }>();
@@ -38,12 +39,18 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
     const pr = progress.get(p.id) ?? { done: 0, total: 0 };
     const label = t("progress", pr);
     return (
-      <article key={p.id} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3.5">
+      <article key={p.id} data-project={p.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-white p-3.5">
         <Link href={`/projects/${p.id}`} className="font-semibold text-forest hover:underline">{p.name}</Link>
+        {p.kind === "client" && (
+          <span className="flex flex-wrap items-center gap-1.5" data-project-kind="client">
+            <Pill tone="new">{t("kind.client")}</Pill>
+            {p.status === "done" && p.deal && <span data-project-deal={p.deal}><Pill tone={p.deal === "won" ? "ok" : "plain"}>{t(`deal.${p.deal}`)}</Pill></span>}
+          </span>
+        )}
         <span className="flex flex-wrap items-center gap-2 text-xs text-muted"><BusinessPill business={p.business} />{p.owner?.name}{p.due_date ? ` · ${t("due", { date: format.dateTime(new Date(p.due_date), { day: "numeric", month: "short" }) })}` : ""}</span>
         <Battery percent={pr.total ? (pr.done / pr.total) * 100 : 0} label={label} />
         <span className="text-xs text-muted">{label}</span>
-        <form action={moveProject} className="flex items-center gap-2">
+        <form action={moveProject} data-move-form className="flex items-center gap-2">
           <input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={`/projects?view=${view}`} />
           <label className="sr-only" htmlFor={`mv-${p.id}`}>{t("moveTo")}</label>
           <select id={`mv-${p.id}`} name="status" defaultValue={p.status} className="h-8 rounded-lg border border-field bg-white px-2 text-xs">

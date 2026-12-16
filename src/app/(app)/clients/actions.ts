@@ -24,7 +24,7 @@ export async function saveClient(f: FormData) {
 export async function saveContract(f: FormData) {
   const id = s(f, "client_id");
   const { error } = await (await createClient()).rpc("save_contract", { p_client: id, p: {
-    start_date: s(f, "start_date"), end_date: s(f, "end_date"), auto_renew: f.get("auto_renew") === "on", notice_days: s(f, "notice_days"), special_terms: s(f, "special_terms"),
+    start_date: s(f, "start_date"), end_date: s(f, "end_date"), auto_renew: f.get("auto_renew") === "on", notice_days: s(f, "notice_days"), special_terms: s(f, "special_terms"), amount: s(f, "amount"),
   } });
   back(id, error, "contract");
 }

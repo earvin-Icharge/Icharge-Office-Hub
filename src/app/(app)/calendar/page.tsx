@@ -1,17 +1,20 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { X } from "lucide-react";
 import { Pill } from "@/components/Pills";
 import { inputCls } from "@/components/SettingsUi";
+import { CAL_STATUS_COOKIE, TASK_LOOKS, taskLook, type TaskLook } from "@/lib/calendar";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { saveHoliday } from "../hr/leave/actions";
+import { setCalendarColours } from "./actions";
 
 export const metadata = { title: "Calendar" };
 
 type Kind = "holiday" | "leave" | "meeting" | "task" | "milestone";
-type Item = { day: string; kind: Kind; text: string; sub?: string; href?: string; pending?: boolean; holidayKind?: "regular" | "special" };
+type Item = { day: string; kind: Kind; text: string; sub?: string; href?: string; pending?: boolean; holidayKind?: "regular" | "special"; look?: TaskLook };
 
 const DAY = 86400_000;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -34,13 +37,15 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const selected = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today.startsWith(month) ? today : `${month}-01`;
   const prev = m === 1 ? ym(y - 1, 12) : ym(y, m - 1), next = m === 12 ? ym(y + 1, 1) : ym(y, m + 1);
   const canEditHolidays = viewer.hr || viewer.level === "leader";
+  // "Colour tasks by status" (version 1.0.23): remembered on this device. On: finished tasks show too, and each task has its status colour.
+  const byStatus = (await cookies()).get(CAL_STATUS_COOKIE)?.value === "1";
 
   const supabase = await createClient();
   const [{ data: hols }, { data: leave }, { data: meetings }, { data: tasks }, { data: miles }] = await Promise.all([
     supabase.from("holidays").select("day, name, kind").gte("day", from).lte("day", to),
     supabase.rpc("calendar_leave", { p_from: from, p_to: to }),
     supabase.from("meetings").select("id, title, meeting_at").is("deleted_at", null).gte("meeting_at", `${from}T00:00:00+08:00`).lte("meeting_at", `${to}T23:59:59+08:00`).order("meeting_at"),
-    supabase.from("tasks").select("id, title, due_at").is("deleted_at", null).not("status", "in", "(done,cancelled)").gte("due_at", `${from}T00:00:00+08:00`).lte("due_at", `${to}T23:59:59+08:00`).order("due_at").limit(500),
+    supabase.from("tasks").select("id, title, due_at, status").is("deleted_at", null).not("status", "in", byStatus ? "(cancelled)" : "(done,cancelled)").gte("due_at", `${from}T00:00:00+08:00`).lte("due_at", `${to}T23:59:59+08:00`).order("due_at").limit(500),
     supabase.from("milestones").select("id, title, due_date, project_id").gte("due_date", from).lte("due_date", to),
   ]);
 
@@ -55,12 +60,19 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     }
   }
   for (const x of meetings ?? []) items.push({ day: manilaDay(x.meeting_at), kind: "meeting", text: x.title, sub: time(x.meeting_at), href: `/meetings/${x.id}` });
-  for (const x of tasks ?? []) items.push({ day: manilaDay(x.due_at), kind: "task", text: x.title, sub: time(x.due_at), href: `/tasks/${x.id}` });
+  for (const x of tasks ?? []) items.push({ day: manilaDay(x.due_at), kind: "task", text: x.title, sub: time(x.due_at), href: `/tasks/${x.id}`, look: byStatus ? taskLook(x) : undefined });
   for (const x of miles ?? []) items.push({ day: x.due_date, kind: "milestone", text: x.title, href: `/projects/${x.project_id}` });
   const on = (day: string) => items.filter((i) => i.day === day);
 
   const dot: Record<Kind, string> = { holiday: "bg-danger", leave: "bg-[#D97706]", meeting: "bg-screen", task: "bg-[#2563EB]", milestone: "bg-leaf" };
   const chip: Record<Kind, string> = { holiday: "bg-danger-soft text-danger", leave: "bg-[#FEF3C7] text-[#92400E]", meeting: "bg-screen-soft text-screen-text", task: "bg-[#DBEAFE] text-[#1E40AF]", milestone: "bg-charge-soft text-leaf" };
+  // Status colours of tasks. New and done are light, ongoing and overdue are dark, and red and green differ in lightness too, so people who
+  // cannot tell red from green still see four different chips (checked with a colour-blindness checker). A done task also has a tick and an
+  // overdue one an exclamation mark, so the colour is never the only sign.
+  const lookChip: Record<TaskLook, string> = { new: "bg-[#BFDBFE] text-[#1E3A8A]", ongoing: "bg-[#1D4ED8] text-white", overdue: "bg-[#B91C1C] text-white", done: "bg-[#86EFAC] text-[#14532D]" };
+  const lookDot: Record<TaskLook, string> = { new: "bg-[#60A5FA]", ongoing: "bg-[#1E3A8A]", overdue: "bg-[#DC2626]", done: "bg-[#4ADE80]" };
+  const lookMark: Record<TaskLook, string> = { new: "", ongoing: "", overdue: "! ", done: "✓ " };
+  const chipOf = (i: Item) => (i.look ? lookChip[i.look] : chip[i.kind]);
   const weeks: string[][] = [];
   for (let d = gridStart; d <= gridEnd; d = new Date(d.getTime() + DAY)) {
     if (d.getUTCDay() === 0) weeks.push([]);
@@ -86,8 +98,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-2" aria-label={t("legend")}>
         <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-danger-soft ring-1 ring-danger/40" />{t("regular")}</li>
         <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-[#FEF3C7] ring-1 ring-[#D97706]/40" />{t("special")}</li>
-        {(["leave", "meeting", "task", "milestone"] as const).map((k) => <li key={k} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${dot[k]}`} />{t(k)}</li>)}
+        {(byStatus ? (["leave", "meeting", "milestone"] as const) : (["leave", "meeting", "task", "milestone"] as const)).map((k) => <li key={k} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${dot[k]}`} />{t(k)}</li>)}
+        {byStatus && TASK_LOOKS.map((k) => <li key={k} data-look-legend={k} className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded-sm ${lookDot[k]}`} />{t(`leg.${k}`)}</li>)}
       </ul>
+      <form action={setCalendarColours} data-status-switch={byStatus ? "on" : "off"} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <input type="hidden" name="on" value={byStatus ? "0" : "1"} /><input type="hidden" name="back" value={href(selected)} />
+        <button role="switch" aria-checked={byStatus} className="inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold">
+          <span aria-hidden className={`relative h-6 w-11 flex-none rounded-full transition-colors ${byStatus ? "bg-leaf" : "bg-field"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${byStatus ? "left-[22px]" : "left-0.5"}`} /></span>
+          {t("byStatus")}
+        </button>
+        {byStatus && <span className="text-xs text-muted" data-status-help>{t("statusHelp")}</span>}
+      </form>
 
       <div className="flex flex-col gap-4 min-[1100px]:flex-row min-[1100px]:items-start">
         <section className="min-w-0 overflow-hidden rounded-[14px] border border-line bg-white min-[1100px]:flex-[3_1_0]">
@@ -110,13 +131,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                     {hol && <span className={`hidden text-[11px] leading-tight font-semibold break-words min-[700px]:block ${hol.holidayKind === "regular" ? "text-danger" : "text-[#92400E]"}`}>{hol.text}</span>}
                     <span className="hidden min-w-0 flex-col gap-0.5 min-[700px]:flex">
                       {others.slice(0, 3).map((i, k) => (
-                        <span key={k} className={`truncate rounded px-1 py-px text-[11px] font-medium ${chip[i.kind]} ${i.pending ? "opacity-70 outline-1 outline-dashed" : ""}`}>{i.kind === "leave" ? `${t("leaveShort")}: ${i.text}` : i.text}</span>
+                        <span key={k} data-look={i.look} className={`truncate rounded px-1 py-px text-[11px] font-medium ${chipOf(i)} ${i.pending ? "opacity-70 outline-1 outline-dashed" : ""}`}>{i.kind === "leave" ? `${t("leaveShort")}: ${i.text}` : `${i.look ? lookMark[i.look] : ""}${i.text}`}</span>
                       ))}
                       {others.length > 3 && <span className="text-[11px] font-semibold text-muted">{t("more", { n: others.length - 3 })}</span>}
                     </span>
                     {list.length > 0 && (
                       <span className="flex flex-wrap gap-0.5 min-[700px]:hidden" aria-hidden>
-                        {[...new Set(list.map((i) => i.kind))].map((k) => <span key={k} className={`h-1.5 w-1.5 rounded-full ${dot[k]}`} />)}
+                        {[...new Set(list.filter((i) => !i.look).map((i) => i.kind))].map((k) => <span key={k} className={`h-1.5 w-1.5 rounded-full ${dot[k]}`} />)}
+                        {TASK_LOOKS.filter((k) => list.some((i) => i.look === k)).map((k) => <span key={k} data-look-dot={k} className={`h-1.5 w-1.5 rounded-full ${lookDot[k]}`} />)}
                       </span>
                     )}
                   </Link>
@@ -127,7 +149,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         </section>
 
         <aside className="flex min-w-0 flex-col gap-4 min-[1100px]:max-w-[360px] min-[1100px]:flex-[1_1_0]">
-          <section className="flex flex-col gap-3 rounded-[14px] border border-line bg-white p-4">
+          <section data-day-panel className="flex flex-col gap-3 rounded-[14px] border border-line bg-white p-4">
             <h2 className="text-base font-bold">{format.dateTime(new Date(`${selected}T12:00:00Z`), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h2>
             {sp.ok && <p role="status" className="rounded-[10px] bg-charge-soft px-3 py-2 text-[13px] font-semibold text-leaf">{t("saved")}</p>}
             {sp.error && <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger">{sp.error}</p>}
@@ -135,7 +157,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             <ul className="flex flex-col gap-2">
               {sel.map((i, k) => (
                 <li key={k} className="flex flex-wrap items-start gap-2 text-sm">
-                  <span className={`flex-none rounded-full px-2 py-0.5 text-xs font-semibold ${chip[i.kind]}`}>{i.kind === "holiday" ? t(i.holidayKind ?? "regular") : t(i.kind)}</span>
+                  <span data-day-look={i.look} className={`flex-none rounded-full px-2 py-0.5 text-xs font-semibold ${chipOf(i)}`}>{i.kind === "holiday" ? t(i.holidayKind ?? "regular") : i.look ? `${lookMark[i.look]}${t("taskSt", { status: t(`st.${i.look}`) })}` : t(i.kind)}</span>
                   <span className="min-w-0 flex-1 break-words">
                     {i.href ? <Link href={i.href} className="font-medium text-forest hover:underline">{i.text}</Link> : <b className="font-semibold">{i.text}</b>}
                     {i.sub && <span className="text-muted"> · {i.sub}</span>}

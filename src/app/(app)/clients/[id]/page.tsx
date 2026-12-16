@@ -8,6 +8,7 @@ import { Flash } from "@/components/Flash";
 import { Pill } from "@/components/Pills";
 import { countdown, type Term } from "@/lib/clients";
 import { modelAndScreen } from "@/lib/kiosk-models";
+import { peso } from "@/lib/rentals";
 import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { TONE_CLS } from "@/lib/timers";
@@ -165,6 +166,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                   <dt className="text-muted">{t("end")}</dt><dd>{d(contract.end_date)}</dd>
                   <dt className="text-muted">{t("autoRenew")}</dt><dd>{contract.auto_renew ? "✓" : "—"}</dd>
                   <dt className="text-muted">{t("notice")}</dt><dd>{contract.notice_days ?? "—"}</dd>
+                  <dt className="text-muted">{t("amount")}</dt><dd data-contract-amount={contract.amount ?? ""}>{contract.amount == null ? "—" : peso(Number(contract.amount), Number.isInteger(Number(contract.amount)) ? 0 : 2)}</dd>
                 </dl>
                 {contract.special_terms && <p className="text-sm"><b>{t("special")}:</b> {contract.special_terms}</p>}
               </>
@@ -178,6 +180,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                   <label className={lab}>{t("start")}<input type="date" name="start_date" required className={field} /></label>
                   <label className={lab}>{t("end")}<input type="date" name="end_date" required className={field} /></label>
                   <label className={lab}>{t("notice")}<input type="number" name="notice_days" min="0" className={field} /></label>
+                  <label className={lab}>{t("amountBox")}<input type="number" name="amount" inputMode="decimal" step="0.01" min="0" className={field} /></label>
                   <label className={lab}>{t("special")}<textarea name="special_terms" rows={2} className="rounded-[10px] border border-field px-3 py-2 text-sm" /></label>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="auto_renew" className="h-4 w-4 accent-[#2F6B0A]" />{t("autoRenew")}</label>
                   <button className={`${btn} bg-charge font-bold text-forest`}>{t("addContract")}</button></form></details>

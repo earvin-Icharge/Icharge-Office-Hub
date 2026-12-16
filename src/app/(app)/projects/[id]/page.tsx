@@ -48,13 +48,20 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const name = (pid: string) => people.find((x) => x.id === pid)?.name ?? "—";
   const names = new Map(people.map((p) => [p.id, p.name]));   // who uploaded each file
   const d = (x: string) => format.dateTime(new Date(x), { day: "numeric", month: "short", year: "numeric" });
+  // Client project (version 1.0.23): the answer of the done-deal step shows only while the project is Done. The deal amount is never shown here.
+  const isClient = p.kind === "client";
+  const deal = isClient && p.status === "done" ? (p.deal as "won" | "lost" | null) : null;
+  // The client's name and link only for somebody who may open the Clients page for it (the Clients list is not open to everyone).
+  const { data: dealClient } = deal === "won" && p.client_id ? await supabase.from("clients").select("id, name").eq("id", p.client_id).is("deleted_at", null).maybeSingle() : { data: null };
 
   return (
     <>
       <div className="flex flex-col gap-2">
         <Link href="/projects" className="text-sm font-semibold text-leaf">← {t("title")}</Link>
         <h1 className="font-display text-[24px] font-bold min-[700px]:text-[28px]">{p.name}</h1>
-        <div className="flex flex-wrap items-center gap-2"><BusinessPill business={p.business} /><Pill tone={p.status === "done" ? "ok" : p.status === "on_hold" ? "wait" : "info"}>{t(`status.${p.status}`)}</Pill></div>
+        <div className="flex flex-wrap items-center gap-2"><BusinessPill business={p.business} /><Pill tone={p.status === "done" ? "ok" : p.status === "on_hold" ? "wait" : "info"}>{t(`status.${p.status}`)}</Pill>
+          <span data-project-kind={p.kind}><Pill tone={isClient ? "new" : "plain"}>{t(`kind.${p.kind}`)}</Pill></span>
+          {deal && <span data-project-deal={deal}><Pill tone={deal === "won" ? "ok" : "plain"}>{t(`deal.${deal}`)}</Pill></span>}</div>
       </div>
       <Flash ok={sp.ok ? (t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`) : null) : null} error={sp.error} />
       <div className="flex flex-wrap items-start gap-5">
@@ -105,9 +112,19 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <dt className="text-muted">{t("owner")}</dt><dd className="font-semibold">{name(p.owner_id)}</dd>
               <dt className="text-muted">{t("dates")}</dt><dd>{p.start_date ? d(p.start_date) : "—"} → {p.due_date ? d(p.due_date) : "—"}</dd>
               <dt className="text-muted">{t("members")}</dt><dd>{(members ?? []).map((m) => name(m.profile_id)).join(", ") || "—"}</dd>
+              <dt className="text-muted">{t("kindLabel")}</dt><dd>{t(`kind.${p.kind}`)}</dd>
+              {deal && <><dt className="text-muted">{t("dealLine")}</dt><dd className="font-semibold" data-deal-line={deal}>{t(`deal.${deal}`)}{p.deal_at ? <span className="font-normal text-muted"> · {d(p.deal_at)}{p.deal_by ? ` · ${name(p.deal_by)}` : ""}</span> : null}</dd></>}
+              {deal === "lost" && p.deal_note && <><dt className="text-muted">{t("dealReason")}</dt><dd className="whitespace-pre-wrap [overflow-wrap:anywhere]" data-deal-reason>{p.deal_note}</dd></>}
+              {deal === "won" && <><dt className="text-muted">{t("dealClient")}</dt><dd className="[overflow-wrap:anywhere]" data-deal-client>{dealClient ? <Link href={`/clients/${dealClient.id}`} className="font-semibold text-leaf hover:underline">{dealClient.name}</Link> : t("dealClientSent")}</dd></>}
             </dl>
+            {canEdit && isClient && p.status !== "done" && (
+              <div className="flex flex-col gap-2 rounded-xl bg-charge-soft p-3" data-finish-box>
+                <span className="text-sm">{t("finishHint")}</span>
+                <Link href={`/projects/${id}/finish`} data-finish-link className="inline-flex h-10 w-fit items-center rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("finish")}</Link>
+              </div>
+            )}
             {canEdit && (
-              <form action={moveProject} className="flex items-center gap-2">
+              <form action={moveProject} data-move-form className="flex items-center gap-2">
                 <input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={`/projects/${id}`} />
                 <select name="status" defaultValue={p.status} aria-label={t("f.status")} className={field}>{["planning", "active", "on_hold", "done"].map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}</select>
                 <button className="h-10 rounded-[10px] border border-field bg-white px-3 text-sm font-semibold">{t("moveTo")}</button>

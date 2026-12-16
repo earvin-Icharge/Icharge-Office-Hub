@@ -17,7 +17,7 @@ Never put passwords, API keys, or customer data in this file.
 - ALWAYS use the shared browser test helper: exact address, wait for the result, TEST- accounts only, never English text or network idle, and print each result as it goes (X-003 repeated x7, L-015 repeated x2).
 - ALWAYS write anything Earvin must do as numbered steps (one action each, exact link or menu path, what he will see when it worked), with no code words; and ALWAYS look up past answers before asking him, and ask each question once (X-009, repeated).
 - NEVER let a script rewrite or empty a file the project keeps: change only the needed lines, then run `bash scripts/check-changes.sh` and read `git diff` before going on (X-006, repeated x2: L-016, L-040).
-- ALWAYS give every made-up row in a test every field the table needs, with values read from the table's own rules and settings, never typed from what I remember (L-017, repeated x2).
+- ALWAYS give every made-up row in a test every field the table needs, with values read from the table's own rules and settings, never typed from what I remember; the same goes for any line of a kept file a script looks for: find it by its key, never by wording typed from memory (L-017, repeated x4; guard for the text files: `scripts/add-texts.py`).
 - ALWAYS point a screen check at the one thing it checks and at what is on screen at that step: its own data- hook, never the whole page or its source, and never a button an earlier step of the same test already used; ALWAYS open a fold before waiting for or reading anything inside it, and read such text with `seenText()` from the test helper (it stops the test when the text is not on screen), and measure whether things fit their card with `outsideOf()` from the test helper (it counts only what is shown); ALWAYS let each pass of a test remove what it made before the next pass starts (L-044, repeated x6).
 - ALWAYS count a number in a sentence or label the same way as the list or cards beside it, and compare the two in the screen test (L-046, repeated x2).
 - ALWAYS search a file for a name before adding a variable, helper or column with that name, and write new test parts from what the file already has; NEVER let a new check use a value left in a variable by an earlier check: make the value in the check itself and let the check prove it is the value it means (L-039, repeated x3; guard: `scripts/check-changes.sh` reads every changed test script).
@@ -182,12 +182,14 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: A 7-role sweep finishes in under 5 minutes and marks /nope-page as hidden; run each test twice, both must pass.
 - Repeat 2026-12-07 (L-021): the Test Leader scan printed nothing until the end, so a stuck first sign-in stayed hidden. Guard: scripts/check-text-fits.mjs now prints each page and its heading as it goes.
 
-### L-017 · 2026-12-01 · Release 1.0.6 · [testing] · REPEATED x2 (L-048 merged in)
+### L-017 · 2026-12-01 · Release 1.0.6 · [testing] · REPEATED x4 (L-048 and L-051 merged in)
 - What happened: The database test run needed four tries although the fixes were right.
 - Root cause: Test data broke table rules (a done task needs a completion note), and a reminder was run "as" its own receiver, who is never notified.
 - Rule: ALWAYS read a table's checks and required fields before writing test rows, and name every field in every made-up row; run scheduled jobs in tests as someone who is not the receiver. ALWAYS test database rules in a transaction that is rolled back, so live data and real inboxes are untouched.
 - Check: The test prints PASS/FAIL lines and the row counts are the same before and after.
 - Repeat 2026-12-11 (1.0.13, L-048): a test expected 540 minutes in a working day from memory (Settings say 570), and made-up tasks were refused because some rows left out a needed field. NEVER type a setting into a test from memory; read it there. Guard: line A1 of `scripts/db-tests/leader-day.sql`; the `task()` helper in `scripts/e2e/leader-day.mjs` names every field.
+- Repeat 2026-12-16 (1.0.23), twice: (1) my script for adding the new Chinese texts looked for existing lines by wording I had typed from memory; two were worded differently in the file, so the script stopped half-way (English done, Chinese not). Nothing was published; I put both files back and started over. (2) a new trial line expected a new project to start as "active"; it starts as "planning". The trial caught it; nothing was applied. Rule added: NEVER look for a line of a kept file by wording typed from memory; find it by its key. Guard: `scripts/add-texts.py` adds texts to both language files by key, changes nothing unless every place is found in both files, refuses a key that is there already, and checks both files still hold the same texts; the trial line now reads the starting status itself.
+- Merged 2026-12-16 (L-051, 1.0.18): made-up cases stayed for a minute because the trail table under the case table is locked against deletion. ALWAYS read the rules (checks and triggers) of every table a test writes to, the tables under it included, and ALWAYS run a test's clean-up once on made-up rows before the timed window. Guard: `scripts/e2e/clean-test-cases.sh`.
 
 ### L-018 · 2026-12-01 · Release 1.0.6 · [testing]
 - What happened: Page tests and the text-fit scan signed in as Earvin's real Leader account (nothing was changed, but the rule says never).
@@ -350,12 +352,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Check: `node scripts/e2e/microsoft-button.mjs` prints ALL PASS; `bash scripts/check-microsoft.sh` has the line "asks Microsoft to show the account list" (both fail on the old code).
 - Proven 2026-12-11: after the fix, the person with two accounts signed out, chose his own account in Microsoft's list and got in (the sign-in log shows the shared mailbox at 09:35 and his own account at 09:36, Manila time).
 
-### L-051 · 2026-12-14 · Release 1.0.18 · [testing]
-- What happened: The new Customer service screen test passed its checks and then stopped at its own clean-up; five made-up cases stayed in the live database for about a minute (owned by test accounts only, removed at once).
-- Root cause: The trail of a case is locked against deletion (a rule of the app), and removing a case removes its trail. I had read the rules of the case table but not those of the trail table under it, and had never run the clean-up before the timed test window.
-- Rule: ALWAYS read the rules (checks and triggers) of every table a test writes to, the tables under it included, and ALWAYS run a test's clean-up once on made-up rows before the timed window.
-- Check: `node scripts/e2e/cs-table.mjs` prints "made-up cases removed" after each pass and "the real data is as before". Guard: `scripts/e2e/clean-test-cases.sh` (made-up numbers and TEST- owners only, refuses anything else).
-
 ### L-052 · 2026-12-14 · Release 1.0.18 · [testing]
 - What happened: The My day test failed 2 checks although the app was right: a real task fell due in the very minute between the test's "before" and "after" readings. And my screenshot helper opened the "Delete permanently" question on a real Trash item (I pressed Cancel; nothing changed).
 - Root cause: The test compared counts that include real data without checking that the real data stood still, and the helper pressed a button on whatever item came first instead of on a made-up one.
@@ -367,6 +363,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: One made-up task is dated "one working day and an hour ago". Whether that moment counts as "since the working day before today" depends on the time of day the test runs, and the expected number was typed as a fixed 7.
 - Rule: NEVER type a fixed expected number for something that depends on the time or day a test runs; ALWAYS work the expected number out in the test from the same dates, and when an older test fails, ALWAYS run it without the new change first to see whose fault it is.
 - Check: `bash scripts/db-test.sh scripts/db-tests/leader-day.sql` exits 0 in the morning and in the afternoon (line "U created" works out 7 or 8 itself).
+
+### L-054 · 2026-12-16 · Release 1.0.23 · [spec]
+- What happened: In a question to Earvin I called "Contract start and end" new boxes on the Clients page. The client page already has a Contract card with both dates. Seen while reading the page, before anything was built.
+- Root cause: I asked right after reading the client form, before reading the client page and the tables the answer would be saved in.
+- Rule: ALWAYS read the page and the tables an answer will be saved in before asking the owner about it, and say in the question what is already there; ALWAYS correct a wrong statement to him in the next message.
+- Check: The question names the existing card or box; the build writes to the existing table (here `contracts`), not to a second copy.
 
 ## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
 
@@ -428,6 +430,13 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Check: Before sending, every message that asks him to act has numbered steps, a link or path, and a "you should see" line. Guard: Top Rule.
 
 ## Archive
+
+### L-051 · 2026-12-14 · Release 1.0.18 · [testing]
+- What happened: The new Customer service screen test passed its checks and then stopped at its own clean-up; five made-up cases stayed in the live database for about a minute (owned by test accounts only, removed at once).
+- Root cause: The trail of a case is locked against deletion (a rule of the app), and removing a case removes its trail. I had read the rules of the case table but not those of the trail table under it, and had never run the clean-up before the timed test window.
+- Rule: ALWAYS read the rules (checks and triggers) of every table a test writes to, the tables under it included, and ALWAYS run a test's clean-up once on made-up rows before the timed window.
+- Check: `node scripts/e2e/cs-table.mjs` prints "made-up cases removed" after each pass and "the real data is as before". Guard: `scripts/e2e/clean-test-cases.sh` (made-up numbers and TEST- owners only, refuses anything else).
+- Archived 2026-12-16: merged into L-017 (same family: read a table's rules before a test writes to it; its rule and guard are named there).
 
 ### L-050 · 2026-12-14 · Release 1.0.17 · [testing]
 - What happened: The "What's new" test failed 5 checks on the new version although the app was right. Nothing was published; it cost a few minutes of an approved test window.
