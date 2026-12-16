@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# stamp of the last passed whole-app text-fit scan (written by scripts/check-text-fits.mjs, read by scripts/db-apply.sh)
+.text-fit-scan

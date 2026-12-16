@@ -3,8 +3,11 @@
 // Run against a local build:  npm run build && npx next start -p 3107   then
 //   node scripts/check-text-fits.mjs            (all pages)
 //   OPEN=1 ONLY=/settings,/hr/checklists node scripts/check-text-fits.mjs   (with every Edit section opened)
+// Self-test of the scan (no sign-in):  SELFTEST=1 node scripts/check-text-fits.mjs
 // Signs in as a TEST- account (WHO=TEST-LDR for Leader-only pages) with the service key from .env.local and removes its test device afterwards.
 import { createRequire } from "module";
+import { execSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 require("dotenv").config({ path: new URL("../.env.local", import.meta.url).pathname, quiet: true });
 const { createClient } = require("@supabase/supabase-js");
@@ -21,7 +24,10 @@ const PAGES = process.env.ONLY ? process.env.ONLY.split(",") : ["/today", "/task
   "/hr/employees", "/hr/employees/" + emp, "/hr/checklists", "/hr/attendance", "/hr/attendance/sites", "/hr/leave", "/hr/leave?tab=balances", "/hr/leave/holidays", "/hr/discipline", "/performance",
   "/dashboard", "/dashboard/metrics", "/reports", "/settings", "/settings/access", "/settings/updates", "/settings/backup", "/audit", "/trash", "/profile", "/notifications"];
 const PUBLIC = process.env.ONLY ? [] : ["/login", "/download", "/privacy"];
-const FIND = () => {
+// Places where a text is shortened with "…" on purpose, because the same page shows it in full: page -> the shortened elements.
+// Everywhere else a text that does not fit its box is a finding, with or without "…".
+const SHORT_ON_PURPOSE = { "/calendar": "main span.truncate" }; // month grid chips; the day's panel beside the grid has the whole title
+const FIND = (shortOk) => {
   const out = [];
   const vis = (el) => { const d = el.closest("details:not([open])"); if (d && !el.closest("summary")) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
   const label = (el) => `${el.tagName.toLowerCase()}${el.getAttribute("aria-label") ? `[${el.getAttribute("aria-label")}]` : ""}`;
@@ -52,7 +58,9 @@ const FIND = () => {
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const txt = n.textContent.trim(); if (!txt) continue;
     const el = n.parentElement; if (!el || !vis(el)) continue;
+    if (el.closest(".sr-only")) continue; // a label for screen readers only: it is not on screen (same as 1b above)
     const b = box(el); if (!b) continue;
+    if (shortOk && b.matches(shortOk) && getComputedStyle(b).overflowX === "hidden" && getComputedStyle(b).textOverflow === "ellipsis") continue; // shortened with "…" on purpose (see SHORT_ON_PURPOSE)
     const bs = getComputedStyle(b); if (/(auto|scroll)/.test(bs.overflowX) && b.scrollWidth > b.clientWidth) continue; // sideways-scroll tables are fine
     const range = document.createRange(); range.selectNodeContents(n);
     const br = b.getBoundingClientRect();
@@ -72,12 +80,47 @@ const FIND = () => {
   if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`PAGE WIDER THAN SCREEN ${document.documentElement.scrollWidth}/${innerWidth}`);
   return out;
 };
+// Stamp for the release guard (LESSONS L-010, repeat of 16 Dec 2026): a whole-app run by the Test Leader with no finding, on pages
+// that are all saved in git, is written down with the pages' version in git. scripts/db-apply.sh asks for it before a release note
+// is applied, so the scan cannot be left for after publishing. Pages with unsaved changes get no stamp.
+const ROOT = new URL("..", import.meta.url).pathname;
+const git = (cmd) => execSync(`git -C "${ROOT}" ${cmd}`, { encoding: "utf8" }).trim();
+const stampText = () => (git("status --porcelain -- src messages") ? null : `${git("rev-parse HEAD:src")} ${git("rev-parse HEAD:messages")}`);
 const b = await chromium.launch();
+// Self-test of the scan itself, no sign-in and no server:  SELFTEST=1 node scripts/check-text-fits.mjs
+// Made-up markup proves the scan still finds a real spill and a real cut, and leaves alone only what is right on screen.
+if (process.env.SELFTEST) {
+  const pg = await (await b.newContext({ viewport: { width: 360, height: 600 } })).newPage();
+  const dots = "display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+  await pg.setContent(`<main><div style="width:200px;border:1px solid #000;padding:4px;font:14px sans-serif">
+    <label class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap">Label for screen readers only</label>
+    <span class="truncate" style="${dots};background:#ddf">A title shortened with three dots on purpose here</span>
+    <span class="other" style="${dots};background:#dfd">A name with three dots where it is not allowed</span>
+    <p style="white-space:nowrap;margin:0">A line that really runs out of its card and must be found</p>
+    <div style="overflow:hidden"><span style="white-space:nowrap">A line cut off without dots that must be found too</span></div>
+  </div></main>`);
+  const withList = await pg.evaluate(FIND, "main span.truncate"), without = await pg.evaluate(FIND, null);
+  const has = (r, w) => r.some((x) => x.includes(w));
+  const checks = [
+    ["leaves alone a label for screen readers (not on screen)", !has(withList, "screen readers")],
+    ["leaves alone a text shortened on purpose on a listed page", !has(withList, "on purpose")],
+    ["finds the same shortened text on a page that is not listed", has(without, "on purpose")],
+    ["finds a shortened text in a place that is not listed", has(withList, "not allowed")],
+    ["finds a line that runs out of its card", has(withList, "really runs out")],
+    ["finds a line cut off without dots", has(withList, "cut off without")],
+    ["the stamp is the pages' version in git, or nothing while pages have unsaved changes", (() => { const dirty = !!git("status --porcelain -- src messages"), st = stampText(); return dirty ? st === null : /^[0-9a-f]{40} [0-9a-f]{40}$/.test(st) && st === `${git("rev-parse HEAD:src")} ${git("rev-parse HEAD:messages")}`; })()],
+  ];
+  for (const [name, ok] of checks) console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
+  const bad = checks.filter(([, ok]) => !ok).length;
+  console.log(bad ? `${bad} FAILED` : "ALL PASS");
+  await b.close(); process.exit(bad ? 1 : 0);
+}
 const report = [];
+let noHeading = 0;
 for (const [W, mobile] of [[360, true], [1280, false]]) {
   const ctx = await b.newContext({ viewport: { width: W, height: 800 }, isMobile: mobile, hasTouch: mobile });
   const pg = await ctx.newPage();
-  for (const path of PUBLIC) { await pg.goto(BASE + path, { waitUntil: "load" }); await pg.waitForTimeout(400); const r = await pg.evaluate(FIND); r.forEach((x) => report.push(`${W} ${path} :: ${x}`)); }
+  for (const path of PUBLIC) { await pg.goto(BASE + path, { waitUntil: "load" }); await pg.waitForTimeout(400); const r = await pg.evaluate(FIND, null); r.forEach((x) => report.push(`${W} ${path} :: ${x}`)); }
   const { data: p } = await admin.from("profiles").select("id, email").eq("employee_id", WHO).single();
   const { data } = await admin.auth.admin.generateLink({ type: "magiclink", email: p.email });
   await pg.goto(`${BASE}/auth/confirm?token_hash=${data.properties.hashed_token}&type=magiclink`);
@@ -89,14 +132,22 @@ for (const [W, mobile] of [[360, true], [1280, false]]) {
   for (const path of PAGES) {
     await pg.goto(BASE + path, { waitUntil: "load" }); await pg.waitForSelector("main h1", { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(400);
     if (process.env.OPEN) await pg.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));
-    const r = await pg.evaluate(FIND); r.forEach((x) => report.push(`${W} ${path} :: ${x}`));
+    const r = await pg.evaluate(FIND, SHORT_ON_PURPOSE[path] ?? null); r.forEach((x) => report.push(`${W} ${path} :: ${x}`));
     // Progress as it goes (L-015), with the page heading so a hidden page ("404") is seen.
-    console.error(`${W} ${path} :: ${r.length} problem(s) :: ${await pg.locator("main h1").first().textContent({ timeout: 2000 }).catch(() => "no heading")}`);
+    const heading = await pg.locator("main h1").first().textContent({ timeout: 2000 }).catch(() => "no heading");
+    if (heading === "no heading") noHeading++;
+    console.error(`${W} ${path} :: ${r.length} problem(s) :: ${heading}`);
   }
   await pg.evaluate(() => fetch("/auth/signout", { method: "POST" })).catch(() => {});
   if (key) await admin.from("user_devices").delete().eq("device_key", key).eq("profile_id", p.id);
   await ctx.close();
 }
 await b.close();
+if (noHeading) report.push(`${noHeading} page(s) showed no heading: the sign-in was lost or a page is hidden, so this run proves nothing (L-041)`);
 console.log(report.length ? report.join("\n") : "PASS: all text fits its boxes");
+if (!report.length && !process.env.ONLY && !process.env.OPEN && WHO === "TEST-LDR") {
+  const st = stampText();
+  if (st) { writeFileSync(`${ROOT}.text-fit-scan`, `${st} ${WHO} ${new Date().toISOString()}\n`); console.log("Stamp written for the release guard (.text-fit-scan)."); }
+  else console.log("No stamp: src/ or messages/ have changes that are not saved in git. Save them, then run the scan again.");
+}
 process.exitCode = report.length ? 1 : 0;
