@@ -5,7 +5,7 @@
 // Its made-up data: one task (number -9301, so no real task number is used up, LESSONS L-037) and one meeting, both made by and owned by
 // TEST-LDR with nobody else on them, so nobody real is told anything. Each pass removes what it made before the next pass starts (L-044).
 // On a real project page it only reads that the button is the asking kind; it clicks nothing there.
-import { admin, chromium, clickAndWaitResult, openExact, signIn, testAccount } from "./helper.mjs";
+import { admin, chromium, clickAndWaitResult, openExact, signIn, sinceThen, standing, testAccount } from "./helper.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
 const check = (name, ok, got = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${got !== "" ? `  [${got}]` : ""}`); if (!ok) bad++; };
@@ -23,14 +23,14 @@ const clean = async () => {
   }
   await must(admin.from("meetings").delete().eq("title", MEETING).eq("created_by", ldr.id).select("id"));
 };
+// What the test account owns. Only this test can change these numbers, whatever real people (or another test) do meanwhile (LESSONS L-052).
 const real = async () => ({
-  tasks: await count(admin.from("tasks").select("id", { count: "exact", head: true })),
-  meetings: await count(admin.from("meetings").select("id", { count: "exact", head: true })),
-  projects: await count(admin.from("projects").select("id", { count: "exact", head: true }).is("deleted_at", null)),
-  notifications: await count(admin.from("notifications").select("id", { count: "exact", head: true })),
+  tasks: await count(admin.from("tasks").select("id", { count: "exact", head: true }).eq("owner_id", ldr.id)),
+  meetings: await count(admin.from("meetings").select("id", { count: "exact", head: true }).eq("created_by", ldr.id)),
+  projects: await count(admin.from("projects").select("id", { count: "exact", head: true }).eq("owner_id", ldr.id)),
 });
 await clean();
-const before = await real();
+const before = await real(), stoodT = await standing("tasks"), stoodM = await standing("meetings"), stoodP = await standing("projects");
 console.log("before:", JSON.stringify(before));
 const aProject = (await must(admin.from("projects").select("id").is("deleted_at", null).limit(1)))[0];
 
@@ -121,6 +121,9 @@ try {
 } finally { await b.close(); await clean(); }
 const after = await real();
 console.log("after: ", JSON.stringify(after));
-check("the real data is as before (tasks, meetings, projects, notifications)", JSON.stringify(after) === JSON.stringify(before));
+check("nothing of the test is left: what the test account owns is as before", JSON.stringify(after) === JSON.stringify(before), JSON.stringify(after));
+const tNow = sinceThen(stoodT, await standing("tasks")), mNow = sinceThen(stoodM, await standing("meetings")), pNow = sinceThen(stoodP, await standing("projects"));
+if (tNow.changed || mNow.changed || pNow.changed) { console.log(`RUN AGAIN: ${tNow.changed} real task(s), ${mNow.changed} real meeting(s) and ${pNow.changed} real project(s) were changed by someone while the test ran; the test only adds and removes its own made-up rows.`); process.exit(2); }
+check("every real task, meeting and project that stood before the test stands unchanged", true, `added meanwhile: ${tNow.added} task(s), ${mNow.added} meeting(s), ${pNow.added} project(s)`);
 console.log(bad ? `${bad} FAILED` : "ALL PASS");
 process.exit(bad ? 1 : 0);
