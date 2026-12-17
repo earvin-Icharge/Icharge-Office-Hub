@@ -34,6 +34,7 @@ Start: before the first code of any app, phase or release.
 - ALWAYS read this file (Top Rules, "Before building", Cross-project lessons) first, and tell Earvin the 3–5 rules that apply before building.
 - ALWAYS ask the pre-flight questions and confirm the platforms and the account (office or family) before creating anything (see "Before building").
 - ALWAYS keep one chat per app and per release; NEVER do or report another app's work in an app's chat.
+- ALWAYS check the Cross-project lessons X-010 to X-018 and name the guard this app has for each; where it has none, say so to Earvin and add it in this app's own chat before the work it protects.
 
 Finish: after each phase, each release, and when an app is finished.
 - ALWAYS do a lessons review before saying it is finished: go through the chat, commits, failed commands, fixes that took more than one try, and everything Earvin corrected or reported, and record every one as a lesson now (LESSONS-SPEC.md Section 2 lists what counts).
@@ -395,9 +396,9 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS build a saving form with the shared `SaveForm`; ALWAYS give a save that adds a line nobody can remove a one-time key that the database checks; ALWAYS empty a typed box after its save; ALWAYS press a new save button several times in its screen test, on a slowed connection.
 - Check: `node scripts/e2e/save-once.mjs` prints ALL PASS (five presses, one send, one line; on the live version before the fix: 5 lines, 20 FAILED) and `bash scripts/db-test.sh scripts/db-tests/cs-send-once.sql` shows no BAD. Guard: `bash scripts/check-changes.sh` stops with "A SAVING FORM IS NOT A SaveForm" (tried with a faulty page).
 
-## Cross-project lessons (Office Hub + Sunny Foods, reviewed 2026-12-01)
+## Cross-project lessons (Office Hub + Sunny Foods + Sunny Foods Recipes, reviewed 2026-12-01 and 2026-12-17)
 
-Patterns found by reading both apps' lessons, commits and build chats together. The same text is in both projects' LESSONS.md. IDs: X-xxx.
+Patterns found by reading the office apps' lessons, commits and build chats together. The same text is in every office app's LESSONS.md. IDs: X-xxx.
 
 ### X-001 · 2026-12-01 · Both apps · [deploy]
 - What happened: Both live sites answer "402 Payment required – DEPLOYMENT_DISABLED" (Office Hub since about 30 Nov). It was found by chance while testing Office Hub 1.0.6.
@@ -453,6 +454,60 @@ Patterns found by reading both apps' lessons, commits and build chats together. 
 - Root cause: Replies were written like notes for a developer, and past answers were not looked up before asking.
 - Rule: ALWAYS look for the answer first (this chat, the build status file, LESSONS.md, memory) and ask each question once; ALWAYS write every action for Earvin as numbered steps with the exact link or menu path and what success looks like; NEVER use code words in messages to him.
 - Check: Before sending, every message that asks him to act has numbered steps, a link or path, and a "you should see" line. Guard: Top Rule.
+
+### X-010 · 2026-12-17 · All apps · [testing] · REPEATED x14 (Office Hub L-017 x9, Sunny L-027 x5)
+- What happened: Look-ups, test rows and screen tests failed again and again on a table, column, setting or page hook typed from memory (Office Hub L-017, L-048; Sunny L-027, L-038, L-047). Nothing wrong reached the live data, but each cost a try and test-window time.
+- Root cause: "List the columns first" was a rule to remember, and it was skipped "to save a step".
+- Rule: NEVER type a table, column, setting, button name or page hook from memory; ALWAYS list it first in a command of its own and read the answer, and let a guard refuse a query on a table not listed yet.
+- Check: Office Hub `scripts/db-read.sh` (sends nothing until the columns were listed); Sunny `scripts/try-sql.sh` (must end "TRY-SQL OK"). Recipes: no such guard yet; copy one before its next database change.
+
+### X-011 · 2026-12-17 · All apps · [testing] · REPEATED x17 (Office Hub L-052 x4, L-053 x4, L-041 x2; Sunny L-040 x3, L-047 x4; Recipes L-014, L-019)
+- What happened: Tests failed on a working app because they leaned on another test, the time of day, real people's data, or another test signed in to the same account at the same moment.
+- Root cause: Expected numbers were typed as fixed values, counted by time or by whole-table totals, and tests were run side by side to save time.
+- Rule: ALWAYS work an expected number out inside the test and count the same rows before and after by id; ALWAYS run tests that share an account or data one after the other; NEVER count by "the last N minutes" or a whole-table total.
+- Check: Office Hub `standing()` / `sinceThen()` and `scripts/e2e/one-at-a-time.mjs`; Sunny `scripts/e2e/run-all.sh` and lint rule 10 of `check-app-guards.mjs`; Recipes `scripts/check-tests.mjs`.
+
+### X-012 · 2026-12-17 · All apps · [testing] · repeat of the imported rule "watch a new test fail on the old code" [#129–#134]
+- What happened: Checks passed that could never fail: "five presses, one send" passed on the old version too (Office Hub L-044), a list was compared with itself (Sunny L-033 note), "3 or more" was already 18 (Sunny L-047), a check used a value left by an earlier check (Office Hub L-039).
+- Root cause: New checks were trusted without one run against the old or broken code.
+- Rule: ALWAYS run every new check once on the old version (or with the fault put back) and see that line FAIL; ALWAYS ask of each line "which wrong result makes this fail?".
+- Check: Office Hub `bash scripts/e2e/old-version.sh start`. Sunny and Recipes: no script yet; break the thing once by hand and write the FAIL line in the build notes.
+
+### X-013 · 2026-12-17 · All apps · [server] · imported rules with no guard came true
+- What happened: Two rules imported on day one happened anyway: a case note was saved three times by fast taps (Office Hub L-056: none of 106 saving forms stopped a second press), and a refused save emptied the form (Sunny L-037: 23 forms).
+- Root cause: An imported rule with no guard and no test is only a wish; nobody checked the existing forms against it.
+- Rule: ALWAYS turn an imported rule into a guard or a test when an app starts to use it, and check every existing place, not only the new ones.
+- Check: Office Hub `bash scripts/check-changes.sh` stops a saving form that is not a `SaveForm`; `save-once.mjs` presses five times. Sunny: many buttons switch off while saving, but no guard checks every form (unverified). Recipes: not checked yet.
+
+### X-014 · 2026-12-17 · All apps · [ui] · REPEATED x6 (Sunny L-051 x3, L-044, L-048; Office Hub L-055)
+- What happened: A change reached only the places I remembered: the pack weight was still missing in 17 places after two releases (Sunny L-051); notifications and tab titles stayed English in Chinese (Sunny L-044, L-048); a form showed a choice the save then dropped (Office Hub L-055).
+- Root cause: The places were remembered, not listed; texts made by the database and tab titles were never opened in the second language; forms were tried only with the default choice.
+- Rule: ALWAYS search the code AND the database functions for every place a thing is shown before changing it, write that list in the build notes, and open each place in every app language; NEVER let the database write words a person reads; ALWAYS try a form once with a non-default choice and read the saved row.
+- Check: Sunny `scripts/check-product-weight.mjs`, `check-notify-texts.mjs`, `check-error-texts.mjs`, t37; Office Hub `scripts/db-tests/task-business.sql`. Office Hub and Recipes: not checked yet whether texts made by the database follow the reader's language.
+
+### X-015 · 2026-12-17 · All apps · [deploy] · REPEATED x8 (Office Hub L-027 x2, L-029, L-042; Sunny L-022, L-024, L-045, L-052)
+- What happened: A database change went live 1.5 hours before its pages (Office Hub L-027, L-043); waits for the live site gave up while it was ready (Sunny L-024, Office Hub L-042); a scheduled job was called "on" with no live deployment (Sunny L-022); a live connection failed 67 times a day and nobody saw it (Sunny L-052).
+- Root cause: Release steps were done when each was ready, not as one step; live checks were built on a guess about what the site answers; nobody read the error logs after a release.
+- Rule: ALWAYS apply a database change and publish its pages back to back; ALWAYS check the live site through the Vercel connection or a wait that knows the pushed commit; ALWAYS read the database and server error logs after each release.
+- Check: Office Hub `scripts/db-apply.sh`; Sunny `scripts/wait-live.sh`; each release's build notes say "error logs read after release: nothing new".
+
+### X-016 · 2026-12-17 · All apps · [login] · REPEATED (see X-004; Office Hub L-022, L-023, L-049; Sunny L-036, L-043)
+- What happened: Outside systems and real phones answered differently from the tests: Microsoft got the Secret ID instead of the secret's Value, then silently used the wrong one of two accounts (Office Hub L-023, L-049); a phone's first, rough location was saved (Sunny L-036); a one-time password copied by hand lost a character (Sunny L-043).
+- Root cause: Each was tried with one perfect test answer and one account only.
+- Rule: ALWAYS do one real try with the real outside system and read its log before saying it works; ALWAYS test the answers a real phone gives (rough first, exact later, none) and a device with two accounts; ALWAYS make passwords people copy easy to read (no look-alike letters, no symbols).
+- Check: Office Hub `scripts/check-microsoft.sh`; Sunny t27 part F and t33.
+
+### X-017 · 2026-12-17 · All apps · [security] · REPEATED x4 (Office Hub L-024, L-026, L-030, L-041)
+- What happened: A real teammate used a lent test account for two weeks; a test account stayed on 61 minutes past the approved 10; a switch-on typed by hand did not let the test sign in; two tests used one account at once.
+- Root cause: Test accounts on the live app had no end time and were switched by hand.
+- Rule: NEVER lend a TEST- account to a real person; ALWAYS switch it with the app's own steps, switch it off at the approved time, and give one account to one test at a time.
+- Check: Office Hub `scripts/test-account.sh`, `scripts/check-test-accounts.sh`, `scripts/e2e/one-at-a-time.mjs`. Sunny tests on a local copy. Recipes tests on the live site: copy these guards before its next live test.
+
+### X-018 · 2026-12-17 · All apps · [database] · REPEATED x5 (Sunny L-053, L-041; Office Hub L-037; Recipes L-011, L-017)
+- What happened: The "zero", "empty" and "refused" cases broke: an order of ₱0 stopped with "division by zero" (Sunny L-053); a settings page could not be saved with an optional box empty (Sunny L-041); refused or test rows used up real numbers (Office Hub L-037, Recipes L-011); a number reader crashed on whole numbers (Recipes L-017).
+- Root cause: Saves and calculations were tested with normal values only.
+- Rule: ALWAYS test every save and money calculation once with 0, empty, refused and the largest value; ALWAYS make a division safe in itself (nullif(x, 0)); ALWAYS finish every check before taking the next number.
+- Check: Sunny `bash supabase/tests/smoke.sh` ("order of zero OK"); Office Hub "real numbers used up: issues=0 cases=0"; Recipes database test "ING-004".
 
 ## Archive
 
