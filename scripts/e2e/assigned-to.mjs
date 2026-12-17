@@ -113,8 +113,9 @@ try {
         await openExact(pg, "/tasks?tab=assigned&q=TEST+assigned", line("A"));
         const listed = []; for (const k of ["A", "B", "C", "D", "E"]) listed.push(await pg.locator(line(k)).count());
         check(`${W} Assigned by me lists the four tasks given to others, not the own task`, listed.join() === "1,1,1,1,0", listed.join());
-        const whoA = await one(pg, `${line("A")} [data-row-who="to"]`);
-        check(`${W} line A says "Assigned to: Test Staff" in the app's own words, not "Owner"`, whoA === `${words.owner}: ${name(stf.id)}` && words.owner !== "Owner", whoA);
+        // since version 1.0.26 the list is a table on a computer: the heading line says "Assigned to" once, a card on a smaller screen says it on each task
+        const whoA = W >= 1280 ? `${(await seenText(pg, "[data-task-head] span"))[1]} / ${await one(pg, `${line("A")} [data-cell="who"]`)}` : await one(pg, `${line("A")} [data-cell="who"]`);
+        check(`${W} line A says "Assigned to" and "Test Staff" in the app's own words, not "Owner"`, whoA === (W >= 1280 ? `${words.owner} / ${name(stf.id)}` : `${words.owner}${words.list.colon}${name(stf.id)}`) && (await one(pg, `${line("A")} [data-row-who="to"]`)) === name(stf.id) && words.owner !== "Owner", whoA);
         const headA = await one(pg, `${line("A")} [data-row-head="2"]`);
         check(`${W} line A names both team heads, supervisor first`, headA === words.rowHead.replace("{names}", hStf.join(", ")), headA);
         check(`${W} line A says it is not acknowledged yet`, (await one(pg, `${line("A")} [data-row-noack]`)) === words.notAcknowledged);
@@ -172,8 +173,8 @@ try {
         const pageA = [await one(pg, "[data-assigned-by]"), await one(pg, "[data-assigned-to]"), await one(pg, '[data-team-head="2"]')].join(" / ");
         check(`${W} Test Staff on task A: the same three lines`, pageA === [name(mgr.id), name(stf.id), hStf.join(", ")].join(" / "), pageA);
         await openExact(pg, "/tasks?tab=mine&q=TEST+assigned", line("A"));
-        const from = await one(pg, `${line("A")} [data-row-who="from"]`);
-        check(`${W} Test Staff, My tasks: line A says who it is from; no team head and no note on the own line`, from === wordsS.from.replace("{name}", name(mgr.id)) && await pg.locator(`${line("A")} [data-row-head], ${line("A")} [data-row-noack]`).count() === 0, from);
+        const from = W >= 1280 ? `${(await seenText(pg, "[data-task-head] span"))[1]} / ${await one(pg, `${line("A")} [data-cell="who"]`)}` : await one(pg, `${line("A")} [data-cell="who"]`);
+        check(`${W} Test Staff, My tasks: line A says who assigned it; no team head and no note on the own line`, from === (W >= 1280 ? `${wordsS.assignedBy} / ${name(mgr.id)}` : `${wordsS.assignedBy}${wordsS.list.colon}${name(mgr.id)}`) && (await one(pg, `${line("A")} [data-row-who="from"]`)) === name(mgr.id) && await pg.locator(`${line("A")} [data-row-head], ${line("A")} [data-row-noack]`).count() === 0, from);
         check(`${W} Test Staff, My tasks: the request that still waits (D) is listed, C (for someone else) is not`, await pg.locator(line("D")).count() === 1 && await pg.locator(line("C")).count() === 0);
         check(`${W} Test Staff: no page errors`, seen.errors.length === 0, seen.errors.join(" | ").slice(0, 200));
       });

@@ -11,11 +11,15 @@ const STATUS: Record<string, string> = {
   new: "bg-[#E0E7FF] text-[#3730A3]",
 };
 
-export function TaskStatusPill({ status, overdue, unacknowledged }: { status: string; overdue?: boolean; unacknowledged?: boolean }) {
+const wrapping = "inline-block max-w-full rounded-xl px-2.5 py-1 text-xs leading-snug font-semibold [overflow-wrap:anywhere]";
+
+/** `wrap`: in a narrow table column the longer texts ("New · please acknowledge") go onto two lines instead of running out of the column. */
+export function TaskStatusPill({ status, overdue, unacknowledged, wrap = false }: { status: string; overdue?: boolean; unacknowledged?: boolean; wrap?: boolean }) {
   const t = useTranslations("tasks");
-  if (overdue) return <span className={`${base} ${STATUS.overdue}`}>{t("overdue")}</span>;
-  if (unacknowledged && status === "todo") return <span className={`${base} ${STATUS.new}`}>{t("newPleaseAck")}</span>;
-  return <span className={`${base} ${STATUS[status] ?? STATUS.todo}`}>{t(`status.${status}`)}</span>;
+  const shape = wrap ? wrapping : base;
+  if (overdue) return <span className={`${shape} ${STATUS.overdue}`}>{t("overdue")}</span>;
+  if (unacknowledged && status === "todo") return <span className={`${shape} ${STATUS.new}`}>{t("newPleaseAck")}</span>;
+  return <span className={`${shape} ${STATUS[status] ?? STATUS.todo}`}>{t(`status.${status}`)}</span>;
 }
 
 export function PriorityLabel({ priority }: { priority: string }) {
@@ -27,5 +31,5 @@ export function PriorityLabel({ priority }: { priority: string }) {
 /** `wrap`: for labels that can be long (a department's full name): the text wraps onto more lines instead of running out of the page. */
 export function Pill({ children, tone = "plain", wrap = false }: { children: React.ReactNode; tone?: "plain" | "new" | "wait" | "ok" | "bad" | "info"; wrap?: boolean }) {
   const c = { plain: STATUS.todo, new: STATUS.new, wait: STATUS.waiting, ok: STATUS.done, bad: STATUS.overdue, info: STATUS.in_progress }[tone];
-  return <span className={`${wrap ? "inline-block max-w-full rounded-xl px-2.5 py-1 text-xs leading-snug font-semibold [overflow-wrap:anywhere]" : base} ${c}`}>{children}</span>;
+  return <span className={`${wrap ? wrapping : base} ${c}`}>{children}</span>;
 }

@@ -1,0 +1,4 @@
+-- Release 1.0.26 (owner's request and approved plan, 17 Dec 2026): the Tasks page is a tidy table with filters.
+insert into public.app_releases (version, released_at, whats_new_en, whats_new_zh) values ('1.0.26', now(),
+'Tasks page: a new, tidier look. On a computer the list is a table with fixed columns: Task, Assigned to, Project, Due, Priority, Status. On a phone each task is a neat card. The list is grouped by due date: Overdue, Today, This week, Later. New filters: Assigned to, Project, Status, Priority and Due date, plus "Sort by" and "Clear filters" (on a phone, tap "Filters" first). Search now also finds a task by its T-number or by its project''s name. A line shows how many tasks match, for example "12 of 34 tasks".',
+'任务页面：全新、更整洁的外观。在电脑上，列表是固定栏位的表格：任务、分配给、项目、截止、优先级、状态。在手机上，每个任务是一张整齐的卡片。列表按截止时间分组：已逾期、今天、本周、以后。新增筛选：分配给、项目、状态、优先级和截止时间，还有“排序”和“清除筛选”（在手机上请先点“筛选”）。搜索现在也可以按 T 编号或项目名称查找任务。页面会显示符合条件的任务数量，例如“34 个任务中的 12 个”。');
