@@ -185,10 +185,10 @@ try {
             check(`${mid} every choice of every filter box fits its box; the row stays inside the card`, at.length === 0 && (await outsideOf(pg, `${FORM} select, ${FORM} input[type=search], ${FORM} button`, FORM)).length === 0 && !(await sideways()), at.join(" | "));
           }
           await pg.setViewportSize({ width: W, height: 800 });
-          // proof that this check sees the fault it is for: six boxes per line (the first layout) must be reported
-          await pg.evaluate((q) => { document.querySelector(q).style.gridTemplateColumns = "repeat(6, minmax(0, 1fr))"; }, BOXES);
+          // proof that this check sees the fault it is for: boxes forced too narrow for any wording, in any language, must be reported
+          await pg.evaluate((q) => { document.querySelector(q).style.gridTemplateColumns = "repeat(6, 70px)"; }, BOXES);
           const forced = await cutOf();
-          check(`${W} the check itself reports a cut choice when six boxes are forced onto one line`, forced.length > 0, `${forced.length}`);
+          check(`${W} the check itself reports cut choices when the boxes are forced too narrow`, forced.length > 0, `${forced.length}`);
           await pg.evaluate((q) => { document.querySelector(q).style.gridTemplateColumns = ""; }, BOXES);
         }
         await shot("tasks-filters-open");
