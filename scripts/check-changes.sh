@@ -7,7 +7,7 @@ while IFS=$'\t' read -r added removed file; do
   [ "$added" = "-" ] && continue                                   # a picture or other non-text file
   [ -f "$file" ] || continue                                       # removed on purpose shows as a deletion in git status
   if [ ! -s "$file" ]; then echo "EMPTY: $file"; bad=1; continue; fi
-  kept=$(git show "HEAD:$file" 2>/dev/null | wc -l)
+  kept=$({ git show "HEAD:$file" 2>/dev/null || true; } | wc -l)   # a new file is not in the last commit: 0 lines kept, and the check goes on (it used to stop here without a word)
   if [ "$kept" -ge 20 ] && [ "$removed" -gt $((kept * 8 / 10)) ] && [ "$added" -lt $((removed / 4)) ]; then echo "LOST MOST OF ITS LINES: $file (-$removed of $kept, +$added)"; bad=1; fi
 done < <(git diff --numstat HEAD)
 # A changed or new test script must at least read as a script (LESSONS L-039: a name used twice stops it before it starts).
