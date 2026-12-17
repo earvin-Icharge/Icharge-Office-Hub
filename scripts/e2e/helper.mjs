@@ -7,10 +7,12 @@ const { createClient } = require("@supabase/supabase-js");
 export const { chromium } = require("playwright");
 export const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 export const BASE = process.env.BASE || "http://localhost:3107";
+import { oneAtATime } from "./one-at-a-time.mjs";
 
 /** A test account by employee ID. Refuses anything that is not a TEST- account, or one that is switched off. */
 export async function testAccount(employeeId) {
   if (!employeeId.startsWith("TEST-")) throw new Error("Tests use TEST- accounts only.");
+  oneAtATime(employeeId);                                // one test per test account at a time (LESSONS L-041)
   const { data, error } = await admin.from("profiles").select("id, email, active").eq("employee_id", employeeId).single();
   if (error) throw error;
   return data;

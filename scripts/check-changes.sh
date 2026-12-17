@@ -17,5 +17,9 @@ while read -r file; do
   # A changed or new screen test that compares "before" and "after" on the live database must use sinceThen() from the test helper:
   # real people work while a test runs, so a plain count of a whole table proves nothing (LESSONS L-052, repeated 16 Dec 2026).
   case "$file" in scripts/e2e/*) if grep -q 'JSON.stringify(after) === JSON.stringify(before)' "$file" && ! grep -q 'sinceThen(' "$file"; then echo "COMPARES PLAIN COUNTS BEFORE AND AFTER: $file  (use standing() and sinceThen() from scripts/e2e/helper.mjs)"; bad=1; fi;; esac
+  # A changed or new screen test may only name hooks (data-...) that a page really has: a hook typed from memory stops the test
+  # in the middle of the timed window (LESSONS L-017, repeated 17 Dec 2026). A test that builds its own page (setContent) is left out.
+  case "$file" in scripts/e2e/*) if ! grep -q 'setContent(' "$file"; then for hook in $(grep -o 'data-[a-z][a-z0-9-]*' "$file" | sort -u); do
+    grep -rqF -- "$hook" src/ || { echo "NAMES A HOOK NO PAGE HAS: $file  ($hook is nowhere under src/)"; bad=1; }; done; fi;; esac
 done < <({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '\.mjs$' || true)
 [ "$bad" = 0 ] && echo "PASS: no kept file was emptied or gutted" || exit 1

@@ -17,6 +17,7 @@ const BASE = process.env.BASE || "http://localhost:3107";
 // Tests never act as a real person (LESSONS: use the marked test accounts). Leader-only pages need WHO set to a test Leader account.
 const WHO = process.env.WHO || "TEST-HR";
 if (!WHO.startsWith("TEST-")) { console.error("Refusing to run as a real account. Use a TEST- account."); process.exit(1); }
+if (!process.env.SELFTEST) { const { oneAtATime } = await import("./e2e/one-at-a-time.mjs"); try { oneAtATime(WHO); } catch (e) { console.error(e.message); process.exit(1); } }   // one test per test account at a time (LESSONS L-041)
 const first = async (t, f = (q) => q) => (await f(admin.from(t).select("id")).limit(1).maybeSingle()).data?.id;
 const emp = await first("profiles", (q) => q.eq("employee_id", "TEST-STF"));
 const PAGES = process.env.ONLY ? process.env.ONLY.split(",") : ["/today", "/tasks", "/tasks/new", "/calendar", "/projects", "/projects/new", "/meetings", "/meetings/new", "/issues", "/issues/new", "/issues/report", "/issues/types",
