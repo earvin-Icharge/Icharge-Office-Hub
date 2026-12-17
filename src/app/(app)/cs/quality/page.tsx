@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { saveQuality } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Quality reviews" };
 
@@ -39,11 +40,11 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
         <section key={owner} className="flex max-w-[760px] flex-col gap-2 rounded-[14px] border border-line bg-white p-[18px]">
           <h2 className="text-base font-bold">{people.find((p) => p.id === owner)?.name ?? "—"}</h2>
           {pick(cases).map((c) => (
-            <form key={c.id} action={saveQuality} className="flex flex-wrap items-center gap-2"><input type="hidden" name="case_id" value={c.id} />
+            <SaveForm key={c.id} action={saveQuality} className="flex flex-wrap items-center gap-2"><input type="hidden" name="case_id" value={c.id} />
               <Link href={`/cs/${c.id}`} className="min-w-[90px] text-sm font-semibold text-leaf">#{c.ref}</Link>
               <select name="score" defaultValue={reviewed.get(c.id) ?? 5} aria-label={t("score")} className="h-9 rounded-[10px] border border-field bg-white px-2 text-sm">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select>
               <input name="note" placeholder={t("note")} aria-label={t("note")} className="h-9 min-w-[160px] flex-1 rounded-[10px] border border-field px-3 text-sm" />
-              <button className="h-9 rounded-[10px] border border-field bg-white px-3 text-sm font-semibold">{reviewed.has(c.id) ? "✓ " : ""}{t("save")}</button></form>
+              <button className="h-9 rounded-[10px] border border-field bg-white px-3 text-sm font-semibold">{reviewed.has(c.id) ? "✓ " : ""}{t("save")}</button></SaveForm>
           ))}
         </section>
       ))}

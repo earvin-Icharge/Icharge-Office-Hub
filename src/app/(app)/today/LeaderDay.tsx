@@ -9,6 +9,7 @@ import { Pill } from "@/components/Pills";
 import { FOLLOW_FILTERS, inFilter, leaderDay, readStamp, type FollowFilter, type FollowReason, type FollowRow, type PersonRow, type ProjectHealth, type ProjectRow, type UpdateRow } from "@/lib/leader-day";
 import type { BusinessFilter } from "@/lib/viewer";
 import { nudgeTask } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 const card = "flex min-w-0 flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
 const more = "min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-leaf";
@@ -88,11 +89,11 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
           {f.asked_today
             ? <span data-asked className="inline-flex min-h-11 items-center rounded-[10px] bg-charge-soft px-3 py-2 text-sm font-semibold text-leaf">✓ {t("askedToday")}</span>
             : f.ask && (
-              <form action={nudgeTask}>
+              <SaveForm action={nudgeTask}>
                 <input type="hidden" name="id" value={f.id} />
                 <input type="hidden" name="why" value={why ?? ""} />
                 <button data-nudge className="min-h-11 rounded-[10px] border border-charge-ring bg-charge-soft px-3.5 py-2 text-left text-sm font-bold text-leaf [overflow-wrap:anywhere]">{t("nudge", { name: f.ask })}</button>
-              </form>
+              </SaveForm>
             )}
           {!f.asked_today && f.asked_at && <span className="text-xs text-muted [overflow-wrap:anywhere]">{t("askedBy", { date: day(f.asked_at), name: f.asked_by ?? "—" })}</span>}
         </div>

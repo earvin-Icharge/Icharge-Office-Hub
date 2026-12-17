@@ -8,6 +8,7 @@ import { inputCls } from "@/components/SettingsUi";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { saveHoliday } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Holidays and leave types" };
 type LType = { id?: string; code?: string; name?: string; yearly_days?: number; paid?: boolean; active?: boolean; legal?: boolean };
@@ -53,21 +54,21 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
                     <b className="block text-sm break-words">{h.name}</b>
                     <span className="text-xs text-muted">{format.dateTime(d, { weekday: "long", year: "numeric" })} · {h.kind === "special" ? t("special") : t("regular")}</span>
                   </span>
-                  <form action={saveHoliday}>
+                  <SaveForm action={saveHoliday}>
                     <input type="hidden" name="day" value={h.day} /><input type="hidden" name="delete" value="1" />
                     <button aria-label={`${t("remove")} ${h.name}`} className="flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"><X aria-hidden size={18} /></button>
-                  </form>
+                  </SaveForm>
                 </li>
               );
             })}
           </ul>
         )}
-        <form action={saveHoliday} className="grid grid-cols-1 gap-2 rounded-xl border border-dashed border-field p-3 sm:grid-cols-[auto_1fr_auto_auto]">
+        <SaveForm action={saveHoliday} className="grid grid-cols-1 gap-2 rounded-xl border border-dashed border-field p-3 sm:grid-cols-[auto_1fr_auto_auto]">
           <input type="date" name="day" required aria-label={t("holidayDate")} className={inputCls} />
           <input name="name" required placeholder={t("holidayName")} aria-label={t("holidayName")} className={inputCls} />
           <select name="kind" aria-label={t("holidayKind")} className={inputCls}><option value="regular">{t("regular")}</option><option value="special">{t("special")}</option></select>
           <button className="h-11 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("add")}</button>
-        </form>
+        </SaveForm>
       </section>
 
       <section className="flex max-w-[760px] flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]">

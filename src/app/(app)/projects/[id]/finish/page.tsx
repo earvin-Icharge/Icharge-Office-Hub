@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { KioskPicker } from "../../../clients/KioskPicker";
 import { finishClientProject } from "../../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Finish project" };
 const card = "flex flex-col gap-3.5 rounded-[14px] border border-line bg-white p-[18px]";
@@ -78,13 +79,13 @@ export default async function FinishProjectPage({ params, searchParams }: { para
         {head}
         <Flash ok={null} error={sp.error} />
         {question}
-        <form action={finishClientProject} className={card} data-fin-form="lost">
+        <SaveForm action={finishClientProject} className={card} data-fin-form="lost">
           <input type="hidden" name="id" value={id} /><input type="hidden" name="won" value="0" />
           <label className={label}>{t("fin.reason")}
             <textarea name="reason" required minLength={3} maxLength={500} rows={3} defaultValue={draft?.reason ?? ""} className="rounded-[10px] border border-field px-3 py-2 text-[15px] font-normal" /></label>
           <p className="text-xs text-muted">{t("fin.reasonHelp")}</p>
           <button className="h-11 w-fit max-w-full rounded-[10px] bg-forest px-5 text-sm font-bold text-white">{t("fin.finishNo")}</button>
-        </form>
+        </SaveForm>
       </>
     );
   }
@@ -126,7 +127,7 @@ export default async function FinishProjectPage({ params, searchParams }: { para
           </form>
         )}
         {(mode === "new" || chosen) && (
-          <form action={finishClientProject} className="flex flex-col gap-3.5 border-t border-line pt-3.5" data-fin-form="won" key={chosen?.id ?? "new"}>
+          <SaveForm action={finishClientProject} className="flex flex-col gap-3.5 border-t border-line pt-3.5" data-fin-form="won" key={chosen?.id ?? "new"}>
             <input type="hidden" name="id" value={id} /><input type="hidden" name="won" value="1" />
             {chosen && <input type="hidden" name="client_id" value={chosen.id} />}
             {chosen
@@ -149,7 +150,7 @@ export default async function FinishProjectPage({ params, searchParams }: { para
               labels={{ label: tc("f.kiosks"), find: tc("f.kiosksFind"), none: tc("f.kiosksNone"), add: tc.raw("f.kiosksAdd"), remove: tc.raw("f.kiosksRemove"), help: tc("f.kiosksHelp"), chosen: tc.raw("f.kiosksChosen") }} />
             <p className="text-sm text-muted" data-fin-owner>{t("fin.owner", { name: owner })}</p>
             <button className="h-11 w-fit max-w-full rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("fin.finishYes")}</button>
-          </form>
+          </SaveForm>
         )}
       </section>
     </>

@@ -5,6 +5,7 @@ import { Flash } from "@/components/Flash";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { decideRefund, markPaid } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Refund requests" };
 const field = "h-10 rounded-[10px] border border-field bg-white px-3 text-sm min-w-0";
@@ -39,14 +40,14 @@ export default async function RefundsPage({ searchParams }: { searchParams: Prom
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 first:border-t-0">
               <span className="text-sm"><b>#{r.case_ref ?? "—"}</b> · ₱{r.amount} · {r.payment_method} · {r.order_no ?? "—"} · <span className="text-muted">{format.dateTime(new Date(r.created_at), { day: "numeric", month: "short" })}</span> · <b>{r.status}</b>{r.reference_no ? ` · ${r.reference_no}` : ""}</span>
               {canAct && r.requested_by !== viewer.id && r.status === "requested" && (
-                <form action={decideRefund} className="flex gap-2"><input type="hidden" name="id" value={r.id} />
+                <SaveForm action={decideRefund} className="flex gap-2"><input type="hidden" name="id" value={r.id} />
                   <button name="decision" value="approve" className={`${btn} bg-charge font-bold text-forest`}>{t("approve")}</button>
-                  <button name="decision" value="reject" className={`${btn} border border-[#FCA5A5] bg-white text-danger`}>{t("reject")}</button></form>
+                  <button name="decision" value="reject" className={`${btn} border border-[#FCA5A5] bg-white text-danger`}>{t("reject")}</button></SaveForm>
               )}
               {canAct && r.requested_by !== viewer.id && r.status === "approved" && (
-                <form action={markPaid} data-paid-form className="flex w-full flex-wrap gap-2"><input type="hidden" name="id" value={r.id} />
+                <SaveForm action={markPaid} data-paid-form className="flex w-full flex-wrap gap-2"><input type="hidden" name="id" value={r.id} />
                   <input name="reference" required minLength={3} aria-label={t("reference")} placeholder={t("reference")} className={`${field} max-w-sm flex-1 basis-52`} />
-                  <button className={`${btn} shrink-0 whitespace-nowrap bg-charge font-bold text-forest`}>{t("paid")}</button></form>
+                  <button className={`${btn} shrink-0 whitespace-nowrap bg-charge font-bold text-forest`}>{t("paid")}</button></SaveForm>
               )}
             </li>
           ))}

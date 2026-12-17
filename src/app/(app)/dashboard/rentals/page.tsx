@@ -13,6 +13,7 @@ import { modelAndScreen } from "@/lib/kiosk-models";
 import { QUIET_CHECK_DAYS, RENTAL_LENGTHS, daysInMonth, perDay, peso, readPeriod, rentalFigures, type RentalMonth, type RentalMover, type RentalQuiet } from "@/lib/rentals";
 import { getViewer } from "@/lib/viewer";
 import { sendQuiet, sendQuietTop } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Rentals" };
 const card = "flex min-w-0 flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -124,11 +125,11 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
       {open(k)
         ? <Link href={`/tasks/${k.task_id}`} data-quiet-open className="inline-flex min-h-11 items-center rounded-[10px] bg-charge-soft px-3 py-2 text-sm font-semibold text-leaf">{ts("sentAs", { ref: k.task_ref ?? 0, name: k.task_to ?? "", day: k.task_due ? dayName(manilaDay(k.task_due)) : "" })}</Link>
         : k.manager_id
-          ? <form action={sendQuiet}><input type="hidden" name="sn" value={k.sn} /><input type="hidden" name="q" value={story.query} /><button className={sendBtn}>{ts("send", { name: k.manager ?? "" })}</button></form>
-          : <form action={sendQuiet} data-quiet-pick className="flex min-w-0 flex-[0_1_340px] flex-wrap items-start gap-2"><input type="hidden" name="sn" value={k.sn} /><input type="hidden" name="q" value={story.query} />
+          ? <SaveForm action={sendQuiet}><input type="hidden" name="sn" value={k.sn} /><input type="hidden" name="q" value={story.query} /><button className={sendBtn}>{ts("send", { name: k.manager ?? "" })}</button></SaveForm>
+          : <SaveForm action={sendQuiet} data-quiet-pick className="flex min-w-0 flex-[0_1_340px] flex-wrap items-start gap-2"><input type="hidden" name="sn" value={k.sn} /><input type="hidden" name="q" value={story.query} />
               <span className="min-w-0 flex-[1_1_180px]"><PickOne name="to" label={ts("pickLabel")} options={people} empty={ts("pickPerson")} required compact /></span>
               <button className={sendBtn}>{ts("sendPick")}</button>
-            </form>}
+            </SaveForm>}
     </li>
   );
 
@@ -189,7 +190,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
             </p>
           )}
           {nextTop.length > 0 && (
-            <form action={sendQuietTop} data-quiet-top={nextTop.length} className="flex flex-col gap-1.5"><input type="hidden" name="q" value={story.query} />
+            <SaveForm action={sendQuietTop} data-quiet-top={nextTop.length} className="flex flex-col gap-1.5"><input type="hidden" name="q" value={story.query} />
               {topNeedsPick && (
                 <span className="flex max-w-[380px] flex-col gap-1 text-sm font-semibold">{ts("pickTopLabel")}
                   <PickOne name="to" label={ts("pickTopLabel")} options={people} empty={ts("pickPerson")} required compact />
@@ -197,7 +198,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
               )}
               <button className="min-h-11 w-fit rounded-[10px] bg-charge px-4 py-2 text-left text-sm font-bold text-forest">{ts(topNeedsPick ? "sendTopPick" : "sendTop", { n: nextTop.length })}</button>
               <span className="text-xs text-muted">{ts("sendHelp", { days: QUIET_CHECK_DAYS })}</span>
-            </form>
+            </SaveForm>
           )}
           <ul className="flex flex-col gap-2">{f.quiet.all.slice(0, 5).map(quietLine)}</ul>
           {f.quiet.all.length > 5 && (

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getDepartments, getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { saveIssueType } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Issue types" };
 const field = "h-10 rounded-[10px] border border-field bg-white px-2.5 text-sm min-w-0";
@@ -25,7 +26,7 @@ export default async function IssueTypesPage({ searchParams }: { searchParams: P
   const supabase = await createClient();
   const [{ data: types }, depts, people] = await Promise.all([supabase.from("issue_types").select("*").order("name"), getDepartments(), getPeople()]);
   const form = (x: IT) => (
-    <form key={x.id ?? "new"} action={saveIssueType} className="grid grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <SaveForm key={x.id ?? "new"} action={saveIssueType} className="grid grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
       {x.id && <input type="hidden" name="id" value={x.id} />}
       <label className={`${label} sm:col-span-2`}>{t("typeName")}<WrapField name="name" required value={x.name} label={t("typeName")} /></label>
       <div className={label}>{t("dept")}<PickOne name="department_id" label={t("dept")} value={x.department_id} empty="—" options={depts.map((d) => ({ value: d.id, label: d.name }))} compact /></div>
@@ -38,7 +39,7 @@ export default async function IssueTypesPage({ searchParams }: { searchParams: P
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_finance" defaultChecked={!!x.is_finance} className="h-4 w-4 accent-[#2F6B0A]" />{t("isFinance")}</label>
       {x.id && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={x.active !== false} className="h-4 w-4 accent-[#2F6B0A]" />{t("active")}</label>}
       <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{x.id ? t("save") : t("addType")}</button>
-    </form>
+    </SaveForm>
   );
   return (
     <>

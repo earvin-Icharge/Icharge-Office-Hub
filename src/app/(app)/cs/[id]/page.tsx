@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { opsDepartmentName } from "@/lib/departments";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -11,6 +12,7 @@ import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { addMessage, requestRefund, sendToOps, setCaseStatus, setCaseUid, setRating } from "../actions";
 import { QuickReplyBox } from "./QuickReplyBox";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Case" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -40,11 +42,15 @@ export default async function CasePage({ params, searchParams }: { params: Promi
     getPeople(),
   ]);
   const name = (pid: string | null) => people.find((p) => p.id === pid)?.name ?? "—";
+  // One key per shown form: the database saves a message with a key once, however often it arrives (1.0.28).
+  const sendKey = randomUUID();
+  // The reply box starts empty again when the viewer's own newest message changes, so a saved text does not stay in the box.
+  const myLatest = (events ?? []).filter((e) => e.actor_id === viewer.id && ["customer", "reply", "note"].includes(e.kind)).at(-1)?.id ?? "none";
   const replyDue = new Date(new Date(c.created_at).getTime() + (c.channel === "email" ? 240 : 15) * 60000).toISOString();
   const fixDue = new Date(new Date(c.created_at).getTime() + (ty?.fix_minutes ?? 1440) * 60000).toISOString();
   const statusBtn = (status: string, text: string, primary = false) => (
-    <form action={setCaseStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status} />
-      <button className={`${btn} ${primary ? "bg-charge font-bold text-forest" : "border border-field bg-white"}`}>{text}</button></form>
+    <SaveForm action={setCaseStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status} />
+      <button className={`${btn} ${primary ? "bg-charge font-bold text-forest" : "border border-field bg-white"}`}>{text}</button></SaveForm>
   );
   return (
     <>
@@ -65,22 +71,22 @@ export default async function CasePage({ params, searchParams }: { params: Promi
             <h2 className="text-base font-bold">{t("trail")}</h2>
             <ol className="flex flex-col gap-2">
               {(events ?? []).map((e) => (
-                <li key={e.id} className={`rounded-xl px-3 py-2 text-sm ${KIND_CLS[e.kind] ?? ""}`}>
+                <li key={e.id} data-trail-line={e.kind} className={`rounded-xl px-3 py-2 text-sm ${KIND_CLS[e.kind] ?? ""}`}>
                   <span className="text-xs text-muted">{when(e.at)} · {t(`kind.${e.kind}`)}{e.actor_id ? ` · ${name(e.actor_id)}` : ""}</span>
                   <p className="whitespace-pre-wrap">{e.text}</p>
                 </li>
               ))}
             </ol>
-            <form action={addMessage} className="flex flex-col gap-2 border-t border-line pt-3">
-              <input type="hidden" name="id" value={id} />
-              {canWork ? <QuickReplyBox replies={replies ?? []} placeholder={t("reply")} quickLabel={t("quick")} />
+            <SaveForm action={addMessage} data-case-message className="flex flex-col gap-2 border-t border-line pt-3">
+              <input type="hidden" name="id" value={id} /><input type="hidden" name="send_key" value={sendKey} data-send-key />
+              {canWork ? <QuickReplyBox key={myLatest} replies={replies ?? []} placeholder={t("reply")} quickLabel={t("quick")} />
                 : <textarea name="text" required rows={2} aria-label={t("addNote")} className="rounded-[10px] border border-field px-3 py-2 text-sm" />}
               <div className="flex flex-wrap gap-2">
                 {canWork && <button name="kind" value="reply" className={`${btn} bg-charge font-bold text-forest`}>{t("sendReply")}</button>}
                 {canWork && <button name="kind" value="customer" className={`${btn} border border-field bg-white`}>{t("addCustomer")}</button>}
                 <button name="kind" value="note" className={`${btn} border border-field bg-white`}>{t("addNote")}</button>
               </div>
-            </form>
+            </SaveForm>
           </section>
           {canWork && (
             <section className={card}>
@@ -93,17 +99,17 @@ export default async function CasePage({ params, searchParams }: { params: Promi
               {c.status !== "solved" && (
                 <div className="flex flex-wrap items-start gap-2">
                   <details><summary className={`${btn} inline-flex cursor-pointer list-none items-center border border-field bg-white`}>{t("refund")}</summary>
-                    <form action={requestRefund} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={id} />
+                    <SaveForm action={requestRefund} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={id} />
                       <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.amount")}<input name="amount" type="number" min="1" step="0.01" required defaultValue={c.amount ?? ""} className={field} /></label>
                       <label className="flex flex-col gap-1 text-xs font-semibold">{t("method")}<input name="method" required placeholder="GCash / Maya / card" className={field} /></label>
-                      <button className={`${btn} bg-charge font-bold text-forest`}>{t("requestRefund")}</button></form></details>
-                  {!c.issue_id && <form action={sendToOps}><input type="hidden" name="id" value={id} /><button className="min-h-10 rounded-[10px] border border-field bg-white px-4 py-2 text-left text-sm leading-snug font-semibold">{t("ops", { dept })}</button></form>}
+                      <button className={`${btn} bg-charge font-bold text-forest`}>{t("requestRefund")}</button></SaveForm></details>
+                  {!c.issue_id && <SaveForm action={sendToOps}><input type="hidden" name="id" value={id} /><button className="min-h-10 rounded-[10px] border border-field bg-white px-4 py-2 text-left text-sm leading-snug font-semibold">{t("ops", { dept })}</button></SaveForm>}
                 </div>
               )}
               {c.status === "solved" && (
-                <form action={setRating} className="flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={id} />
+                <SaveForm action={setRating} className="flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={id} />
                   <label className="flex flex-col gap-1 text-xs font-semibold">{t("rating")}<select name="rating" defaultValue={c.rating ?? 5} className={field}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-                  <button className={`${btn} border border-field bg-white`}>{t("saveRating")}</button></form>
+                  <button className={`${btn} border border-field bg-white`}>{t("saveRating")}</button></SaveForm>
               )}
               <p className="text-xs text-muted">{t("internalNote")}</p>
             </section>
@@ -124,13 +130,13 @@ export default async function CasePage({ params, searchParams }: { params: Promi
               {c.rating != null && <><dt className="text-muted">{t("rating")}</dt><dd>{c.rating}/5</dd></>}
             </dl>
             {canWork && (
-              <form action={setCaseUid} data-uid-form className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+              <SaveForm action={setCaseUid} data-uid-form className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
                 <input type="hidden" name="id" value={id} />
                 <label className="flex min-w-0 flex-[1_1_150px] flex-col gap-1 text-xs font-semibold">{t("f.uid")}
                   <input name="customer_uid" defaultValue={c.customer_uid ?? ""} autoComplete="off" autoCapitalize="characters" maxLength={40} placeholder="U00057843" className={`${field} font-normal`} />
                 </label>
                 <button className={`${btn} border border-field bg-white`}>{t("v.saveUid")}</button>
-              </form>
+              </SaveForm>
             )}
           </section>
           {issue && <section className={card}><h2 className="text-base font-bold">{t("issue")}</h2><Link href={`/issues/${issue.id}`} className="text-sm font-semibold text-leaf">ISS-{issue.ref} {issue.title}</Link><span className="text-xs text-muted">{issue.status}</span></section>}

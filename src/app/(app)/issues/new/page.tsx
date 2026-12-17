@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { reportIssue } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Report issue" };
 const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px] min-w-0";
@@ -22,7 +23,7 @@ export default async function NewIssuePage({ searchParams }: { searchParams: Pro
     <>
       <h1 className="font-display text-[26px] font-bold min-[700px]:text-[30px]">{t("report").replace("+ ", "")}</h1>
       <Flash error={sp.error} />
-      <form action={reportIssue} className="flex max-w-[720px] flex-col gap-3.5 rounded-[14px] border border-line bg-white p-5">
+      <SaveForm action={reportIssue} className="flex max-w-[720px] flex-col gap-3.5 rounded-[14px] border border-line bg-white p-5">
         <label className={label}>{t("f.type")}
           <select name="type_id" required defaultValue={sp.type ?? ""} className={field}><option value="" disabled>…</option>{(types ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}{x.business === "iscreen" ? " (iScreen)" : ""}</option>)}</select></label>
         <label className={label}>{t("f.title")}<input name="title" required minLength={2} maxLength={200} className={field} /></label>
@@ -36,7 +37,7 @@ export default async function NewIssuePage({ searchParams }: { searchParams: Pro
         </div>
         <label className={label}>{t("f.notes")}<textarea name="notes" rows={3} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
         <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("send")}</button>
-      </form>
+      </SaveForm>
     </>
   );
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Logo } from "@/components/Logo";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Privacy notice" };
 
@@ -28,7 +29,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
         <h1 className="font-display text-2xl font-bold">{t("title")}</h1>
         {(["intro", "p1", "p2", "p3", "p4"] as const).map((k) => <p key={k} className="text-sm leading-relaxed text-ink-2">{t(k)}</p>)}
         {viewer && !viewer.privacyAccepted && !viewOnly && (
-          <form action={accept}><button className="h-12 rounded-xl bg-charge px-6 text-base font-bold text-forest">{t("agree")}</button></form>
+          <SaveForm action={accept}><button className="h-12 rounded-xl bg-charge px-6 text-base font-bold text-forest">{t("agree")}</button></SaveForm>
         )}
       </section>
     </div>

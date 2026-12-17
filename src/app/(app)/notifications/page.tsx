@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Notifications" };
 
@@ -24,7 +25,7 @@ export default async function NotificationsPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[26px] font-bold min-[700px]:text-[30px]">{t("title")}</h1>
-        <form action={markAllRead}><button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("markAll")}</button></form>
+        <SaveForm action={markAllRead}><button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("markAll")}</button></SaveForm>
       </div>
       <section className="overflow-hidden rounded-[14px] border border-line bg-white">
         {(data ?? []).length === 0 && <p className="p-4 text-sm text-muted">{t("none")}</p>}

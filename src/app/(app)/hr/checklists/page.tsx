@@ -7,6 +7,7 @@ import { SaveButton, Switch, WrapField, inputCls } from "@/components/SettingsUi
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { saveChecklistItem } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Checklists" };
 type Item = { id?: string; kind?: string; text?: string; owner_role?: string; days_offset?: number; position?: number; active?: boolean };
@@ -23,7 +24,7 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
     return n === 0 ? t("ck.onDay", { ref }) : n < 0 ? t("ck.before", { n: -n, ref }) : t("ck.after", { n, ref });
   };
   const form = (x: Item) => (
-    <form action={saveChecklistItem} className="mt-3 flex flex-col gap-3">
+    <SaveForm action={saveChecklistItem} className="mt-3 flex flex-col gap-3">
       {x.id && <input type="hidden" name="id" value={x.id} />}<input type="hidden" name="kind" value={x.kind} /><input type="hidden" name="position" value={x.position ?? 99} />
       <label className="flex flex-col gap-1 text-[13px] font-semibold">{t("ck.step")}<WrapField name="text" required value={x.text} label={t("ck.step")} /></label>
       <div className="flex flex-wrap items-end gap-3">
@@ -42,7 +43,7 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
         {x.id && <span className="flex h-11 items-center gap-2 text-sm font-semibold">{t("active")}<Switch name="active" on={x.active !== false} label={t("active")} /></span>}
       </div>
       <SaveButton label={x.id ? t("save") : t("add")} />
-    </form>
+    </SaveForm>
   );
   return (
     <>

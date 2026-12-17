@@ -13,6 +13,7 @@ import { TASK_LIST_SELECT, type TaskRow } from "@/lib/tasks";
 import { getViewer } from "@/lib/viewer";
 import { TaskList } from "../../tasks/TaskList";
 import { addIssueNote, reassignIssue, setIssueAmount, setIssueStatus } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Issue" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -43,8 +44,8 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
   const names = new Map(people.map((p) => [p.id, p.name]));   // who uploaded each file
   const open = !["resolved", "closed"].includes(i.status);
   const statusBtn = (status: string, text: string, primary = false) => (
-    <form action={setIssueStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status} />
-      <button className={`${btn} ${primary ? "bg-charge font-bold text-forest" : "border border-field bg-white"}`}>{text}</button></form>
+    <SaveForm action={setIssueStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status} />
+      <button className={`${btn} ${primary ? "bg-charge font-bold text-forest" : "border border-field bg-white"}`}>{text}</button></SaveForm>
   );
   return (
     <>
@@ -72,11 +73,11 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
                 {!open && statusBtn("in_progress", t("reopen"))}
               </div>
               {open && (
-                <form action={setIssueStatus} className="flex flex-wrap items-end gap-2">
+                <SaveForm action={setIssueStatus} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="resolved" />
                   <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-semibold">{t("resolveNote")}<input name="note" required className={field} /></label>
                   <button className={`${btn} bg-charge font-bold text-forest`}>{t("resolve")}</button>
-                </form>
+                </SaveForm>
               )}
             </section>
           )}
@@ -94,8 +95,8 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
                   <span className={e.kind === "note" ? "" : "text-muted"}>{e.text}</span></li>
               ))}
             </ul>
-            <form action={addIssueNote} className="flex gap-2"><input type="hidden" name="id" value={id} />
-              <input name="text" required aria-label={t("addNote")} className={`${field} flex-1`} /><button className={`${btn} border border-field bg-white`}>{t("addNote")}</button></form>
+            <SaveForm action={addIssueNote} className="flex gap-2"><input type="hidden" name="id" value={id} />
+              <input name="text" required aria-label={t("addNote")} className={`${field} flex-1`} /><button className={`${btn} border border-field bg-white`}>{t("addNote")}</button></SaveForm>
           </section>
           <section className={card}>
             <h2 className="text-base font-bold">{t("files")}</h2>
@@ -113,17 +114,17 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
             </dl>
             <p className="text-xs text-muted">{t("reportedBy", { name: name(i.reported_by), date: when(i.reported_at) })}</p>
             {canWork && (
-              <form action={reassignIssue} className="flex gap-2"><input type="hidden" name="id" value={id} />
+              <SaveForm action={reassignIssue} className="flex gap-2"><input type="hidden" name="id" value={id} />
                 <select name="owner_id" defaultValue={i.owner_id ?? ""} aria-label={t("reassign")} className={`${field} flex-1`}>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-                <button className={`${btn} border border-field bg-white`}>{t("reassign")}</button></form>
+                <button className={`${btn} border border-field bg-white`}>{t("reassign")}</button></SaveForm>
             )}
           </section>
           {canAmount && (
             <section className={card}>
               <h2 className="text-base font-bold">{t("amount")}</h2>
-              <form action={setIssueAmount} className="flex gap-2"><input type="hidden" name="id" value={id} />
+              <SaveForm action={setIssueAmount} className="flex gap-2"><input type="hidden" name="id" value={id} />
                 <input name="amount" type="number" min="0" step="0.01" defaultValue={amount?.amount ?? ""} aria-label={t("amount")} className={`${field} flex-1`} />
-                <button className={`${btn} border border-field bg-white`}>{t("saveAmount")}</button></form>
+                <button className={`${btn} border border-field bg-white`}>{t("saveAmount")}</button></SaveForm>
             </section>
           )}
         </aside>

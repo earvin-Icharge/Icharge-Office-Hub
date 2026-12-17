@@ -4,6 +4,7 @@ import { getPeople } from "@/lib/people";
 import { createClient } from "@/lib/supabase/server";
 import { saveClient } from "./actions";
 import { KioskPicker } from "./KioskPicker";
+import { SaveForm } from "@/components/SaveForm";
 
 const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px] min-w-0";
 const label = "flex flex-col gap-1.5 text-[13px] font-semibold";
@@ -17,7 +18,7 @@ export async function ClientForm({ client, canChangeOwner, canSetKey }: { client
   const kiosks = await allRows<{ kiosk_id: string; name: string }>((await createClient()).from("rental_kiosks").select("kiosk_id, name").order("kiosk_id"));
   const c = client ?? {};
   return (
-    <form action={saveClient} className="flex flex-col gap-3.5">
+    <SaveForm action={saveClient} className="flex flex-col gap-3.5">
       {c.id && <input type="hidden" name="id" value={c.id} />}
       <label className={label}>{t("f.name")}<input name="name" required minLength={2} defaultValue={c.name ?? ""} className={field} /></label>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -34,6 +35,6 @@ export async function ClientForm({ client, canChangeOwner, canSetKey }: { client
         ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_key_account" defaultChecked={!!c.is_key_account} className="h-4 w-4 accent-[#2F6B0A]" />{t("f.key")}</label>
         : <p className="text-xs text-muted">{c.is_key_account ? t("f.keyYes") : t("f.keyLeader")}</p>}
       <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{c.id ? t("save") : t("create")}</button>
-    </form>
+    </SaveForm>
   );
 }

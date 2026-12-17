@@ -13,6 +13,9 @@ begin
   select id into hr from public.profiles where employee_id = 'TEST-HR';
   select id into mgr from public.profiles where employee_id = 'TEST-MGR';
   update public.profiles set active = true where id in (cs, ldr, hr, mgr);                     -- only inside this trial run
+  -- The trial needs a head for the department the made-up issue goes to. Who heads a real department can change at any time
+  -- (it did: line T8 failed on 17 Dec 2026), so the trial names its own head, also undone with the trial.
+  update public.departments set head_id = mgr where id = (select department_id from public.issue_types where name like 'Kiosk offline%');
   select last_value into s1 from public.issues_ref_seq;  select last_value into s2 from public.cs_cases_ref_seq;
   create sequence public.zz_trial_case_numbers increment by -1 minvalue -100000 maxvalue -100 start with -100;
   alter table public.cs_cases alter column ref set default nextval('public.zz_trial_case_numbers');

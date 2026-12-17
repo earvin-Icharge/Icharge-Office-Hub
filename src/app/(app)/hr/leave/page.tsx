@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { cancelLeave, decideLeave, fileLeave, setBalance } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Leave" };
 const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px] min-w-0";
@@ -51,8 +52,8 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
           <span className="flex items-center gap-2">
             {r.approver_id && r.status === "pending" && <span className="text-xs text-muted">{t("approver", { name: name(r.approver_id) })}</span>}
             <Pill tone={r.status === "approved" ? "ok" : r.status === "pending" ? "wait" : "plain"}>{t(`status.${r.status}`)}</Pill>
-            {opts.cancel && r.status === "pending" && <form action={cancelLeave}><input type="hidden" name="id" value={r.id} /><button className="h-8 rounded-lg border border-field bg-white px-2.5 text-xs font-semibold">{t("cancel")}</button></form>}
-            {opts.hrCancel && (r.status === "approved" || r.status === "pending") && (viewer.level === "leader" || r.profile_id !== viewer.id) && <form action={cancelLeave}><input type="hidden" name="id" value={r.id} /><button className="h-8 rounded-lg border border-[#FCA5A5] bg-white px-2.5 text-xs font-semibold text-danger">{t("cancelApproved")}</button></form>}
+            {opts.cancel && r.status === "pending" && <SaveForm action={cancelLeave}><input type="hidden" name="id" value={r.id} /><button className="h-8 rounded-lg border border-field bg-white px-2.5 text-xs font-semibold">{t("cancel")}</button></SaveForm>}
+            {opts.hrCancel && (r.status === "approved" || r.status === "pending") && (viewer.level === "leader" || r.profile_id !== viewer.id) && <SaveForm action={cancelLeave}><input type="hidden" name="id" value={r.id} /><button className="h-8 rounded-lg border border-[#FCA5A5] bg-white px-2.5 text-xs font-semibold text-danger">{t("cancelApproved")}</button></SaveForm>}
           </span>
         </div>
         {r.decline_reason && <p className="text-xs text-danger">{r.decline_reason}</p>}
@@ -63,12 +64,12 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
           </div>
         )}
         {opts.decide && (
-          <form action={decideLeave} className="flex flex-wrap items-end gap-2">
+          <SaveForm action={decideLeave} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={r.id} />
             <button name="decision" value="approve" className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("approve")}</button>
             <input name="reason" placeholder={t("declineReason")} aria-label={t("declineReason")} className="h-10 min-w-[180px] flex-1 rounded-[10px] border border-field px-3 text-sm" />
             <button name="decision" value="decline" className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger">{t("decline")}</button>
-          </form>
+          </SaveForm>
         )}
       </li>
     );
@@ -120,12 +121,12 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
                   {canEdit && (
                     <details>
                       <summary className="w-fit cursor-pointer text-xs font-semibold text-leaf">{t("editBalance")}</summary>
-                      <form action={setBalance} className="mt-2 flex flex-wrap items-end gap-2">
+                      <SaveForm action={setBalance} className="mt-2 flex flex-wrap items-end gap-2">
                         <input type="hidden" name="profile_id" value={u.profile_id} /><input type="hidden" name="type_id" value={silType.id} /><input type="hidden" name="year" value={listYear} />
                         <label className="flex flex-col gap-1 text-xs font-semibold">{t("adjust")}<input name="adjustment" type="number" step="0.5" defaultValue={0} className="h-10 w-24 rounded-[10px] border border-field px-3 text-sm" /></label>
                         <label className="flex min-w-[160px] flex-1 flex-col gap-1 text-xs font-semibold">{t("note")}<input name="note" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
                         <button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("save")}</button>
-                      </form>
+                      </SaveForm>
                     </details>
                   )}
                 </li>
@@ -146,7 +147,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
               </div>
             ))}
           </div>
-          <form action={fileLeave} className="grid max-w-[760px] grid-cols-1 gap-3 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
+          <SaveForm action={fileLeave} className="grid max-w-[760px] grid-cols-1 gap-3 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
             <h2 className="text-base font-bold sm:col-span-2">{t("file")}</h2>
             <label className={lab}>{t("type")}<select name="type_id" required className={field}>{(types ?? []).map((x) => <option key={x.id} value={x.id}>{x.code === "sil" ? t("silName") : x.legal ? t("ifQualify", { name: x.name }) : x.name}</option>)}</select></label>
             <label className={lab}>{t("reason")}<input name="reason" className={field} /></label>
@@ -154,7 +155,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
             <label className={lab}>{t("end")}<input type="date" name="end_date" className={field} /></label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="half_day" className="h-4 w-4 accent-[#2F6B0A]" />{t("half")}</label>
             <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("send")}</button>
-          </form>
+          </SaveForm>
           {pending.length > 0 && (
             <section className="overflow-hidden rounded-[14px] border border-line bg-white">
               <h2 className="px-4 pt-4 pb-2 text-base font-bold">{t("approvals")}</h2>

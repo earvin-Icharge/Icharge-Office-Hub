@@ -5,6 +5,7 @@ import { Flash } from "@/components/Flash";
 import { FOLLOWUP_MARKS, UNPAID_AGES, peso, unpaidOrders } from "@/lib/rentals";
 import { getViewer } from "@/lib/viewer";
 import { markFollowup } from "../../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Waiting for payment" };
 const PER_PAGE = 50;
@@ -76,7 +77,7 @@ export default async function UnpaidPage({ searchParams }: { searchParams: Promi
             {o.status && <span className="text-xs [overflow-wrap:anywhere]">{o.note ? `“${o.note}” · ` : ""}{t("markedBy", { who: o.marked_by ?? "—", when: o.marked_at ? dayOnly(o.marked_at) : "—" })}</span>}
             <details>
               <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold text-leaf">{t("mark")}</summary>
-              <form action={markFollowup} className="flex flex-col gap-2.5 pt-1">
+              <SaveForm action={markFollowup} className="flex flex-col gap-2.5 pt-1">
                 <input type="hidden" name="order" value={o.order_id} /><input type="hidden" name="age" value={age} /><input type="hidden" name="show" value={show} /><input type="hidden" name="page" value={page} />
                 <fieldset aria-label={t("mark")} className="flex flex-wrap gap-2">
                   {(["", ...FOLLOWUP_MARKS] as const).map((m) => (
@@ -87,7 +88,7 @@ export default async function UnpaidPage({ searchParams }: { searchParams: Promi
                 </fieldset>
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("note")}<input name="note" maxLength={500} defaultValue={o.note ?? ""} className="h-11 min-w-0 rounded-[10px] border border-field px-3 text-[15px] font-normal" /></label>
                 <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("save")}</button>
-              </form>
+              </SaveForm>
             </details>
           </li>
         ))}

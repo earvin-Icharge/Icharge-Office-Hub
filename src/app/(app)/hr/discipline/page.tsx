@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { fileIncident, issueDiscipline } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Disciplinary records" };
 const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px] min-w-0";
@@ -53,16 +54,16 @@ export default async function DisciplinePage({ searchParams }: { searchParams: P
         </section>
       )}
       {(viewer.level === "manager" || handler) && (
-        <form action={fileIncident} className="grid max-w-[760px] grid-cols-1 gap-3 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
+        <SaveForm action={fileIncident} className="grid max-w-[760px] grid-cols-1 gap-3 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
           <h2 className="text-base font-bold sm:col-span-2">{t("fileIncident")}</h2>
           <label className={lab}>{t("employee")}<select name="profile_id" required className={field}>{people.filter((p) => p.id !== viewer.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label className={lab}>{t("date")}<input type="date" name="case_date" className={field} /></label>
           <label className={`${lab} sm:col-span-2`}>{t("description")}<textarea name="description" required minLength={10} rows={3} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
           <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("send")}</button>
-        </form>
+        </SaveForm>
       )}
       {handler && (
-        <form action={issueDiscipline} className="grid max-w-[760px] grid-cols-1 gap-3 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
+        <SaveForm action={issueDiscipline} className="grid max-w-[760px] grid-cols-1 gap-3 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
           <h2 className="text-base font-bold sm:col-span-2">{t("issue")}</h2>
           <label className={lab}>{t("employee")}<select name="profile_id" required className={field}>{people.filter((p) => p.id !== viewer.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label className={lab}>{t("type")}<select name="type" className={field}>{["nte", "verbal_warning", "written_warning", "decision"].map((x) => <option key={x} value={x}>{t(`types.${x}`)}</option>)}</select></label>
@@ -70,7 +71,7 @@ export default async function DisciplinePage({ searchParams }: { searchParams: P
           <label className={lab}>{t("responseDays")}<input type="number" name="response_days" min="1" defaultValue={5} className={field} /></label>
           <label className={`${lab} sm:col-span-2`}>{t("description")}<textarea name="description" required rows={3} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
           <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("send")}</button>
-        </form>
+        </SaveForm>
       )}
     </>
   );

@@ -11,6 +11,7 @@ import { getDepartments, getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { addHrNote, decideWfh, openDocument, saveEmployee, savePrivate, startChecklist } from "../../actions";
 import { DocUpload } from "./DocUpload";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Employee" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -74,7 +75,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
             <section className={card} aria-label={t("employment")}>
               <h2 className="text-base font-bold">{t("employment")}</h2>
               {canEdit ? (
-                <form action={saveEmployee} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <SaveForm action={saveEmployee} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <input type="hidden" name="id" value={id} />
                   <label className={lab}>{t("f.name")}<input name="name" defaultValue={p.name} className={field} /></label>
                   <label className={lab}>{t("f.employeeId")}<input name="employee_id" defaultValue={p.employee_id ?? ""} className={field} /></label>
@@ -97,7 +98,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                     <DayChips name="shift_days" days={(rec?.shift_days ?? [1, 2, 3, 4, 5]).map(Number)} labels={dayLabels} />
                   </fieldset>
                   <button className={`${btn} bg-charge font-bold text-forest`}>{t("save")}</button>
-                </form>
+                </SaveForm>
               ) : (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
                   <dt className="text-muted">{t("f.status")}</dt><dd>{rec ? t(`statusV.${rec.employment_status}`) : "—"}</dd>
@@ -119,7 +120,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                   <Link href={`/hr/employees/${id}?show=1`} className={`${btn} inline-flex items-center border border-field bg-white`}>{t("show")}</Link>
                 </>
               ) : canEdit ? (
-                <form action={savePrivate} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <SaveForm action={savePrivate} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <input type="hidden" name="id" value={id} />
                   <label className={`${lab} sm:col-span-2`}>{t("f.address")}<input name="address" defaultValue={priv?.address ?? ""} className={field} /></label>
                   <label className={lab}>{t("f.emergency")}<input name="emergency_name" defaultValue={priv?.emergency_name ?? ""} className={field} /></label>
@@ -131,7 +132,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                   <label className={lab}>{t("f.lat")}<input name="wfh_lat" type="number" step="any" defaultValue={priv?.wfh_lat ?? ""} className={field} /></label>
                   <label className={lab}>{t("f.lng")}<input name="wfh_lng" type="number" step="any" defaultValue={priv?.wfh_lng ?? ""} className={field} /></label>
                   <button className={`${btn} bg-charge font-bold text-forest`}>{t("save")}</button>
-                </form>
+                </SaveForm>
               ) : (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
                   {priv?.address !== undefined && <><dt className="text-muted">{t("f.address")}</dt><dd>{priv.address ?? "—"}</dd>
@@ -140,11 +141,11 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                 </dl>
               )}
               {showPrivate && priv?.wfh_pending && canEdit && (
-                <form action={decideWfh} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] p-3 text-sm">
+                <SaveForm action={decideWfh} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] p-3 text-sm">
                   <input type="hidden" name="id" value={id} />{t("wfhPending", { address: priv.wfh_pending.address })}
                   <button name="decision" value="approve" className={`${btn} bg-charge font-bold text-forest`}>{t("approve")}</button>
                   <button name="decision" value="reject" className={`${btn} border border-field bg-white`}>{t("reject")}</button>
-                </form>
+                </SaveForm>
               )}
             </section>
           )}
@@ -152,7 +153,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
             <section className={card} aria-label={t("notes")}>
               <h2 className="text-base font-bold">{t("notes")}</h2>
               <ul className="flex flex-col gap-2">{notes.map((n) => <li key={n.id} className="text-sm"><span className="text-xs text-muted">{n.author} · {format.dateTime(new Date(n.created_at), { day: "numeric", month: "short", year: "numeric" })}</span><p className="whitespace-pre-wrap">{n.note}</p></li>)}</ul>
-              {canEdit && <form action={addHrNote} className="flex gap-2"><input type="hidden" name="id" value={id} /><input name="note" required aria-label={t("addNote")} className={`${field} flex-1`} /><button className={`${btn} border border-field bg-white`}>{t("addNote")}</button></form>}
+              {canEdit && <SaveForm action={addHrNote} className="flex gap-2"><input type="hidden" name="id" value={id} /><input name="note" required aria-label={t("addNote")} className={`${field} flex-1`} /><button className={`${btn} border border-field bg-white`}>{t("addNote")}</button></SaveForm>}
             </section>
           )}
         </div>
@@ -168,14 +169,14 @@ export default async function EmployeePage({ params, searchParams }: { params: P
           {canEdit && open && (
             <section className={card} aria-label={t("onboarding")}>
               <h2 className="text-base font-bold">{t("onboarding")}</h2>
-              <form action={startChecklist} className="flex flex-col gap-2">
+              <SaveForm action={startChecklist} className="flex flex-col gap-2">
                 <input type="hidden" name="id" value={id} />
                 <label className={lab}>{t("date")}<input type="date" name="date" required defaultValue={rec?.start_date ?? today} className={field} /></label>
                 <div className="flex flex-wrap gap-2">
                   <button name="kind" value="onboarding" className={`${btn} border border-field bg-white`}>{t("startOnboarding")}</button>
                   <button name="kind" value="offboarding" className={`${btn} border border-field bg-white`}>{t("startOffboarding")}</button>
                 </div>
-              </form>
+              </SaveForm>
               <p className={`text-sm ${Object.values(open).some((n) => n > 0) ? "text-[#92400E]" : "text-leaf"}`}>
                 {Object.values(open).some((n) => n > 0) ? t("openItems", open) : t("openNone")}
               </p>

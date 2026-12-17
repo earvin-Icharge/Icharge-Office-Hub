@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { saveReview, signReview } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Performance" };
 type Snap = { tasks_completed: number; on_time_pct: number | null; overdue: number; reopened: number; issues_in_target_pct: number | null; issues_handled: number;
@@ -75,18 +76,18 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
             {r.comments && <p className="whitespace-pre-wrap text-sm">{r.comments}</p>}
             <p className="text-xs text-muted">{t("writtenBy", { name: people.find((p) => p.id === r.written_by)?.name ?? "—" })} · {r.hr_signed_at ? t("signed", { date: format.dateTime(new Date(r.hr_signed_at), { day: "numeric", month: "short", year: "numeric" }) }) : t("notSigned")}</p>
             {!r.hr_signed_at && (viewer.hr || viewer.level === "leader") && r.profile_id !== viewer.id && (
-              <form action={signReview}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="profile_id" value={who} /><button className="h-9 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("sign")}</button></form>
+              <SaveForm action={signReview}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="profile_id" value={who} /><button className="h-9 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("sign")}</button></SaveForm>
             )}
           </div>
         ))}
         {(canWrite || (viewer.level === "leader" && who !== viewer.id)) && (
-          <form action={saveReview} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <SaveForm action={saveReview} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <input type="hidden" name="profile_id" value={who} />
             <label className="flex flex-col gap-1 text-xs font-semibold">{t("quarter")}<input name="quarter" defaultValue={qNow} pattern="\d{4}-Q[1-4]" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
             {RATINGS.map((k) => <label key={k} className="flex flex-col gap-1 text-xs font-semibold">{t(`ratings.${k}`)}<select name={k} defaultValue={3} className="h-10 rounded-[10px] border border-field bg-white px-3 text-sm">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>)}
             <label className="flex flex-col gap-1 text-xs font-semibold sm:col-span-2">{t("comments")}<textarea name="comments" rows={3} className="rounded-[10px] border border-field px-3 py-2 text-sm" /></label>
             <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("saveReview")}</button>
-          </form>
+          </SaveForm>
         )}
       </section>
     </>

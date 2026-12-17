@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { acknowledge, decide, respond } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Disciplinary case" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -39,24 +40,24 @@ export default async function DisciplineCasePage({ params, searchParams }: { par
         <p className="whitespace-pre-wrap text-sm">{c.description}</p>
         <p className="text-xs text-muted">{name(c.filed_by)} · {d(c.created_at)}{c.response_due ? ` · ${t("due", { date: d(c.response_due) })}` : ""}</p>
         <p className="text-sm">{c.acknowledged_at ? t("acknowledged", { date: d(c.acknowledged_at) }) : t("notAck")}</p>
-        {own && !c.acknowledged_at && <form action={acknowledge}><input type="hidden" name="id" value={id} /><button className="h-11 rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("acknowledge")}</button></form>}
+        {own && !c.acknowledged_at && <SaveForm action={acknowledge}><input type="hidden" name="id" value={id} /><button className="h-11 rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("acknowledge")}</button></SaveForm>}
       </section>
       <section className={card}>
         <h2 className="text-base font-bold">{t("respond")}</h2>
         {c.response ? <><p className="whitespace-pre-wrap text-sm">{c.response}</p><p className="text-xs text-muted">{t("responded", { date: d(c.responded_at) })}</p></> : own ? (
-          <form action={respond} className="flex flex-col gap-2"><input type="hidden" name="id" value={id} />
+          <SaveForm action={respond} className="flex flex-col gap-2"><input type="hidden" name="id" value={id} />
             <textarea name="text" required rows={4} aria-label={t("respond")} className="rounded-[10px] border border-field px-3 py-2 text-sm" />
-            <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("sendResponse")}</button></form>
+            <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("sendResponse")}</button></SaveForm>
         ) : <p className="text-sm text-muted">—</p>}
       </section>
       <section className={card}>
         <h2 className="text-base font-bold">{t("decision")}</h2>
         {c.decision ? <p className="whitespace-pre-wrap text-sm">{c.decision} <span className="text-xs text-muted">· {name(c.decided_by)} · {d(c.decided_at)}</span></p> : <p className="text-sm text-muted">—</p>}
         {viewer.level === "leader" && !own && (
-          <form action={decide} className="flex flex-col gap-2"><input type="hidden" name="id" value={id} />
+          <SaveForm action={decide} className="flex flex-col gap-2"><input type="hidden" name="id" value={id} />
             <textarea name="decision" required rows={3} defaultValue={c.decision ?? ""} aria-label={t("decision")} className="rounded-[10px] border border-field px-3 py-2 text-sm" />
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="close" className="h-4 w-4 accent-[#2F6B0A]" />{t("close")}</label>
-            <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("record")}</button></form>
+            <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("record")}</button></SaveForm>
         )}
       </section>
       <section className={card}>

@@ -22,4 +22,10 @@ while read -r file; do
   case "$file" in scripts/e2e/*) if ! grep -q 'setContent(' "$file"; then for hook in $(grep -o 'data-[a-z][a-z0-9-]*' "$file" | sort -u); do
     grep -rqF -- "$hook" src/ || { echo "NAMES A HOOK NO PAGE HAS: $file  ($hook is nowhere under src/)"; bad=1; }; done; fi;; esac
 done < <({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '\.mjs$' || true)
-[ "$bad" = 0 ] && echo "PASS: no kept file was emptied or gutted" || exit 1
+# Every form that saves something must be the shared <SaveForm> (it takes no second press while a save is on its way). A plain
+# <form action={...}> let one note be saved three times on a slow connection (owner's report, 17 Dec 2026; LESSONS "Data", double taps).
+# Left plain on purpose: forms that only open a file or a map or leave the app (the page never hears that they ended), and GET forms.
+plain=$(grep -rnE '<form([^>]*action=\{|[[:space:]]*$)' src --include=*.tsx | grep -v '^src/components/SaveForm.tsx:' \
+  | grep -vE 'action=\{(openAttachment|openProof|openDocument|signInWithMicrosoft)\}|action=\{here\} method="get"' || true)
+if [ -n "$plain" ]; then echo "A SAVING FORM IS NOT A SaveForm (use <SaveForm> from src/components/SaveForm.tsx):"; echo "$plain" | cut -c1-160; bad=1; fi
+[ "$bad" = 0 ] && echo "PASS: no kept file was emptied or gutted, every saving form is a SaveForm" || exit 1

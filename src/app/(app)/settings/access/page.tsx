@@ -8,6 +8,7 @@ import {
   proposeRequest, reactivate, removeAllDevices, sendBackRequest,
 } from "./actions";
 import { AccessFields, ReasonForm, btnDanger, btnPlain, btnPrimary, fieldCls } from "./AccessFields";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Access" };
 
@@ -125,14 +126,14 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
                 {r.status === "sent_back" && r.sent_back_reason && <p className="text-sm text-[#92400E]">{t("access.sentBackReason", { reason: r.sent_back_reason })}</p>}
 
                 {(canPropose || canApprove) && (
-                  <form className="flex flex-col gap-3 border-t border-line pt-3">
+                  <SaveForm className="flex flex-col gap-3 border-t border-line pt-3">
                     <input type="hidden" name="id" value={r.id} />
                     <AccessFields level={r.proposed_level ?? "staff"} hr={!!r.proposed_hr} finance={!!r.proposed_finance} departments={D} departmentId={r.proposed_department_id ?? r.department_id} />
                     <div className="flex flex-wrap gap-2">
                       {canApprove && <button formAction={approveRequest} className={btnPrimary}>{t("access.approve")}</button>}
                       {canPropose && !isLeader && <button formAction={proposeRequest} className={btnPrimary}>{t("access.propose")}</button>}
                     </div>
-                  </form>
+                  </SaveForm>
                 )}
                 {!own && (
                   <div className="flex flex-wrap gap-2">
@@ -155,7 +156,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
           <section className={card} aria-label={t("access.inviteTitle")}>
             <h2 className="text-base font-bold">{t("access.inviteTitle")}</h2>
             <p className="text-sm text-muted">{t("access.inviteHelp")} {isLeader && t("access.inviteLeaderHelp")}</p>
-            <form action={createInvite} className="flex flex-col gap-3">
+            <SaveForm action={createInvite} className="flex flex-col gap-3">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("access.email")}<input name="email" type="email" required placeholder="name@icharge.com.ph" className={fieldCls} /></label>
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("access.fullName")}<input name="full_name" required minLength={2} className={fieldCls} /></label>
@@ -169,7 +170,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
               </div>
               <AccessFields departments={D} />
               <div><button type="submit" className={btnPrimary}>{isLeader ? t("access.sendInvite") : t("access.proposeInvite")}</button></div>
-            </form>
+            </SaveForm>
           </section>
           {openInv.map((i) => (
             <section key={i.id} className={card} aria-label={i.full_name}>
@@ -187,8 +188,8 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
               </p>
               <div className="flex flex-wrap gap-2">
                 {isLeader && i.status === "proposed" && i.invited_by !== viewer.id && (
-                  <form action={decideInvite}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="decision" value="approve" />
-                    <button type="submit" className={btnPrimary}>{t("access.approve")}</button></form>
+                  <SaveForm action={decideInvite}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="decision" value="approve" />
+                    <button type="submit" className={btnPrimary}>{t("access.approve")}</button></SaveForm>
                 )}
                 <ReasonForm action={decideInvite} hidden={{ id: i.id, decision: "decline" }} button={isLeader && i.status === "proposed" ? t("access.decline") : t("access.cancel")}
                   summary={isLeader && i.status === "proposed" ? t("access.decline") : t("access.cancel")} cls={btnDanger} />
@@ -216,8 +217,8 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
               <p className="text-sm text-muted">{t("access.reason")}: {c.reason} · {t("access.byName", { name: name(c.proposed_by) })} · {when(c.created_at)}</p>
               <div className="flex flex-wrap gap-2">
                 {isLeader && c.proposed_by !== viewer.id && c.profile_id !== viewer.id && (
-                  <form action={decideChange}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="decision" value="approve" />
-                    <button type="submit" className={btnPrimary}>{t("access.approve")}</button></form>
+                  <SaveForm action={decideChange}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="decision" value="approve" />
+                    <button type="submit" className={btnPrimary}>{t("access.approve")}</button></SaveForm>
                 )}
                 {(isLeader || c.proposed_by === viewer.id) && (
                   <ReasonForm action={decideChange} hidden={{ id: c.id, decision: "decline" }} button={isLeader ? t("access.decline") : t("access.withdraw")}
@@ -261,18 +262,18 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
                     {p.active && !pending && (
                       <details>
                         <summary className={`${btnPlain} inline-flex cursor-pointer list-none items-center`}>{t("access.changeAccess")}</summary>
-                        <form action={proposeChange} className="mt-2 flex flex-col gap-3">
+                        <SaveForm action={proposeChange} className="mt-2 flex flex-col gap-3">
                           <input type="hidden" name="profile_id" value={p.id} />
                           <AccessFields level={p.access_level} hr={p.hr_access} finance={p.finance_access} />
                           <label className="flex flex-col gap-1 text-xs font-semibold">{t("access.reason")}
                             <input name="reason" required minLength={3} placeholder={t("access.reasonPlaceholder")} className={fieldCls} /></label>
                           <div><button type="submit" className={btnPrimary}>{isLeader ? t("access.applyNow") : t("access.proposeChange")}</button></div>
-                        </form>
+                        </SaveForm>
                       </details>
                     )}
                     {canDeactivate && <ReasonForm action={deactivate} hidden={{ profile_id: p.id }} button={t("access.deactivate")} summary={t("access.deactivate")} cls={btnDanger} />}
-                    <form action={removeAllDevices}><input type="hidden" name="profile_id" value={p.id} />
-                      <button type="submit" className={btnPlain}>{t("devices.removeAllFor")}</button></form>
+                    <SaveForm action={removeAllDevices}><input type="hidden" name="profile_id" value={p.id} />
+                      <button type="submit" className={btnPlain}>{t("devices.removeAllFor")}</button></SaveForm>
                     {!p.active && isLeader && <ReasonForm action={reactivate} hidden={{ profile_id: p.id }} button={t("access.reactivate")} summary={t("access.reactivate")} />}
                   </div>
                 )}

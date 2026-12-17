@@ -11,6 +11,7 @@ import { getViewer } from "@/lib/viewer";
 import { TaskList } from "../../tasks/TaskList";
 import { addActionItem, deleteMeeting, sendNotes } from "../actions";
 import { MeetingForm } from "../MeetingForm";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Meeting" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -52,7 +53,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
           <section className="overflow-hidden rounded-[14px] border border-line bg-white">
             <div className="px-4 pt-4 pb-3"><h2 className="text-base font-bold">{t("actions")}</h2><p className="text-xs text-muted">{t("actionHelp")}</p></div>
             <TaskList tasks={(actions ?? []) as unknown as TaskRow[]} me={viewer.id} empty={<p className="border-t border-line px-4 py-3 text-sm text-muted">{t("noActions")}</p>} />
-            <form action={addActionItem} className="flex flex-wrap items-end gap-2 border-t border-line p-4">
+            <SaveForm action={addActionItem} className="flex flex-wrap items-end gap-2 border-t border-line p-4">
               <input type="hidden" name="meeting_id" value={id} />
               <label className="flex min-w-[200px] flex-[2_1_200px] flex-col gap-1 text-xs font-semibold">{tt("f.title")}<input name="title" required minLength={2} className={field} /></label>
               <label className="flex flex-col gap-1 text-xs font-semibold">{tt("owner")}<select name="owner_id" className={field}>{attendees.map((a) => <option key={a} value={a}>{name(a)}</option>)}</select></label>
@@ -61,20 +62,20 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
                 <select name="business" required defaultValue={viewer.defaultBusiness === "all" ? "company" : viewer.defaultBusiness} className={field}>
                   <option value="icharge">{tb("icharge")}</option><option value="iscreen">{tb("iscreen")}</option><option value="company">{tb("company")}</option></select></label>
               <button className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("addAction")}</button>
-            </form>
+            </SaveForm>
           </section>
         </div>
         <aside className="flex min-w-0 flex-[1_1_260px] flex-col gap-4">
           <section className={card}>
             <h2 className="text-base font-bold">{t("f.attendees")}</h2>
             <p className="text-sm">{attendees.map(name).join(", ")}</p>
-            <form action={sendNotes}><input type="hidden" name="id" value={id} /><button className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("send")}</button></form>
+            <SaveForm action={sendNotes}><input type="hidden" name="id" value={id} /><button className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("send")}</button></SaveForm>
             {m.notes_sent_at && <p className="text-xs text-muted">{t("sentAt", { date: format.dateTime(new Date(m.notes_sent_at), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })}</p>}
           </section>
           <details className={card}>
             <summary className="cursor-pointer text-sm font-bold">{t("edit")}</summary>
             <MeetingForm me={viewer.id} meeting={{ ...m, attendees: (att ?? []).map((a) => a.profile_id) }} />
-            <form action={deleteMeeting} data-trash-form className="border-t border-line pt-3"><input type="hidden" name="id" value={id} /><ConfirmButton label={t("delete")} className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger" title={tc("trashTitle")} body={tc("trashBody", { name: m.title })} yes={tc("trashYes")} no={tc("cancel")} /></form>
+            <SaveForm action={deleteMeeting} data-trash-form className="border-t border-line pt-3"><input type="hidden" name="id" value={id} /><ConfirmButton label={t("delete")} className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger" title={tc("trashTitle")} body={tc("trashBody", { name: m.title })} yes={tc("trashYes")} no={tc("cancel")} /></SaveForm>
           </details>
         </aside>
       </div>

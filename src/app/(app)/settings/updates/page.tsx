@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { APP_VERSION, compareVersions } from "@/lib/version";
 import { askEveryoneToUpdate, remindToUpdate } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "App updates" };
 
@@ -56,10 +57,10 @@ export default async function UpdatesPage({ searchParams }: { searchParams: Prom
           </ul>
         </div>
         <p className="text-sm"><span className="text-muted">{t("minVersion")}:</span> {minRow?.version ?? t("noMin")}</p>
-        <form action={askEveryoneToUpdate} className="flex flex-wrap items-center gap-3">
+        <SaveForm action={askEveryoneToUpdate} className="flex flex-wrap items-center gap-3">
           <button type="submit" className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("askEveryone")}</button>
           <span className="text-xs text-muted">{t("askEveryoneHelp")}</span>
-        </form>
+        </SaveForm>
       </section>
 
       <section className={card}>
@@ -74,10 +75,10 @@ export default async function UpdatesPage({ searchParams }: { searchParams: Prom
                     {p.device ? `${p.device.device_name ?? "—"} · ${p.device.app_version ?? "—"} · ${t("lastSeen")} ${when(p.device.last_seen_at)}` : t("neverOpened")}
                   </span>
                 </span>
-                <form action={remindToUpdate}>
+                <SaveForm action={remindToUpdate}>
                   <input type="hidden" name="profile_id" value={p.id} />
                   <button type="submit" className="h-9 rounded-[10px] border border-field bg-white px-3 text-sm font-semibold">{t("remind")}</button>
-                </form>
+                </SaveForm>
               </li>
             ))}
           </ul>

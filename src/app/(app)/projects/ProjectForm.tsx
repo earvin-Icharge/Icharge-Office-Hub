@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { PickMany } from "@/components/PickMany";
 import { getDepartments, getPeople } from "@/lib/people";
 import { saveProject } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px] min-w-0";
 const label = "flex flex-col gap-1.5 text-[13px] font-semibold";
@@ -16,7 +17,7 @@ export async function ProjectForm({ project, me }: { project?: P; me: string }) 
   const [people, depts] = await Promise.all([getPeople(), getDepartments()]);
   const p = project ?? {};
   return (
-    <form action={saveProject} className="flex flex-col gap-3.5">
+    <SaveForm action={saveProject} className="flex flex-col gap-3.5">
       {p.id && <input type="hidden" name="id" value={p.id} />}
       <label className={label}>{t("f.name")}<input name="name" required minLength={2} maxLength={160} defaultValue={p.name ?? ""} className={field} /></label>
       {/* Client project or normal project (version 1.0.23): a client project asks "done deal or not?" when it is finished. */}
@@ -54,6 +55,6 @@ export async function ProjectForm({ project, me }: { project?: P; me: string }) 
       </div>
       <label className={label}>{t("f.description")}<textarea name="description" rows={3} defaultValue={p.description ?? ""} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
       <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{p.id ? t("save") : t("create")}</button>
-    </form>
+    </SaveForm>
   );
 }

@@ -75,3 +75,11 @@ body::before {
 .oh-progress {
   animation: oh-progress 1s ease-in-out infinite;
 }
+
+/* A save is on its way (SaveForm): the form's buttons are dimmed and take no press, so one press saves once. */
+form[data-sending] button,
+form[data-sending] input[type="submit"] {
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: progress;
+}

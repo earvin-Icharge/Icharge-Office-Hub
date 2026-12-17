@@ -7,6 +7,7 @@ import { getViewer } from "@/lib/viewer";
 import { saveMetrics, saveTarget } from "../actions";
 import { KioskListUpload } from "./KioskListUpload";
 import { RentalUpload } from "./RentalUpload";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Business figures" };
 // Typed by hand. Rentals a day, sales a day and repeat customers come from the rental orders (version 1.0.11).
@@ -52,19 +53,19 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
       </section>
       <h2 className="text-base font-bold">{t("byHand")}</h2>
       <form className="flex items-end gap-2"><label className="flex flex-col gap-1 text-xs font-semibold">Month<input type="month" name="month" defaultValue={month} className="h-10 rounded-[10px] border border-field bg-white px-3 text-sm" /></label><button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">OK</button></form>
-      <form action={saveMetrics} className="grid max-w-[640px] grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
+      <SaveForm action={saveMetrics} className="grid max-w-[640px] grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
         <input type="hidden" name="month" value={month} />
         {METRICS.map((m) => <label key={m} className="flex flex-col gap-1 text-xs font-semibold">{t(`metric.${m}`)}<input name={m} type="number" step="0.01" defaultValue={val(m)} className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>)}
         <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("save")}</button>
-      </form>
+      </SaveForm>
       <h2 id="targets" className="scroll-mt-4 text-base font-bold">{t("t.title")}</h2>
-      <form action={saveTarget} className="grid max-w-[640px] grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
+      <SaveForm action={saveTarget} className="grid max-w-[640px] grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
         <input type="hidden" name="month" value={month} />
         <p className="text-sm text-muted sm:col-span-2">{t("t.help", { month: format.dateTime(new Date(`${month}-15T00:00:00Z`), { month: "long", year: "numeric" }) })}</p>
         <label className="flex flex-col gap-1 text-xs font-semibold">{t("t.rentals")}<input name="rentals" type="number" min="1" step="1" defaultValue={target?.rentals ?? ""} data-target-input="rentals" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
         <label className="flex flex-col gap-1 text-xs font-semibold">{t("t.sales")}<input name="sales" type="number" min="1" step="0.01" defaultValue={target?.sales ?? ""} data-target-input="sales" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
         <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("t.save")}</button>
-      </form>
+      </SaveForm>
     </>
   );
 }

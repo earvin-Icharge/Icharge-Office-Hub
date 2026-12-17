@@ -17,6 +17,7 @@ import { TaskList } from "../../tasks/TaskList";
 import { addMilestone, deleteProject, moveProject, toggleMilestone } from "../actions";
 import { ProjectForm } from "../ProjectForm";
 import { ProjectFiles, type TaskFileRow } from "./ProjectFiles";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Project" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -95,21 +96,21 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <ul className="flex flex-col gap-1.5">
               {(miles ?? []).map((m) => (
                 <li key={m.id}>
-                  <form action={toggleMilestone} className="flex items-center gap-2">
+                  <SaveForm action={toggleMilestone} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={id} /><input type="hidden" name="milestone" value={m.id} /><input type="hidden" name="done" value={m.done_at ? "0" : "1"} />
                     <button aria-pressed={!!m.done_at} className={`flex h-6 w-6 items-center justify-center rounded-md border ${m.done_at ? "border-leaf bg-charge" : "border-field bg-white"}`}>{m.done_at ? "✓" : ""}</button>
                     <span className={`text-sm ${m.done_at ? "text-muted line-through" : ""}`}>{m.title}</span>
                     <span className="text-xs text-muted">· {d(m.due_date)}</span>
-                  </form>
+                  </SaveForm>
                 </li>
               ))}
             </ul>
-            <form action={addMilestone} className="flex flex-wrap items-end gap-2">
+            <SaveForm action={addMilestone} className="flex flex-wrap items-end gap-2">
               <input type="hidden" name="id" value={id} />
               <label className="flex min-w-[180px] flex-1 flex-col gap-1 text-xs font-semibold">{t("milestoneTitle")}<input name="title" required minLength={2} className={field} /></label>
               <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.due")}<input type="date" name="due_date" required className={field} /></label>
               <button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("addMilestone")}</button>
-            </form>
+            </SaveForm>
           </section>
           <ProjectFiles projectId={id} files={(files ?? []) as FileRow[]} taskFiles={taskFiles.rows} taskFilesFailed={taskFiles.failed}
             tasks={((tasks ?? []) as unknown as TaskRow[]).map((x) => ({ id: x.id, ref: x.ref, title: x.title, status: x.status }))} names={names} />
@@ -132,18 +133,18 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               </div>
             )}
             {canEdit && (
-              <form action={moveProject} data-move-form className="flex items-center gap-2">
+              <SaveForm action={moveProject} data-move-form className="flex items-center gap-2">
                 <input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={`/projects/${id}`} />
                 <select name="status" defaultValue={p.status} aria-label={t("f.status")} className={field}>{["planning", "active", "on_hold", "done"].map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}</select>
                 <button className="h-10 rounded-[10px] border border-field bg-white px-3 text-sm font-semibold">{t("moveTo")}</button>
-              </form>
+              </SaveForm>
             )}
           </section>
           {canEdit && (
             <details className={card}>
               <summary className="cursor-pointer text-sm font-bold">{t("edit")}</summary>
               <ProjectForm me={viewer.id} project={{ ...p, members: (members ?? []).map((m) => m.profile_id), departments: (depts ?? []).map((x) => x.department_id) }} />
-              <form action={deleteProject} data-trash-form className="border-t border-line pt-3"><input type="hidden" name="id" value={id} /><ConfirmButton label={t("delete")} className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger" title={tc("trashTitle")} body={tc("trashBody", { name: p.name })} yes={tc("trashYes")} no={tc("cancel")} /></form>
+              <SaveForm action={deleteProject} data-trash-form className="border-t border-line pt-3"><input type="hidden" name="id" value={id} /><ConfirmButton label={t("delete")} className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger" title={tc("trashTitle")} body={tc("trashBody", { name: p.name })} yes={tc("trashYes")} no={tc("cancel")} /></SaveForm>
             </details>
           )}
         </aside>

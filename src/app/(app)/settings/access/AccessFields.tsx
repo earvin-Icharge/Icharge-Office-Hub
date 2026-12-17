@@ -1,5 +1,6 @@
 import { PickOne } from "@/components/PickOne";
 import { getTranslations } from "next-intl/server";
+import { SaveForm } from "@/components/SaveForm";
 
 export const fieldCls = "h-10 rounded-[10px] border border-field bg-white px-2.5 text-sm min-w-0";
 export const btnPrimary = "h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest";
@@ -51,14 +52,14 @@ export async function ReasonForm({
   return (
     <details className="group">
       <summary className={`${cls} inline-flex cursor-pointer list-none items-center`}>{summary}</summary>
-      <form action={action} className="mt-2 flex flex-wrap items-end gap-2">
+      <SaveForm action={action} className="mt-2 flex flex-wrap items-end gap-2">
         {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-semibold">
           {t("reason")}
           <input name="reason" required minLength={3} placeholder={t("reasonPlaceholder")} className={fieldCls} />
         </label>
         <button type="submit" className={cls}>{button}</button>
-      </form>
+      </SaveForm>
     </details>
   );
 }

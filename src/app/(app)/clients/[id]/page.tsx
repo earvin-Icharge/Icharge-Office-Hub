@@ -15,6 +15,7 @@ import { TONE_CLS } from "@/lib/timers";
 import { getViewer } from "@/lib/viewer";
 import { addNote, decideTerm, editNote, saveContract, setTerm } from "../actions";
 import { ClientForm } from "../ClientForm";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Client" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -67,7 +68,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const termForm = (kind: string) => (
     <details>
       <summary className={`${btn} inline-flex cursor-pointer list-none items-center border border-field bg-white`}>{t("setTerm")}</summary>
-      <form action={setTerm} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <SaveForm action={setTerm} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input type="hidden" name="client_id" value={id} /><input type="hidden" name="kind" value={kind} />
         <label className={lab}>{t("value")}<input name="value" type="number" step="0.01" min="0" required className={field} /></label>
         <label className={lab}>{t("unit")}<select name="unit" defaultValue={kind === "client_price" ? "php_per_kiosk_month" : "percent"} className={field}>{["percent", "php_per_kiosk_month", "php_package"].map((u) => <option key={u} value={u}>{t(`units.${u}`)}</option>)}</select></label>
@@ -76,7 +77,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         <label className={lab}>{kind === "client_price" ? t("termText") : t("payout")}<input name={kind === "client_price" ? "term_text" : "payout_timing"} className={field} /></label>
         <label className={`${lab} sm:col-span-2`}>{t("reason")}<input name="reason" className={field} /></label>
         <button className={`${btn} bg-charge font-bold text-forest`}>{t("save")}</button>
-      </form>
+      </SaveForm>
     </details>
   );
   return (
@@ -107,9 +108,9 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 <b>{t("pending")}:</b> {t(`kind.${x.kind}`)} {fmtTerm(x)}{x.reason ? ` · ${x.reason}` : ""}
                 <span className="text-xs text-muted">{t("approvedBy")}</span>
                 {canDecide && x.set_by !== viewer.id && (
-                  <form action={decideTerm} className="flex gap-2"><input type="hidden" name="client_id" value={id} /><input type="hidden" name="term_id" value={x.id} />
+                  <SaveForm action={decideTerm} className="flex gap-2"><input type="hidden" name="client_id" value={id} /><input type="hidden" name="term_id" value={x.id} />
                     <button name="decision" value="approve" className={`${btn} bg-charge font-bold text-forest`}>{t("approve")}</button>
-                    <button name="decision" value="reject" className={`${btn} border border-[#FCA5A5] bg-white text-danger`}>{t("reject")}</button></form>
+                    <button name="decision" value="reject" className={`${btn} border border-[#FCA5A5] bg-white text-danger`}>{t("reject")}</button></SaveForm>
                 )}
               </div>
             ))}
@@ -126,17 +127,17 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                     <p className="whitespace-pre-wrap text-sm">{n.text}</p>
                     {editable && (
                       <details><summary className="cursor-pointer text-xs font-semibold text-leaf">{t("editNote")}</summary>
-                        <form action={editNote} className="mt-1 flex flex-col gap-2"><input type="hidden" name="client_id" value={id} /><input type="hidden" name="note_id" value={n.id} />
+                        <SaveForm action={editNote} className="mt-1 flex flex-col gap-2"><input type="hidden" name="client_id" value={id} /><input type="hidden" name="note_id" value={n.id} />
                           <textarea name="text" defaultValue={n.text} rows={2} className="rounded-[10px] border border-field px-3 py-2 text-sm" />
                           <select name="tag" defaultValue={n.tag ?? ""} className={field}><option value="">—</option>{["asked", "offered", "agreed", "changed"].map((x) => <option key={x} value={x}>{t(`tags.${x}`)}</option>)}</select>
-                          <button className={`${btn} border border-field bg-white`}>{t("save")}</button></form></details>
+                          <button className={`${btn} border border-field bg-white`}>{t("save")}</button></SaveForm></details>
                     )}
                   </li>
                 );
               })}
             </ul>
             {canEdit && (
-              <form action={addNote} className="flex flex-col gap-2 border-t border-line pt-3">
+              <SaveForm action={addNote} className="flex flex-col gap-2 border-t border-line pt-3">
                 <input type="hidden" name="client_id" value={id} />
                 <textarea name="text" required rows={2} aria-label={t("addNote")} className="rounded-[10px] border border-field px-3 py-2 text-sm" />
                 <div className="flex flex-wrap gap-2">
@@ -145,7 +146,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                   <button className={`${btn} bg-charge font-bold text-forest`}>{t("addNote")}</button>
                 </div>
                 <p className="text-xs text-muted">{t("editHelp")}</p>
-              </form>
+              </SaveForm>
             )}
           </section>
           <section className={card} aria-label={t("history")}>
@@ -176,14 +177,14 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               {canEdit && <FileUpload entity="client" entityId={id} />}</div>
             {canEdit && (
               <details><summary className="cursor-pointer text-sm font-semibold text-leaf">{t("addContract")}</summary>
-                <form action={saveContract} className="mt-2 flex flex-col gap-2"><input type="hidden" name="client_id" value={id} />
+                <SaveForm action={saveContract} className="mt-2 flex flex-col gap-2"><input type="hidden" name="client_id" value={id} />
                   <label className={lab}>{t("start")}<input type="date" name="start_date" required className={field} /></label>
                   <label className={lab}>{t("end")}<input type="date" name="end_date" required className={field} /></label>
                   <label className={lab}>{t("notice")}<input type="number" name="notice_days" min="0" className={field} /></label>
                   <label className={lab}>{t("amountBox")}<input type="number" name="amount" inputMode="decimal" step="0.01" min="0" className={field} /></label>
                   <label className={lab}>{t("special")}<textarea name="special_terms" rows={2} className="rounded-[10px] border border-field px-3 py-2 text-sm" /></label>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="auto_renew" className="h-4 w-4 accent-[#2F6B0A]" />{t("autoRenew")}</label>
-                  <button className={`${btn} bg-charge font-bold text-forest`}>{t("addContract")}</button></form></details>
+                  <button className={`${btn} bg-charge font-bold text-forest`}>{t("addContract")}</button></SaveForm></details>
             )}
           </section>
           <section className={card}>

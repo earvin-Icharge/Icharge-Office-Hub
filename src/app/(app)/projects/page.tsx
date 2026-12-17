@@ -11,6 +11,7 @@ import { Pill } from "@/components/Pills";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { moveProject } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Projects" };
 const STATUSES = ["planning", "active", "on_hold", "done"] as const;
@@ -50,14 +51,14 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         <span className="flex flex-wrap items-center gap-2 text-xs text-muted"><BusinessPill business={p.business} />{p.owner?.name}{p.due_date ? ` · ${t("due", { date: format.dateTime(new Date(p.due_date), { day: "numeric", month: "short" }) })}` : ""}</span>
         <Battery percent={pr.total ? (pr.done / pr.total) * 100 : 0} label={label} />
         <span className="text-xs text-muted">{label}</span>
-        <form action={moveProject} data-move-form className="flex items-center gap-2">
+        <SaveForm action={moveProject} data-move-form className="flex items-center gap-2">
           <input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={`/projects?view=${view}`} />
           <label className="sr-only" htmlFor={`mv-${p.id}`}>{t("moveTo")}</label>
           <select id={`mv-${p.id}`} name="status" defaultValue={p.status} className="h-8 rounded-lg border border-field bg-white px-2 text-xs">
             {STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
           </select>
           <button className="h-8 rounded-lg border border-field bg-white px-2.5 text-xs font-semibold">{t("moveTo")}</button>
-        </form>
+        </SaveForm>
       </article>
     );
   };

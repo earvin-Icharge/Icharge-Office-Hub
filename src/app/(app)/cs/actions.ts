@@ -18,7 +18,9 @@ export async function createCase(f: FormData) {
 }
 export async function addMessage(f: FormData) {
   const id = s(f, "id");
-  const { error } = await rpc("add_case_message", { p_case: id, p_kind: s(f, "kind"), p_text: s(f, "text"), p_quick: s(f, "quick_id") || null });
+  const key = s(f, "send_key");   // one per shown form: a second send of the same form saves nothing more
+  const { error } = await rpc("add_case_message", { p_case: id, p_kind: s(f, "kind"), p_text: s(f, "text"), p_quick: s(f, "quick_id") || null,
+    p_key: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(key) ? key : null });
   back(`/cs/${id}`, error, "msg");
 }
 export async function setCaseStatus(f: FormData) {

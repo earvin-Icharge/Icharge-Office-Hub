@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { getMyLatestRequest, isOpen } from "@/lib/requests";
 import { submitRequest } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Welcome" };
 
@@ -32,7 +33,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       <div className="rounded-full bg-forest px-5 py-3">
         <Logo size={32} wordmarkClass="text-xl" />
       </div>
-      <form action={submitRequest} className="flex w-full max-w-[480px] flex-col gap-3 rounded-[20px] border border-line bg-white p-6 sm:p-8">
+      <SaveForm action={submitRequest} className="flex w-full max-w-[480px] flex-col gap-3 rounded-[20px] border border-line bg-white p-6 sm:p-8">
         <div>
           <h1 className="mb-1.5 font-display text-2xl font-bold">{t("title")}</h1>
           <p className="text-sm leading-normal text-muted">{t("intro")}</p>
@@ -58,7 +59,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#2F6B0A]" />
           <span>{tp("consentWelcome")} — <a href="/privacy?view=1" target="_blank" className="font-semibold text-leaf underline">{tp("title")}</a></span></label>
         <button type="submit" className="mt-1 h-12 rounded-xl bg-charge text-base font-bold text-forest">{t("submit")}</button>
-      </form>
+      </SaveForm>
     </div>
   );
 }

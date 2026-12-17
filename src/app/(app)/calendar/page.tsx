@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import { saveHoliday } from "../hr/leave/actions";
 import { setCalendarColours } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Calendar" };
 
@@ -101,14 +102,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         {(byStatus ? (["leave", "meeting", "milestone"] as const) : (["leave", "meeting", "task", "milestone"] as const)).map((k) => <li key={k} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${dot[k]}`} />{t(k)}</li>)}
         {byStatus && TASK_LOOKS.map((k) => <li key={k} data-look-legend={k} className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded-sm ${lookDot[k]}`} />{t(`leg.${k}`)}</li>)}
       </ul>
-      <form action={setCalendarColours} data-status-switch={byStatus ? "on" : "off"} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <SaveForm action={setCalendarColours} data-status-switch={byStatus ? "on" : "off"} className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <input type="hidden" name="on" value={byStatus ? "0" : "1"} /><input type="hidden" name="back" value={href(selected)} />
         <button role="switch" aria-checked={byStatus} className="inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold">
           <span aria-hidden className={`relative h-6 w-11 flex-none rounded-full transition-colors ${byStatus ? "bg-leaf" : "bg-field"}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${byStatus ? "left-[22px]" : "left-0.5"}`} /></span>
           {t("byStatus")}
         </button>
         {byStatus && <span className="text-xs text-muted" data-status-help>{t("statusHelp")}</span>}
-      </form>
+      </SaveForm>
 
       <div className="flex flex-col gap-4 min-[1100px]:flex-row min-[1100px]:items-start">
         <section className="min-w-0 overflow-hidden rounded-[14px] border border-line bg-white min-[1100px]:flex-[3_1_0]">
@@ -168,19 +169,19 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             </ul>
             {canEditHolidays && (
               selHoliday ? (
-                <form action={saveHoliday} className="border-t border-line pt-3">
+                <SaveForm action={saveHoliday} className="border-t border-line pt-3">
                   <input type="hidden" name="day" value={selected} /><input type="hidden" name="delete" value="1" /><input type="hidden" name="back" value={href(selected)} />
                   <button className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-field bg-white px-3 text-sm font-semibold text-danger"><X aria-hidden size={16} />{t("removeHoliday")}</button>
-                </form>
+                </SaveForm>
               ) : (
                 <details className="border-t border-line pt-3">
                   <summary className="w-fit cursor-pointer text-sm font-semibold text-leaf">+ {t("addHoliday")}</summary>
-                  <form action={saveHoliday} className="mt-2 flex flex-col gap-2">
+                  <SaveForm action={saveHoliday} className="mt-2 flex flex-col gap-2">
                     <input type="hidden" name="day" value={selected} /><input type="hidden" name="back" value={href(selected)} />
                     <input name="name" required placeholder={t("holidayName")} aria-label={t("holidayName")} className={inputCls} />
                     <select name="kind" aria-label={t("holidayKind")} className={inputCls}><option value="regular">{t("regular")}</option><option value="special">{t("special")}</option></select>
                     <button className="h-11 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("add")}</button>
-                  </form>
+                  </SaveForm>
                 </details>
               )
             )}

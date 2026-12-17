@@ -11,6 +11,7 @@ import { getViewer } from "@/lib/viewer";
 import { correctAttendance, openProof, reviewAttendance } from "./actions";
 import { ClockPanel } from "./ClockPanel";
 import { WfhRequest } from "./WfhRequest";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Attendance" };
 type Att = { id: string; profile_id: string; day: string; mode: string; time_in: string; time_out: string | null;
@@ -59,14 +60,14 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         {a.flags.map((f) => <Pill key={f} tone="bad">{t.has(`flags.${f}`) ? t(`flags.${f}`) : f}</Pill>)}
         {a.corrected && <Pill>{t("corrected")}</Pill>}
         {opts.hr && <form action={openProof}><input type="hidden" name="id" value={a.id} /><button className="h-8 rounded-lg border border-field bg-white px-2.5 text-xs font-semibold">{t("viewProof")}</button></form>}
-        {opts.hr && !a.reviewed_at && a.flags.length > 0 && <form action={reviewAttendance}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="tab" value={sp.tab ?? "flags"} /><button className="h-8 rounded-lg bg-charge px-2.5 text-xs font-bold text-forest">{t("review")}</button></form>}
+        {opts.hr && !a.reviewed_at && a.flags.length > 0 && <SaveForm action={reviewAttendance}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="tab" value={sp.tab ?? "flags"} /><button className="h-8 rounded-lg bg-charge px-2.5 text-xs font-bold text-forest">{t("review")}</button></SaveForm>}
         {opts.hr && (
           <details className="w-full"><summary className="cursor-pointer text-xs font-semibold text-leaf">{t("correct")}</summary>
-            <form action={correctAttendance} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-4"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="tab" value={sp.tab ?? "all"} /><input type="hidden" name="month" value={month} />
+            <SaveForm action={correctAttendance} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-4"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="tab" value={sp.tab ?? "all"} /><input type="hidden" name="month" value={month} />
               <input type="datetime-local" name="time_in" defaultValue={toManilaInput(a.time_in)} aria-label={t("in")} className="h-9 rounded-lg border border-field px-2 text-xs" />
               <input type="datetime-local" name="time_out" defaultValue={toManilaInput(a.time_out)} aria-label={t("outCol")} className="h-9 rounded-lg border border-field px-2 text-xs" />
               <input name="reason" required minLength={3} placeholder={t("correctReason")} aria-label={t("correctReason")} className="h-9 rounded-lg border border-field px-2 text-xs sm:col-span-2" />
-              <button className="h-9 w-fit rounded-lg border border-field bg-white px-3 text-xs font-semibold">{t("save")}</button></form></details>
+              <button className="h-9 w-fit rounded-lg border border-field bg-white px-3 text-xs font-semibold">{t("save")}</button></SaveForm></details>
         )}
       </span>
     </li>

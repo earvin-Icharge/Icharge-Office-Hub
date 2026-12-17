@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getDepartments, getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { saveDepartment, saveDomain, saveSettings } from "./actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Settings" };
 const card = "flex max-w-[860px] flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -33,12 +34,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   /** A group of settings saved together. */
   const group = (title: string, keys: [string, string][], body: React.ReactNode, help?: string) => (
-    <form action={saveSettings} className={card}>
+    <SaveForm action={saveSettings} className={card}>
       <div><h2 className="text-base font-bold">{title}</h2>{help && <p className="text-xs text-muted">{help}</p>}</div>
       {keys.map(([k, type]) => <Fragment key={k}><input type="hidden" name="keys" value={k} /><input type="hidden" name={`type:${k}`} value={type} /></Fragment>)}
       <div className="flex flex-col">{body}</div>
       <SaveButton label={t("save")} />
-    </form>
+    </SaveForm>
   );
 
   const links: [string, string, boolean][] = [["/issues/types", t("issueTypes"), leader], ["/settings/access", t("access"), hr], ["/settings/updates", t("updates"), leader], ["/hr/attendance/sites", t("sites"), hr || viewer.headOf.includes("ops")],
@@ -125,12 +126,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <ul className="flex flex-col">
               {[...depts, { id: "", name: "", code: "", head_id: null }].map((d) => (
                 <li key={d.id || "new"} className="border-t border-line py-3 first:border-t-0 first:pt-0">
-                  <form action={saveDepartment} className="flex flex-wrap items-center gap-2">
+                  <SaveForm action={saveDepartment} className="flex flex-wrap items-center gap-2">
                     {d.id && <input type="hidden" name="id" value={d.id} />}
                     <span className="min-w-[160px] flex-[2_1_160px]"><WrapField name="name" required value={d.name} label={t("deptName")} placeholder={t("addDept")} /></span>
                     <select name="head_id" defaultValue={d.head_id ?? ""} aria-label={t("head")} className={`${inputCls} min-w-[150px] flex-[1_1_150px]`}><option value="">{t("noHead")}</option>{people.filter((p) => p.access_level !== "staff").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
                     <button className="h-11 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{d.id ? t("save") : t("addDept")}</button>
-                  </form>
+                  </SaveForm>
                 </li>
               ))}
             </ul>
@@ -139,13 +140,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <section className={card}><div><h2 className="text-base font-bold">{t("domains")}</h2><p className="text-xs text-muted">{t("h.domains")}</p></div>
             <div className="flex flex-wrap gap-2">
               {(domains ?? []).map((d) => (
-                <form key={d.domain} action={saveDomain} className="inline-flex items-center gap-1 rounded-full border border-line bg-paper py-1 pr-1 pl-3 text-sm font-semibold">
+                <SaveForm key={d.domain} action={saveDomain} className="inline-flex items-center gap-1 rounded-full border border-line bg-paper py-1 pr-1 pl-3 text-sm font-semibold">
                   <input type="hidden" name="domain" value={d.domain} /><input type="hidden" name="remove" value="1" />@{d.domain}
                   <button aria-label={`${t("remove")} @${d.domain}`} className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-white hover:text-danger"><X aria-hidden size={16} /></button>
-                </form>
+                </SaveForm>
               ))}
             </div>
-            <form action={saveDomain} className="flex flex-wrap gap-2"><input name="domain" required placeholder="example.com" aria-label={t("addDomain")} className={`${inputCls} min-w-[180px] flex-1`} /><button className="h-11 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("addDomain")}</button></form>
+            <SaveForm action={saveDomain} className="flex flex-wrap gap-2"><input name="domain" required placeholder="example.com" aria-label={t("addDomain")} className={`${inputCls} min-w-[180px] flex-1`} /><button className="h-11 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("addDomain")}</button></SaveForm>
           </section>
         </>
       )}

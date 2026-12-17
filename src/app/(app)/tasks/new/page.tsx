@@ -9,6 +9,7 @@ import { getViewer } from "@/lib/viewer";
 import { manilaDayBounds, toManilaInput } from "@/lib/time";
 import { createTask } from "../actions";
 import { ProjectBusiness } from "./ProjectBusiness";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "New task" };
 const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px] min-w-0";
@@ -32,7 +33,7 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
     <>
       <h1 className="font-display text-[26px] font-bold min-[700px]:text-[30px]">{t("newTask").replace("+ ", "")}</h1>
       <Flash error={sp.error} />
-      <form action={createTask} className="flex max-w-[720px] flex-col gap-3.5 rounded-[14px] border border-line bg-white p-5">
+      <SaveForm action={createTask} className="flex max-w-[720px] flex-col gap-3.5 rounded-[14px] border border-line bg-white p-5">
         {sp.meeting_id && <input type="hidden" name="meeting_id" value={sp.meeting_id} />}
         {sp.issue_id && <input type="hidden" name="issue_id" value={sp.issue_id} />}
         {sp.return_to && <input type="hidden" name="return_to" value={sp.return_to} />}
@@ -74,7 +75,7 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
           <button type="submit" className="h-11 rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("create")}</button>
           <Link href="/tasks" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-5 text-sm font-semibold">{t("cancel")}</Link>
         </div>
-      </form>
+      </SaveForm>
     </>
   );
 }

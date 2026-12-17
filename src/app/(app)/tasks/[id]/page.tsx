@@ -16,6 +16,7 @@ import { getViewer } from "@/lib/viewer";
 import {
   acknowledgeTask, addChecklistItem, addComment, decideTaskRequest, deleteTask, reviewTask, setTaskDue, setTaskStatus, toggleChecklist, updateTask,
 } from "../actions";
+import { SaveForm } from "@/components/SaveForm";
 
 export const metadata = { title: "Task" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -108,11 +109,11 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
                   : t("requestBodyLeader", { name: task.assigner?.name ?? "—", person: task.owner?.name ?? "—" })}
               </p>
               {viewer.level !== "staff" && !isAssigner && (
-                <form action={decideTaskRequest} className="flex flex-wrap gap-2">
+                <SaveForm action={decideTaskRequest} className="flex flex-wrap gap-2">
                   <input type="hidden" name="id" value={task.id} />
                   <button name="decision" value="accept" className={primary}>{t("acceptRequest")}</button>
                   <button name="decision" value="decline" className={danger}>{t("declineRequest")}</button>
-                </form>
+                </SaveForm>
               )}
             </section>
           )}
@@ -121,29 +122,29 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             <section className={card} aria-label={t("changeStatus")}>
               <div className="flex flex-wrap items-center gap-2">
                 {isOwner && !task.acknowledged_at && (
-                  <form action={acknowledgeTask}><input type="hidden" name="id" value={task.id} /><button className={primary}>{t("acknowledge")}</button></form>
+                  <SaveForm action={acknowledgeTask}><input type="hidden" name="id" value={task.id} /><button className={primary}>{t("acknowledge")}</button></SaveForm>
                 )}
                 {canWork && task.status !== "in_progress" && (
-                  <form action={setTaskStatus}><input type="hidden" name="id" value={task.id} /><input type="hidden" name="status" value="in_progress" /><button className={plain}>{t("start")}</button></form>
+                  <SaveForm action={setTaskStatus}><input type="hidden" name="id" value={task.id} /><input type="hidden" name="status" value="in_progress" /><button className={plain}>{t("start")}</button></SaveForm>
                 )}
               </div>
               {canWork && (
                 <div className="flex flex-wrap items-start gap-2">
                   <details>
                     <summary className={`${plain} inline-flex cursor-pointer list-none items-center`}>{t("markWaiting")}</summary>
-                    <form action={setTaskStatus} className="mt-2 flex flex-wrap items-end gap-2">
+                    <SaveForm action={setTaskStatus} className="mt-2 flex flex-wrap items-end gap-2">
                       <input type="hidden" name="id" value={task.id} /><input type="hidden" name="status" value="waiting" />
                       <label className="flex flex-col gap-1 text-xs font-semibold">{t("waitingOn")}<input name="waiting_on" required className={field} /></label>
                       <button className={plain}>{t("status.waiting")}</button>
-                    </form>
+                    </SaveForm>
                   </details>
                   <details>
                     <summary className={`${primary} inline-flex cursor-pointer list-none items-center`}>{t("markDone")}</summary>
-                    <form action={setTaskStatus} className="mt-2 flex flex-col gap-2">
+                    <SaveForm action={setTaskStatus} className="mt-2 flex flex-col gap-2">
                       <input type="hidden" name="id" value={task.id} /><input type="hidden" name="status" value="done" />
                       <label className="flex flex-col gap-1 text-xs font-semibold">{t("completionNote")}<textarea name="note" required rows={2} className="rounded-[10px] border border-field px-3 py-2 text-sm" /></label>
                       <button className={`${primary} w-fit`}>{t("markDone")}</button>
-                    </form>
+                    </SaveForm>
                   </details>
                 </div>
               )}
@@ -154,12 +155,12 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             <section className={`${card} border-[#FCD34D] bg-[#FFFBEB]`}>
               <p data-approval-waiting={ownTask ? "leader" : "assigner"} className="text-sm font-semibold"><ApprovalWaiting own={ownTask} name={task.assigner?.name} /></p>
               {canReview && (
-                <form action={reviewTask} data-review-form className="flex flex-wrap items-end gap-2">
+                <SaveForm action={reviewTask} data-review-form className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="id" value={task.id} />
                   <button name="decision" value="accept" className={primary}>{t("accept")}</button>
                   <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-xs font-semibold">{t("reopenReason")}<input name="reason" className={field} /></label>
                   <button name="decision" value="reopen" className={danger}>{t("reopen")}</button>
-                </form>
+                </SaveForm>
               )}
             </section>
           )}
@@ -176,19 +177,19 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             <ul className="flex flex-col gap-1.5">
               {(checklist ?? []).map((c) => (
                 <li key={c.id}>
-                  <form action={toggleChecklist} className="flex items-center gap-2">
+                  <SaveForm action={toggleChecklist} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={task.id} /><input type="hidden" name="item" value={c.id} /><input type="hidden" name="done" value={c.done ? "0" : "1"} />
                     <button aria-pressed={c.done} className={`flex h-6 w-6 items-center justify-center rounded-md border ${c.done ? "border-leaf bg-charge text-forest" : "border-field bg-white"}`}>{c.done ? "✓" : ""}</button>
                     <span className={`text-sm ${c.done ? "text-muted line-through" : ""}`}>{c.text}</span>
-                  </form>
+                  </SaveForm>
                 </li>
               ))}
             </ul>
-            <form action={addChecklistItem} className="flex gap-2">
+            <SaveForm action={addChecklistItem} className="flex gap-2">
               <input type="hidden" name="id" value={task.id} />
               <input name="text" required aria-label={t("addItem")} placeholder={t("addItem")} className={`${field} flex-1`} />
               <button className={plain}>{t("addItem")}</button>
-            </form>
+            </SaveForm>
           </section>
 
           <section id="files" className={`${card} scroll-mt-24`} aria-label={t("attachments")}>
@@ -208,11 +209,11 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
                 </li>
               ))}
             </ul>
-            <form action={addComment} className="flex flex-col gap-2">
+            <SaveForm action={addComment} className="flex flex-col gap-2">
               <input type="hidden" name="id" value={task.id} />
               <textarea name="body" required rows={2} placeholder={t("commentPlaceholder")} aria-label={t("addComment")} className="rounded-[10px] border border-field px-3 py-2 text-sm" />
               <button className={`${plain} w-fit`}>{t("addComment")}</button>
-            </form>
+            </SaveForm>
           </section>
         </div>
 
@@ -230,12 +231,12 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             {canMoveDue && (
               <details data-due-fold>
                 <summary className="w-fit cursor-pointer text-sm font-semibold text-leaf">{t("changeDue")}</summary>
-                <form action={setTaskDue} data-due-form className="mt-2 flex flex-col gap-2">
+                <SaveForm action={setTaskDue} data-due-form className="mt-2 flex flex-col gap-2">
                   <input type="hidden" name="id" value={task.id} />
                   <label className="flex flex-col gap-1 text-xs font-semibold">{t("newDue")}<input type="datetime-local" name="due_at" required defaultValue={toManilaInput(task.due_at)} className={`${field} min-w-[9.5rem]`} /></label>
                   <p className="text-xs text-muted">{t("changeDueHelp", { name: task.assigner?.name ?? "—" })}</p>
                   <button className={`${plain} w-fit`}>{t("saveDue")}</button>
-                </form>
+                </SaveForm>
               </details>
             )}
             <p className="text-xs text-muted">{task.acknowledged_at ? t("acknowledged", { date: when(task.acknowledged_at) }) : t("notAcknowledged")}</p>
@@ -247,7 +248,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           {canEdit && (
             <details className={card} data-edit-fold>
               <summary className="cursor-pointer text-sm font-bold">{t("edit")}</summary>
-              <form action={updateTask} className="flex flex-col gap-2.5">
+              <SaveForm action={updateTask} className="flex flex-col gap-2.5">
                 <input type="hidden" name="id" value={task.id} />
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.title")}<input name="title" defaultValue={task.title} className={field} /></label>
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.description")}<textarea name="description" defaultValue={task.description ?? ""} rows={3} className="rounded-[10px] border border-field px-3 py-2 text-sm" /></label>
@@ -268,12 +269,12 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
                   <span className="text-xs text-muted">{t("f.needsApprovalHelp")}</span>
                 </div>
                 <button className={`${primary} w-fit`}>{t("save")}</button>
-              </form>
+              </SaveForm>
               <div className="flex flex-wrap gap-2 border-t border-line pt-3">
                 {!["done", "cancelled"].includes(task.status) && (
-                  <form action={setTaskStatus}><input type="hidden" name="id" value={task.id} /><input type="hidden" name="status" value="cancelled" /><button className={danger}>{t("cancelTask")}</button></form>
+                  <SaveForm action={setTaskStatus}><input type="hidden" name="id" value={task.id} /><input type="hidden" name="status" value="cancelled" /><button className={danger}>{t("cancelTask")}</button></SaveForm>
                 )}
-                <form action={deleteTask} data-trash-form><input type="hidden" name="id" value={task.id} /><ConfirmButton label={t("delete")} className={danger} title={tc("trashTitle")} body={tc("trashBody", { name: task.title })} yes={tc("trashYes")} no={tc("cancel")} /></form>
+                <SaveForm action={deleteTask} data-trash-form><input type="hidden" name="id" value={task.id} /><ConfirmButton label={t("delete")} className={danger} title={tc("trashTitle")} body={tc("trashBody", { name: task.title })} yes={tc("trashYes")} no={tc("cancel")} /></SaveForm>
               </div>
             </details>
           )}
