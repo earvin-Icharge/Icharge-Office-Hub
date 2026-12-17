@@ -6,7 +6,7 @@
 -- Number counters are NOT undone with a trial (LESSONS L-037): the made-up task is number -1. Line N1 proves no real number was used.
 do $$
 declare ldr uuid; stf uuid; mgr uuid; cs uuid; v_task uuid := gen_random_uuid(); a1 uuid; a2 uuid; a3 uuid; a9 uuid; k1 uuid; r text := ''; e text; n int; m int;
-  folder text; s1 bigint; c1 boolean; s2 bigint; c2 boolean; real_before int;
+  folder text; s1 bigint; c1 boolean; s2 bigint; c2 boolean; real_before int; fp1 text; fp2 text;
 begin
   select id into ldr from public.profiles where employee_id = 'TEST-LDR';
   select id into stf from public.profiles where employee_id = 'TEST-STF';
@@ -16,10 +16,12 @@ begin
   select last_value, is_called into s1, c1 from public.tasks_ref_seq;
   select count(*) into real_before from public.attachments;
 
-  -- F0 the files that were there before: each is version 1, the current one, with a key of its own
-  select count(*), count(distinct file_key) into n, m from public.attachments where version = 1 and superseded_at is null;
-  r := r || E'\nF0 files from before / version 1 and current / keys of their own: ' || real_before || ' / ' || n || ' / ' || m
-         || case when n = real_before and m = real_before then '' else ' (BAD, want all three equal)' end;
+  -- F0 the files that were there before: every file (by its key) has exactly one current version. Real people upload new versions
+  -- since 1.0.19, so the trial no longer expects every real file to be "version 1" (LESSONS L-053: never depend on the real data's state).
+  select count(*), count(*) filter (where cur = 1) into n, m from (select file_key, count(*) filter (where superseded_at is null) as cur from public.attachments group by file_key) k;
+  r := r || E'\nF0 files from before, kinds of file / of them with exactly one current version: ' || n || ' / ' || m
+         || case when n = m and n > 0 then '' else ' (BAD, want both equal)' end;
+  select md5(coalesce(string_agg(id::text || ':' || file_key::text || ':' || version || ':' || coalesce(superseded_at::text, '-') || ':' || coalesce(deleted_at::text, '-'), ',' order by id), '')) into fp1 from public.attachments;
 
   -- the made-up task (made by Test Manager for Test Staff) and its first upload, written the way the app's server writes it
   perform set_config('request.jwt.claims', json_build_object('sub', mgr, 'role', 'authenticated')::text, true);
@@ -135,8 +137,10 @@ begin
   r := r || E'\nF11 a Leader sees versions: ' || n || case when n = 3 then '' else ' (BAD, want 3)' end;
 
   -- F12 the files that were there before are untouched
-  select count(*) into n from public.attachments where entity_id <> v_task and version = 1 and superseded_at is null;
-  r := r || E'\nF12 files from before, still version 1 and current: ' || n || case when n = real_before then '' else ' (BAD, want ' || real_before || ')' end;
+  select count(*), md5(coalesce(string_agg(id::text || ':' || file_key::text || ':' || version || ':' || coalesce(superseded_at::text, '-') || ':' || coalesce(deleted_at::text, '-'), ',' order by id), ''))
+    into n, fp2 from public.attachments where entity_id <> v_task;
+  r := r || E'\nF12 files from before, how many / each one as it was (version, current or older, in the Trash or not): ' || n || ' / ' || case when fp2 = fp1 then 'unchanged' else 'changed' end
+         || case when n = real_before and fp2 = fp1 then '' else ' (BAD, want ' || real_before || ' / unchanged)' end;
 
   -- U1 an ordinary upload (version 1.0.20): listed only when the file really arrived in storage, in that record's own folder
   begin

@@ -503,6 +503,8 @@
       "daily": "Every day",
       "weekly": "Every week",
       "monthly": "Every month",
+      "businessFromProject": "Taken from the project. Change it if this task is for another business.",
+      "businessDiffers": "This task will be filed under {business}. Its project stays under {project}.",
       "choose": "Choose…"
     },
     "create": "Create task",

@@ -1,0 +1,5 @@
+-- Release 1.0.25 (owner's report and answer "Task choice wins", 17 Dec 2026): a task keeps the business chosen for it, also inside
+-- a project; "Edit task" has a Business box.
+insert into public.app_releases (version, released_at, whats_new_en, whats_new_zh) values ('1.0.25', now(),
+'Tasks: fixed, a task now keeps the business you choose for it. Before, a task inside a project was always saved under the project''s business, even when you chose another one on the form. New task: when you choose a project, the Business box is filled in from the project; you can change it, and a line under the box tells you where the task will be filed. So an iScreen task can sit in an iCharge project. Edit task: new Business box, for the person who gave the task and for Leaders; the task history shows the old and the new business.',
+'任务：已修复，任务现在会保留您为它选择的业务。以前，项目中的任务总是按项目的业务保存，即使您在表单上选择了其他业务。新建任务：选择项目后，“业务”一栏会按项目自动填入；您可以更改，下方会有一行文字说明任务将归入哪个业务。因此，iScreen 的任务可以放在 iCharge 的项目里。编辑任务：新增“业务”一栏，分配人和领导可以更改；任务的历史记录会显示更改前后的业务。');

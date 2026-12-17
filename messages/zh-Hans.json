@@ -503,6 +503,8 @@
       "daily": "每天",
       "weekly": "每周",
       "monthly": "每月",
+      "businessFromProject": "取自所属项目。如此任务属于其他业务，可以更改。",
+      "businessDiffers": "此任务将归入 {business}，所属项目仍归入 {project}。",
       "choose": "请选择…"
     },
     "create": "创建任务",

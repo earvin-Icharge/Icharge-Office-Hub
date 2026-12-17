@@ -43,7 +43,7 @@ export async function updateTask(f: FormData) {
   const r = await supabase.rpc("update_task", { p_id: id, p: {
     title: s(f, "title"), description: s(f, "description"), owner_id: s(f, "owner_id"), due_at: fromManilaInput(s(f, "due_at")),
     priority: s(f, "priority"), needs_approval: f.get("needs_approval") === "on", follow_up_at: fromManilaInput(s(f, "follow_up_at")),
-    recurrence_rule: s(f, "recurrence_rule"),
+    recurrence_rule: s(f, "recurrence_rule"), business: s(f, "business"),
   } });
   if (!r.error && warn) redirect(`/tasks/${id}?ok=saved&warn=${encodeURIComponent(String(warn))}`);
   back(id, r, "saved");

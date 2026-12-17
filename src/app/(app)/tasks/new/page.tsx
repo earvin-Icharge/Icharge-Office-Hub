@@ -8,6 +8,7 @@ import { getPeople } from "@/lib/people";
 import { getViewer } from "@/lib/viewer";
 import { manilaDayBounds, toManilaInput } from "@/lib/time";
 import { createTask } from "../actions";
+import { ProjectBusiness } from "./ProjectBusiness";
 
 export const metadata = { title: "New task" };
 const field = "h-11 rounded-[10px] border border-field bg-white px-3 text-[15px] min-w-0";
@@ -17,11 +18,14 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
   const viewer = await getViewer();
   if (!viewer) redirect("/pending");
   const t = await getTranslations("tasks");
-  const tb = await getTranslations("business");
   const sp = await searchParams;
   const supabase = await createClient();
   const people = await getPeople();
   const { data: projects } = await supabase.from("projects").select("id, name, business").is("deleted_at", null).neq("status", "done").order("name");
+  // The Business box starts with: what the link or a failed save carried, else the chosen project's business, else the person's own switch.
+  const projectList = (projects ?? []) as { id: string; name: string; business: string }[];
+  const startProject = projectList.find((p) => p.id === sp.project_id);
+  const startBusiness = sp.business ?? startProject?.business ?? (viewer.defaultBusiness === "all" ? "" : viewer.defaultBusiness);
   const defaultDue = sp.due_at ?? toManilaInput(new Date(new Date(manilaDayBounds(1).start).getTime() + 17 * 3600_000).toISOString());
 
   return (
@@ -41,20 +45,7 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
             </select>
           </label>
           <label className={label}>{t("f.due")}<input type="datetime-local" name="due_at" required defaultValue={defaultDue} className={field} /></label>
-          <label className={label}>{t("f.project")}
-            <select name="project_id" defaultValue={sp.project_id ?? ""} className={field}>
-              <option value="">{t("f.noProject")}</option>
-              {(projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
-          <label className={label}>{t("f.business")}
-            <select name="business" defaultValue={sp.business ?? (viewer.defaultBusiness === "all" ? "" : viewer.defaultBusiness)} className={field}>
-              <option value="">{t("f.choose")}</option>
-              <option value="icharge">{tb("icharge")}</option>
-              <option value="iscreen">{tb("iscreen")}</option>
-              <option value="company">{tb("company")}</option>
-            </select>
-          </label>
+          <ProjectBusiness projects={projectList} project={startProject?.id ?? ""} business={startBusiness} labelCls={label} fieldCls={field} />
           <label className={label}>{t("f.priority")}
             <select name="priority" defaultValue={sp.priority ?? "normal"} className={field}>
               {["low", "normal", "high", "urgent"].map((p) => <option key={p} value={p}>{t(`priority.${p}`)}</option>)}

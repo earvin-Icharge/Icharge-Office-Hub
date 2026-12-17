@@ -39,6 +39,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const t = await getTranslations("tasks");
   const tc = await getTranslations("common.confirm");
+  const tb = await getTranslations("business");
   const tl = await getTranslations("leave");
   const format = await getFormatter();
   const when = (d: string) => format.dateTime(new Date(d), { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -76,6 +77,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
   const canMoveDue = isOwner && !canEdit && task.assign_state === "accepted" && !["done", "cancelled"].includes(task.status);
   const historyValue = (field: string, v: string | null) =>
     !v ? "—" : field === "owner_id" ? name(v) : field === "status" ? (t.has(`status.${v}`) ? t(`status.${v}`) : v) : field === "priority" ? t(`priority.${v}`)
+      : field === "business" ? (tb.has(v) ? tb(v as "icharge") : v)
       : field.endsWith("_at") ? when(v) : v.length > 60 ? `${v.slice(0, 60)}…` : v;
 
   return (
@@ -243,7 +245,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
           </section>
 
           {canEdit && (
-            <details className={card}>
+            <details className={card} data-edit-fold>
               <summary className="cursor-pointer text-sm font-bold">{t("edit")}</summary>
               <form action={updateTask} className="flex flex-col gap-2.5">
                 <input type="hidden" name="id" value={task.id} />
@@ -254,6 +256,8 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.due")}<input type="datetime-local" name="due_at" defaultValue={toManilaInput(task.due_at)} className={field} /></label>
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.priority")}
                   <select name="priority" defaultValue={task.priority} className={field}>{["low", "normal", "high", "urgent"].map((p) => <option key={p} value={p}>{t(`priority.${p}`)}</option>)}</select></label>
+                <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.business")}
+                  <select name="business" defaultValue={task.business} className={field} data-edit-business>{(["icharge", "iscreen", "company"] as const).map((b) => <option key={b} value={b}>{tb(b)}</option>)}</select></label>
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.followUp")}<input type="datetime-local" name="follow_up_at" defaultValue={toManilaInput(task.follow_up_at)} className={field} /></label>
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.recurrence")}
                   <select name="recurrence_rule" defaultValue={task.recurrence_rule ?? ""} className={field}>
@@ -278,7 +282,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             <h2 className="text-base font-bold">{t("history")}</h2>
             <ul className="flex flex-col gap-1.5 text-xs">
               {(history ?? []).map((h) => (
-                <li key={h.id}>
+                <li key={h.id} data-history={h.field}>
                   <b>{name(h.actor_id)}</b>{" "}
                   {h.field === "created" ? t("h.created") : <>{t.has(`h.${h.field}`) ? t(`h.${h.field}`) : h.field}: {historyValue(h.field, h.old_value)} → {historyValue(h.field, h.new_value)}</>}
                   <span className="text-muted"> · {when(h.at)}</span>

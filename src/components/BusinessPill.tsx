@@ -11,7 +11,7 @@ const LOOK: Record<Business, string> = {
 export function BusinessPill({ business }: { business: Business }) {
   const t = useTranslations("business");
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${LOOK[business]}`}>
+    <span data-business={business} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${LOOK[business]}`}>
       <BusinessIcon business={business} />
       {t(business)}
     </span>
