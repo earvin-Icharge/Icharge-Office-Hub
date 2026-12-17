@@ -125,8 +125,8 @@ try {
       // ---- the list as it opens: everything given to others, in groups by due date
       await openExact(pg, TAB, "[data-task-list]");
       check(`${W} the test's own ground: the tab holds only the six made-up tasks given to others`, total === GIVEN.length, `${total}`);
-      const want = ORDER.map((g) => GIVEN.filter((k) => bucket(byKey(k)) === g)).filter((ks) => ks.length);
-      check(`${W} "Assigned by me" lists the six tasks, late ones first and finished ones last; not the own task, not the closed one`, (await listed()) === want.flat().join(""), `${await listed()} (want ${want.flat().join("")})`);
+      const want = ORDER.map((g) => GIVEN.filter((k) => bucket(byKey(k)) === g).sort((x, y) => new Date(byKey(x).due_at) - new Date(byKey(y).due_at))).filter((ks) => ks.length);   // inside a group: the sooner due date first
+      check(`${W} "Assigned by me" lists the six tasks, late ones first and finished ones last, the sooner due date first inside a group; not the own task, not the closed one`, (await listed()) === want.flat().join(""), `${await listed()} (want ${want.flat().join("")})`);
       const groups = await pg.locator("[data-task-group]").evaluateAll((gs) => gs.map((g) => `${g.dataset.taskGroup}:${g.dataset.n}:${g.querySelectorAll("li[data-task]").length}:${g.querySelector("h2 span")?.textContent ?? ""}`));
       const wantGroups = ORDER.filter((g) => GIVEN.some((k) => bucket(byKey(k)) === g)).map((g) => { const n = GIVEN.filter((k) => bucket(byKey(k)) === g).length; return `${g}:${n}:${n}:${n}`; });
       check(`${W} the groups come in the order overdue, today, this week, later, finished; each heading's number is the number of tasks under it`, groups.join() === wantGroups.join(), groups.join(" "));
