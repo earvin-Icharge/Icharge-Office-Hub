@@ -6,8 +6,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Battery } from "@/components/Battery";
 import { BusinessPill } from "@/components/BusinessPill";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { FILE_COLS, FileList } from "@/components/FileList";
-import { FileUpload } from "@/components/FileUpload";
+import { FILE_COLS, type FileRow } from "@/components/FileList";
 import { Flash } from "@/components/Flash";
 import { Pill } from "@/components/Pills";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +16,7 @@ import { getViewer } from "@/lib/viewer";
 import { TaskList } from "../../tasks/TaskList";
 import { addMilestone, deleteProject, moveProject, toggleMilestone } from "../actions";
 import { ProjectForm } from "../ProjectForm";
+import { ProjectFiles, type TaskFileRow } from "./ProjectFiles";
 
 export const metadata = { title: "Project" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
@@ -34,7 +34,17 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const supabase = await createClient();
   const { data: p } = await supabase.from("projects").select("*").eq("id", id).is("deleted_at", null).maybeSingle();
   if (!p) notFound();
-  const [{ data: members }, { data: depts }, { data: miles }, { data: tasks }, { data: files }, { data: prog }, { data: canEdit }, people] = await Promise.all([
+  // The files uploaded on the project's tasks (version 1.0.27): read in pages, a reader gives at most 1,000 lines at a time.
+  const taskFilesOf = async (): Promise<{ rows: TaskFileRow[]; failed: boolean }> => {
+    const rows: TaskFileRow[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.rpc("project_task_files", { p_project: id }).range(from, from + 999);
+      if (error) { console.error("Project page: the files of the tasks could not be read:", error.message); return { rows: [], failed: true }; }
+      rows.push(...((data ?? []) as TaskFileRow[]));
+      if ((data ?? []).length < 1000) return { rows, failed: false };
+    }
+  };
+  const [{ data: members }, { data: depts }, { data: miles }, { data: tasks }, { data: files }, { data: prog }, { data: canEdit }, people, taskFiles] = await Promise.all([
     supabase.from("project_members").select("profile_id").eq("project_id", id),
     supabase.from("project_departments").select("department_id").eq("project_id", id),
     supabase.from("milestones").select("id, title, due_date, done_at").eq("project_id", id).order("due_date"),
@@ -43,6 +53,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     supabase.rpc("project_progress", { p_project: id }),
     supabase.rpc("can_edit_project", { p_project: id }),
     getPeople(),
+    taskFilesOf(),
   ]);
   const pr = ((Array.isArray(prog) ? prog[0] : prog) ?? { done: 0, total: 0 }) as { done: number; total: number };
   const name = (pid: string) => people.find((x) => x.id === pid)?.name ?? "—";
@@ -100,11 +111,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("addMilestone")}</button>
             </form>
           </section>
-          <section className={card}>
-            <h2 className="text-base font-bold">{t("files")}</h2>
-            <FileList entity="project" entityId={id} files={files ?? []} names={names} canReplace />
-            <FileUpload entity="project" entityId={id} />
-          </section>
+          <ProjectFiles projectId={id} files={(files ?? []) as FileRow[]} taskFiles={taskFiles.rows} taskFilesFailed={taskFiles.failed}
+            tasks={((tasks ?? []) as unknown as TaskRow[]).map((x) => ({ id: x.id, ref: x.ref, title: x.title, status: x.status }))} names={names} />
         </div>
         <aside className="flex min-w-0 flex-[1_1_260px] flex-col gap-4">
           <section className={card}>

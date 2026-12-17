@@ -191,7 +191,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
             </form>
           </section>
 
-          <section className={card} aria-label={t("attachments")}>
+          <section id="files" className={`${card} scroll-mt-24`} aria-label={t("attachments")}>
             <h2 className="text-base font-bold">{t("attachments")}</h2>
             <FileList entity="task" entityId={task.id} files={files ?? []} names={names} canReplace empty={t("noFiles")} />
             <FileUpload entity="task" entityId={task.id} />
