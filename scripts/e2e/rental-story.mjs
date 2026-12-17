@@ -9,7 +9,7 @@
 // made-up tasks (numbers -9201 and -9202, owned by TEST-FIN) on two other real quiet kiosks. All of it is removed at the end.
 // No real task is ever sent: the send button is tried with a kiosk that is not on the list, so nobody real is asked anything and no task
 // number is used (LESSONS L-037). The sending itself is proven in the database trial scripts/db-tests/rental-story.sql (S11).
-import { BASE, admin, chromium, clickAndWaitResult, openExact, redrawn, signIn, testAccount } from "./helper.mjs";
+import { BASE, admin, chromium, clickAndWaitResult, openExact, redrawn, signIn, sinceThen, standing, testAccount } from "./helper.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
 const check = (name, ok, got = "") => { console.log(`${ok ? "PASS" : "FAIL"}  ${name}${got !== "" ? `  [${got}]` : ""}`); if (!ok) bad++; };
@@ -54,9 +54,29 @@ const real = async () => ({
   usage: await count(admin.from("kiosk_usage_monthly").select("kiosk_id", { count: "exact", head: true })),
 });
 
+// What only this test can make: its made-up orders, tasks, target month, clients and Kiosk lines. All 0 before and after.
+const made = async () => ({
+  orders: await count(admin.from("rental_orders").select("order_id", { count: "exact", head: true }).like("order_id", "99000000000000%")),
+  tasks: await count(admin.from("tasks").select("id", { count: "exact", head: true }).in("ref", QUIET_TASKS)),
+  targets: await count(admin.from("rental_targets").select("month", { count: "exact", head: true }).eq("month", "2001-01-01")),
+  clients: await count(admin.from("clients").select("id", { count: "exact", head: true }).like("name", `${TEST_CLIENT}%`).eq("created_by", ldr.id)),
+  kiosks: await count(admin.from("rental_kiosks").select("kiosk_id", { count: "exact", head: true }).like("kiosk_id", "T9%")),
+  usage: await count(admin.from("kiosk_usage_monthly").select("kiosk_id", { count: "exact", head: true }).like("kiosk_id", "T9%")),
+});
+// The real rows that stand now must stand unchanged at the end; rows real people add meanwhile are fine (LESSONS L-052).
+const STOOD = [["tasks", "id", "updated_at"], ["issues", "id", "updated_at"], ["clients", "id", "updated_at"], ["rental_orders", "order_id", "updated_at"], ["rental_followups", "order_id", "at"], ["rental_targets", "month", "set_at"]];
+const stand = async () => Object.fromEntries(await Promise.all(STOOD.map(async ([table, key, mark]) => [table, await standing(table, key, mark)])));
+
 await clean();
-const before = await real();
-console.log("before:", JSON.stringify(before));
+const before = await real(), madeBefore = await made(), stood = await stand();
+console.log("before:", JSON.stringify(before), "| made-up:", JSON.stringify(madeBefore));
+if (process.env.CLEAN_TRIAL) {
+  // No sign-in: every look-up of the before/after check is run once (L-017).
+  const moved = Object.entries(await stand()).map(([table, rows]) => [table, sinceThen(stood[table], rows).changed]);
+  check("trial: nothing made-up is there, and the look-ups of the before/after check work", Object.values(madeBefore).every((n) => n === 0) && moved.every(([, n]) => n === 0), JSON.stringify(moved));
+  console.log(bad ? `TRIAL FAILED (${bad})` : "TRIAL PASS");
+  process.exit(bad ? 1 : 0);
+}
 
 // What the real orders must show, worked out here from the table itself (not by the app's own figures rule).
 const newest = (await must(admin.from("rental_orders").select("day").order("ordered_at", { ascending: false }).limit(1)))[0].day;
@@ -154,7 +174,12 @@ try {
       await openExact(pg, "/dashboard", "main h1");
       check(`${W} Dashboard: the story is there with a verdict`, await pg.locator("[data-story]").count() === 1 && await pg.locator("[data-story] [data-trend]").count() === 1, await pg.locator("[data-story] [data-trend]").getAttribute("data-trend").catch(() => "none"));
       const acts = await pg.locator("[data-actions] [data-action]").evaluateAll((els) => els.map((e) => e.getAttribute("data-action")));
-      check(`${W} Dashboard: at most three things to do, the money waiting first`, acts.length >= 1 && acts.length <= 3 && acts[0] === "unpaid", acts.join(","));
+      // The page's rule (src/lib/rental-story.ts): when the newest order is 3 or more days old, "upload the rental file" comes first, then the
+      // money waiting. Whether that is so today is worked out here from the orders, not expected as a fixed state of the real data (LESSONS L-053).
+      const lastOrder = (await must(admin.from("rental_orders").select("ordered_at").order("ordered_at", { ascending: false }).limit(1)))[0].ordered_at;
+      const fileIsOld = Math.floor((Date.now() - Date.parse(lastOrder)) / 86400000) >= 3;
+      check(`${W} Dashboard: at most three things to do, the money waiting first (after "upload the rental file" when the file is 3 or more days old)`,
+        acts.length >= 1 && acts.length <= 3 && acts.includes("stale") === fileIsOld && acts.filter((a) => a !== "stale")[0] === "unpaid" && (!fileIsOld || acts[0] === "stale"), `${acts.join(",")} | file old: ${fileIsOld}`);
       check(`${W} Dashboard: opens on the latest month`, await pg.locator("nav[data-period] [data-month]").getAttribute("data-month") === newest.slice(0, 7));
       check(`${W} Dashboard does not scroll sideways`, !(await sideways()));
       await shot("story-dashboard");
@@ -317,8 +342,10 @@ try {
     } finally { await out(); await ctx.close(); }
   }
 } finally { await b.close(); await clean(); }
-const after = await real();
-console.log("after: ", JSON.stringify(after));
-check("the real data is as before (orders, issues, tasks, marks, targets, clients, kiosks, usage lines)", JSON.stringify(after) === JSON.stringify(before));
+const madeAfter = await made(), now3 = await stand();
+const moved = Object.keys(stood).map((table) => [table, sinceThen(stood[table], now3[table]).changed]).filter(([, n]) => n > 0);
+console.log("after, made-up:", JSON.stringify(madeAfter));
+if (moved.length) console.log(`RUN AGAIN: real rows changed while the test ran (${moved.map(([t, n]) => `${t}: ${n}`).join(", ")}); nobody can tell from here who did it.`);
+else check("nothing made-up is left, and no real order, issue, task, mark, target or client was changed", JSON.stringify(madeAfter) === JSON.stringify(madeBefore) && Object.values(madeAfter).every((n) => n === 0), JSON.stringify(madeAfter));
 console.log(bad ? `${bad} FAILED` : "ALL PASS");
-process.exit(bad ? 1 : 0);
+process.exit(bad || moved.length ? 1 : 0);

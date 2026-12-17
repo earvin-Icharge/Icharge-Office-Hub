@@ -11,9 +11,13 @@ run() { python3 -c 'import json,sys; print(json.dumps({"query": sys.argv[1]}))' 
       "https://api.supabase.com/v1/projects/$REF/database/query" --data @-; }
 cols() { run "select table_name, string_agg(column_name, ', ' order by ordinal_position) as columns from information_schema.columns
                where table_schema = 'public' and table_name = any (string_to_array('$1', ',')) group by 1 order by 1"; }
+# The column list of a table must have been printed in the last 12 hours before a query that reads the table is sent (LESSONS L-017,
+# repeated 17 Dec 2026: the rule "list the columns first" was skipped twice more). The marks are kept in .git, per copy of the project.
+SEEN="$(git rev-parse --git-dir 2>/dev/null || echo /tmp)/oh-cols-seen"
+seen() { mkdir -p "$SEEN"; for t in "$@"; do : > "$SEEN/$t"; done; }
 if [ "${1:-}" = "cols" ]; then shift; [ $# -ge 1 ] || { echo "Usage: bash scripts/db-read.sh cols <table> [<table> ...]"; exit 2; }
   for t in "$@"; do case "$t" in *[!a-z0-9_]*) echo "STOP: '$t' is not a table name."; exit 2;; esac; done
-  cols "$(IFS=,; echo "$*")"; echo; exit 0
+  cols "$(IFS=,; echo "$*")"; echo; seen "$@"; exit 0
 fi
 SQL="${1:?Usage: bash scripts/db-read.sh \"<select ...>\"   or   bash scripts/db-read.sh cols <table>}"
 python3 - "$SQL" <<'PY' || exit 2
@@ -24,6 +28,16 @@ if not re.match(r"^(select|with)\b", low) or ";" in low or re.search(r"\b(insert
     print("STOP: scripts/db-read.sh only reads (one select). Changes go through a migration file and scripts/db-apply.sh."); sys.exit(1)
 PY
 if [ -n "${DRY:-}" ]; then echo "DRY: a plain read, it would be sent."; exit 0; fi
+NAMED="$(python3 - "$SQL" <<'PY'
+import re, sys
+print(" ".join(sorted(set(re.findall(r"\b(?:from|join)\s+(?:public\.)?([a-z_][a-z0-9_]*)", re.sub(r"'(?:[^']|'')*'", "''", sys.argv[1].lower()))))))
+PY
+)"
+NEW=""; for t in $NAMED; do [ -n "$(find "$SEEN/$t" -mmin -720 2>/dev/null)" ] || NEW="$NEW $t"; done
+if [ -n "$NEW" ]; then
+  LIST="$(cols "$(echo $NEW | tr ' ' ',')")"; seen $NEW
+  if [ "$LIST" != "[]" ]; then echo "NOT SENT: the columns of a table this query reads were not listed yet. Here they are. Read them, check the query, then send it again:"; echo "$LIST"; exit 3; fi
+fi
 OUT="$(run "$SQL")"
 echo "$OUT"
 if echo "$OUT" | grep -q '"message"' && echo "$OUT" | grep -q 'does not exist'; then
