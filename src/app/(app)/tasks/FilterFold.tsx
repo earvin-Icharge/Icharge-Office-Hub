@@ -15,7 +15,7 @@ export function FilterFold({ label, startOpen, children }: { label: string; star
         className="inline-flex h-11 items-center justify-between gap-2 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold min-[900px]:hidden">
         <span data-filter-label>{label}</span><span aria-hidden className={`text-xs text-muted transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
       </button>
-      <div data-filter-boxes className={`${open ? "grid" : "hidden"} grid-cols-1 items-start gap-2.5 min-[560px]:grid-cols-2 min-[900px]:grid min-[900px]:grid-cols-3 min-[1280px]:grid-cols-6`}>
+      <div data-filter-boxes className={`${open ? "grid" : "hidden"} grid-cols-1 items-start gap-2.5 min-[560px]:grid-cols-2 min-[900px]:grid min-[1280px]:grid-cols-3`}>
         {children}
       </div>
     </>

@@ -167,6 +167,30 @@ try {
           await pg.locator(BOXES).waitFor({ state: "visible", timeout: 10000 });
         } else check(`${W} computer: the filter boxes are always shown, with no "Filters" button`, await pg.locator(BOXES).isVisible() && !(await pg.locator(TOGGLE).isVisible()));
         check(`${W} the filter row stays inside the card`, (await outsideOf(pg, `${FORM} select, ${FORM} input[type=search], ${FORM} button`, FORM)).length === 0 && !(await sideways()));
+        // every choice of every box must fit the box, not only the one shown now (a box set to its longest choice was cut: LESSONS L-010)
+        const cutOf = () => pg.evaluate((form) => { const o = [], c = document.createElement("canvas").getContext("2d");
+          for (const el of document.querySelectorAll(`${form} select`)) { const s = getComputedStyle(el); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+            const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 20;
+            for (const op of el.options) { const w = c.measureText(op.text).width; if (w > room + 2) o.push(`${el.name} "${op.text}" needs ${Math.round(w)} has ${Math.round(room)}`); } }
+          return o; }, FORM);
+        const cut = await cutOf();
+        check(`${W} every choice of every filter box fits its box`, cut.length === 0, cut.join(" | "));
+        if (W === 1280) {
+          // the sizes in between, right at the points where the number of boxes per line changes
+          for (const mid of [560, 700, 899, 900, 1279]) {
+            await pg.setViewportSize({ width: mid, height: 800 });
+            if (!(await pg.locator(BOXES).isVisible())) await pg.locator(TOGGLE).click();
+            await pg.locator(BOXES).waitFor({ state: "visible", timeout: 10000 });
+            const at = await cutOf();
+            check(`${mid} every choice of every filter box fits its box; the row stays inside the card`, at.length === 0 && (await outsideOf(pg, `${FORM} select, ${FORM} input[type=search], ${FORM} button`, FORM)).length === 0 && !(await sideways()), at.join(" | "));
+          }
+          await pg.setViewportSize({ width: W, height: 800 });
+          // proof that this check sees the fault it is for: six boxes per line (the first layout) must be reported
+          await pg.evaluate((q) => { document.querySelector(q).style.gridTemplateColumns = "repeat(6, minmax(0, 1fr))"; }, BOXES);
+          const forced = await cutOf();
+          check(`${W} the check itself reports a cut choice when six boxes are forced onto one line`, forced.length > 0, `${forced.length}`);
+          await pg.evaluate((q) => { document.querySelector(q).style.gridTemplateColumns = ""; }, BOXES);
+        }
         await shot("tasks-filters-open");
         // the person box offers only the people who have a task on this tab
         await pg.locator(`${FORM} button[aria-haspopup=listbox]`).first().click();
@@ -194,7 +218,7 @@ try {
         await filtered(`who=${stf.id}`, "ABEF", `person: only Test Staff's tasks`);
         await filtered(`who=${hr.id}`, "CD", `person: only Test HR's tasks`);
         await filtered("status=waiting", "D", "status Waiting: only the waiting task");
-        await filtered("status=review", "F", "status Finished, waiting for approval: only the finished task");
+        await filtered("status=review", "F", "status Waiting for approval: only the finished task");
         await filtered("status=in_progress", "B", "status In progress: only the started task");
         await filtered("priority=urgent", "B", "priority Urgent: only the urgent task");
         await filtered("priority=low", "D", "priority Low: only the low one");
