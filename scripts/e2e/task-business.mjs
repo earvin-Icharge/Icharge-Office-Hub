@@ -130,7 +130,7 @@ try {
         check(`${W} a link that names the project and Company: the named business is kept`, (await value(BOX)) === "company" && await pg.locator(`${NOTE}[data-business-note="own"]`).count() === 1, await value(BOX));
 
         // ── Edit task ──
-        const FOLD = "details[data-edit-fold]", EDIT = "form[data-edit-task]", EBOX = "select[data-edit-business]", PILL = "span[data-business]";
+        const FOLD = "details[data-edit-fold]", EBOX = "select[data-edit-business]", EDIT = `${FOLD} form:has(${EBOX})`, PILL = "span[data-business]";   // the Edit form is the one that holds the Business box
         await openExact(pg, `/tasks/${T}`, FOLD);
         const pill0 = await pg.locator(PILL).evaluateAll((els) => els.map((e) => e.getAttribute("data-business")).join());
         check(`${W} task page: the business tag says iCharge`, pill0 === "icharge", pill0);
