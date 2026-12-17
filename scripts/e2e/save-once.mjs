@@ -118,6 +118,9 @@ try {
       let answer = saved();
       const d1 = await hammer(NOTE_BTN, CASE_FORM);
       await answer;
+      // A second send would be held back as long as the first was, so "none followed" can only be seen after that time has passed.
+      // (Without this wait the line passed on the old version too: its other four sends were still waiting their turn.)
+      await pg.waitForTimeout(SLOW + 800);
       check(`${tag} case note: five presses while the save is on its way send the form once`, sends === 1, `sends ${sends}`);
       check(`${tag} case note: while it is on its way the form says so, and its buttons are dimmed and take no press`, d1.sending && d1.press === "none" && d1.dim < 1, JSON.stringify(d1));
       check(`${tag} case note: the page shows the result without a reload`, await redrawn(pg));
@@ -148,6 +151,7 @@ try {
       answer = saved();
       const d2 = await hammer(TASK_BTN, TASK_FORM);
       await answer;
+      await pg.waitForTimeout(SLOW + 800);
       check(`${tag} task comment: five presses while the save is on its way send the form once`, sends === 1, `sends ${sends}`);
       check(`${tag} task comment: while it is on its way the form says so, and its button is dimmed and takes no press`, d2.sending && d2.press === "none" && d2.dim < 1, JSON.stringify(d2));
       check(`${tag} task comment: the page shows the result without a reload`, await redrawn(pg));
