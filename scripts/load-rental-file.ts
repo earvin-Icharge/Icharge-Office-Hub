@@ -2,6 +2,8 @@
 // upload on Dashboard > Business figures (orders already there are brought up to date, never counted twice).
 // Run:  npx tsx scripts/load-rental-file.ts <file.xlsx> ["name shown in the upload log"]
 // The file itself is never saved in the repo. The upload log shows it without a person's name ("the app builder").
+// At the end it says which orders the app has that the file does not list (a load never removes an order; the owner decides
+// what happens to those). ONLY_COMPARE=1 loads nothing and prints only that comparison.
 import { randomUUID } from "crypto";
 import { readFileSync } from "fs";
 import { basename } from "path";
@@ -18,6 +20,7 @@ if (!path) { console.error("Give the file: npx tsx scripts/load-rental-file.ts <
 async function main() {
   const file = readRentalFile(readSheet(new Uint8Array(readFileSync(path))));
   console.log(`${file.rows.length} orders in the file, ${file.first} to ${file.last}`);
+  if (process.env.ONLY_COMPARE) return notInFile(file.rows as { id: string }[]);
   const id = randomUUID();
   const { error: logError } = await admin.from("rental_uploads").insert({ id, file_name: process.argv[3] ?? basename(path) });
   if (logError) throw logError;
@@ -33,5 +36,19 @@ async function main() {
   if (usage) { console.error(`Orders saved, but the usage by month was not brought up to date: ${usage.message}`); process.exit(1); }
   console.log(`read ${sum.read}, new ${sum.added}, brought up to date ${sum.updated}, not saved ${sum.bad.length}`);
   for (const b of sum.bad.slice(0, 30)) console.log(`  line ${b.n}: ${b.reason}`);
+  await notInFile(file.rows as { id: string }[]);
+}
+/** Reads only: the orders in the app that the file does not list, by day and state (no customer data is printed). */
+async function notInFile(rows: { id: string }[]) {
+  const ids = new Set(rows.map((r) => String(r.id)));
+  const gone: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin.from("rental_orders").select("order_id, day, state, payment_amount").order("order_id").range(from, from + 999);
+    if (error) throw error;
+    for (const r of data) if (!ids.has(String(r.order_id))) gone.push(`${r.day} ${r.state} paid ${r.payment_amount}`);
+    if (data.length < 1000) break;
+  }
+  console.log(`in the app but not in the file: ${gone.length}`);
+  for (const g of gone.slice(0, 30)) console.log(`  ${g}`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
