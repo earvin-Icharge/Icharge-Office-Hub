@@ -50,9 +50,21 @@ export async function uploadKioskList(rows: KioskLine[]): Promise<KioskListResul
   return { ok: true, read: r.read, added: r.new, updated: r.updated, bad: r.bad };
 }
 
-/** After the last part: the Dashboard pages show the new figures. */
-export async function finishRentalUpload() {
+export type RentalRemoval = "none" | "done" | "bad_lines" | "incomplete" | "older_file" | "too_many";
+export type RentalFinishResult =
+  | { ok: true; reason: RentalRemoval; missing: number; removed: number; limit: number; lines: { day: string; state: string; paid: number }[] }
+  | { ok: false; error: string };
+
+/**
+ * After the last part (version 1.0.29, owner's answer of 21 Dec 2026): orders the file no longer lists, between its first and last order,
+ * are removed, unless a safety rule says no (the answer names it). Safe to send twice. Then the Dashboard pages show the new figures.
+ */
+export async function finishRentalUpload(uploadId: string, total: number): Promise<RentalFinishResult> {
+  const { data, error } = await (await createClient()).rpc("finish_rental_upload", { p_upload: uploadId, p_total: total });
   revalidatePath("/dashboard", "layout");
+  if (error) return { ok: false, error: error.message };
+  const r = data as { reason: RentalRemoval; missing: number; removed: number; limit: number; lines: { day: string; state: string; paid: number }[] };
+  return { ok: true, reason: r.reason, missing: r.missing, removed: r.removed, limit: r.limit, lines: r.lines };
 }
 
 /** The period the Rentals page was showing ("?month=2026-11" or "?year=2026"), so the page comes back to it. */

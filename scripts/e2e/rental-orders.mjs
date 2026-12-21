@@ -3,7 +3,12 @@
 // Run against a local build:  npm run build && npx next start -p 3107   then   node scripts/e2e/rental-orders.mjs
 // Signs in as TEST-LDR and TEST-FIN (ask the owner before switching them on). It uploads a small made-up Excel file: 4 orders dated
 // January 2001 with order IDs that start with 9900 (real ones start with the year), and removes them and its upload log at the end.
-import { admin, chromium, openExact, signIn, testAccount } from "./helper.mjs";
+// Version 1.0.29 (a full file removes the orders it no longer lists): a made-up file that drops one made-up order must say why nothing
+// was removed (real orders are newer, so a 2001 file is never "the newest file"); the list of removed orders is checked on an upload whose
+// last step already ran (the database answers a second call with what the first one did), so no real order can ever be in reach.
+// The real rows are compared with themselves before and after (standing / sinceThen, LESSONS L-052). CLEAN_TRIAL=1: look-ups only.
+import { randomUUID } from "node:crypto";
+import { admin, chromium, openExact, signIn, sinceThen, standing, testAccount } from "./helper.mjs";
 import { SAMPLE, makeXlsx } from "../tests/rental-sample.mjs";
 const SHOTS = process.env.SHOTS;
 let bad = 0;
@@ -14,6 +19,7 @@ const file = (name, rows) => ({ name, mimeType: XLSX, buffer: Buffer.from(makeXl
 
 const ldr = await testAccount("TEST-LDR"), fin = await testAccount("TEST-FIN");
 const clean = async () => {
+  await must(admin.from("rental_orders_removed").delete().like("order_id", "99000000000000%").select("order_id"));
   await must(admin.from("rental_orders").delete().like("order_id", "99000000000000%").select("order_id"));
   await must(admin.from("rental_uploads").delete().eq("uploaded_by", ldr.id).select("id"));
   // An upload also lists the test kiosks and their usage (version 1.0.12): those lines go too.
@@ -25,10 +31,29 @@ const testOrders = () => must(admin.from("rental_orders").select("order_id, user
 async function all(make) { const out = []; for (let from = 0; ; from += 1000) { const part = await must(make().range(from, from + 999)); out.push(...part); if (part.length < 1000) return out; } }
 const perDay = (total, days) => (total / days).toLocaleString("en-US", { maximumFractionDigits: total / days >= 100 ? 0 : 1 });
 
+// What the test makes, counted by its own marks; and the real rows, which must stand unchanged at the end.
+const count = async (q) => { const { count: n, error } = await q; if (error) throw error; return n; };
+const made = async () => ({
+  orders: await count(admin.from("rental_orders").select("order_id", { count: "exact", head: true }).like("order_id", "99000000000000%")),
+  removed: await count(admin.from("rental_orders_removed").select("order_id", { count: "exact", head: true }).like("order_id", "99000000000000%")),
+  uploads: await count(admin.from("rental_uploads").select("id", { count: "exact", head: true }).eq("uploaded_by", ldr.id)),
+  kiosks: await count(admin.from("rental_kiosks").select("kiosk_id", { count: "exact", head: true }).like("kiosk_id", "T9%")),
+  usage: await count(admin.from("kiosk_usage_monthly").select("kiosk_id", { count: "exact", head: true }).like("kiosk_id", "T9%")),
+});
+const STOOD = [["rental_orders", "order_id", "updated_at"], ["rental_kiosks", "kiosk_id", "last_day"], ["rental_followups", "order_id", "at"]];
+const stand = async () => Object.fromEntries(await Promise.all(STOOD.map(async ([table, key, mark]) => [table, await standing(table, key, mark)])));
+const lang = (await must(admin.from("profiles").select("language").eq("id", ldr.id)))[0]?.language ?? "en";
+const RENTING = lang === "zh-Hans" ? "租借中" : "Renting";
+
 await clean();
-const realBefore = (await admin.from("rental_orders").select("order_id", { count: "exact", head: true })).count;
-const kiosksBefore = (await admin.from("rental_kiosks").select("kiosk_id", { count: "exact", head: true })).count;
-const usageBefore = (await admin.from("kiosk_usage_monthly").select("kiosk_id", { count: "exact", head: true })).count;
+const stood = await stand(), madeBefore = await made();
+const realBefore = stood.rental_orders.size;
+if (process.env.CLEAN_TRIAL) {
+  const moved = Object.entries(await stand()).map(([table, rows]) => [table, sinceThen(stood[table], rows).changed]);
+  check("trial: nothing made-up is there, and the look-ups of the before/after check work", Object.values(madeBefore).every((n) => n === 0) && moved.every(([, n]) => n === 0), JSON.stringify([madeBefore, moved]));
+  console.log(bad ? `TRIAL FAILED (${bad})` : "TRIAL PASS");
+  process.exit(bad ? 1 : 0);
+}
 // What the latest month in the real orders must show (worked out here from the table itself).
 const newest = (await must(admin.from("rental_orders").select("day, month").order("ordered_at", { ascending: false }).limit(1)))[0];
 const oldest = (await must(admin.from("rental_orders").select("day").order("ordered_at").limit(1)))[0];
@@ -55,7 +80,10 @@ try {
 
   for (const W of [360, 1280]) {
     const ctx = await b.newContext({ viewport: { width: W, height: 800 }, isMobile: W < 700, hasTouch: W < 700, deviceScaleFactor: 1 });
+    // The upload box names its upload with crypto.randomUUID(); the test can give it a known name for one upload (the staged step below).
+    await ctx.addInitScript(() => { const own = crypto.randomUUID.bind(crypto); crypto.randomUUID = () => window.__uploadId ?? own(); });
     const pg = await ctx.newPage();
+    const seen = (sel) => pg.waitForSelector(sel, { timeout: 15000 }).then(() => true, () => false);
     const errors = []; pg.on("pageerror", (e) => errors.push(e.message));
     const out = await signIn(ctx, pg, ldr);
     const sideways = () => pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
@@ -116,6 +144,37 @@ try {
         JSON.stringify([listed.map((k) => k.kiosk_id), usage.map((u) => `${u.rentals}:${Number(u.sales)}`)]));
       check(`${W} upload log: 4 new, then 1 brought up to date and 1 refused`, log.length === 2 && log[0].rows_new === 4 && log[1].rows_new === 0 && log[1].rows_updated === 1 && log[1].rows_bad === 1, JSON.stringify(log.map((l) => [l.rows_read, l.rows_new, l.rows_updated, l.rows_bad])));
       if (SHOTS) await pg.screenshot({ path: `${SHOTS}/figures-bad-${W}.png`, fullPage: true });
+
+      // Version 1.0.29. A file that no longer lists one made-up order (the second): nothing is removed, and the box says why.
+      await pg.setInputFiles(`${box} input[type=file]`, file("TEST one dropped.xlsx", SAMPLE.filter((_, i) => i !== 2)));
+      await stage("ready");
+      await pg.click(`${box} button`);
+      await stage("done");
+      const kept = await seen(`${box} [data-kept="older_file"]`);
+      check(`${W} a file without one order: the box says nothing was removed, and why`, kept, kept ? (await pg.locator(`${box} [data-kept]`).textContent()).trim().slice(0, 90) : "no such line");
+      check(`${W} ... and the order is still there`, (await testOrders()).length === 4, (await testOrders()).length);
+      check(`${W} ... and the "last upload" line says 1 not removed`, await seen(`[data-rental-state] [data-last-kept="1"]`));
+      check(`${W} ... no "removed" list is shown`, await pg.locator(`${box} [data-removed]`).count() === 0);
+      if (SHOTS) await pg.screenshot({ path: `${SHOTS}/figures-kept-${W}.png`, fullPage: true });
+
+      // The list of removed orders: an upload whose last step already removed one made-up order (staged below). The box sends the file
+      // under that upload's name, and the database answers its last step with what the first one did; it can reach no other order.
+      const staged = randomUUID();
+      await must(admin.from("rental_uploads").insert({ id: staged, file_name: "TEST staged.xlsx", uploaded_by: ldr.id, finished_at: new Date().toISOString(), rows_missing: 1, rows_removed: 1, removal: "done" }).select("id"));
+      await must(admin.from("rental_orders_removed").insert({ order_id: "9900000000000098", upload_id: staged, ordered_at: "2001-01-06T02:00:00Z", state: "Renting", order_amount: 29, payment_amount: 0, kept: {} }).select("order_id"));
+      await pg.evaluate((id) => { window.__uploadId = id; }, staged);
+      await pg.setInputFiles(`${box} input[type=file]`, file("TEST staged.xlsx", SAMPLE));
+      await stage("ready");
+      await pg.click(`${box} button`);
+      await stage("done");
+      await pg.evaluate(() => { delete window.__uploadId; });
+      const list = await seen(`${box} [data-removed="1"]`);
+      const line = list ? (await pg.locator(`${box} [data-removed-line]`).allTextContents()).map((x) => x.trim()) : [];
+      check(`${W} removed orders: the box names how many and lists each (day, state in the reader's language, paid)`, list && line.length === 1 && line[0].includes(RENTING) && line[0].includes("₱0") && line[0].includes("2001"), JSON.stringify(line));
+      check(`${W} ... and the "last upload" line says 1 removed`, await seen(`[data-rental-state] [data-last-removed="1"]`));
+      check(`${W} ... no order was removed by sending the last step again`, (await testOrders()).length === 4, (await testOrders()).length);
+      check(`${W} figures page does not scroll sideways with the new lines`, !(await sideways()));
+      if (SHOTS) await pg.screenshot({ path: `${SHOTS}/figures-removed-${W}.png`, fullPage: true });
       await clean();
 
       if (want) {
@@ -155,10 +214,10 @@ try {
     } finally { await clean(); await out(); await ctx.close(); }
   }
 } finally { await b.close(); await clean(); }
-const realAfter = (await admin.from("rental_orders").select("order_id", { count: "exact", head: true })).count;
-check("the real orders are untouched (same count before and after)", realAfter === realBefore, `${realBefore} / ${realAfter}`);
-const kiosksAfter = (await admin.from("rental_kiosks").select("kiosk_id", { count: "exact", head: true })).count;
-const usageAfter = (await admin.from("kiosk_usage_monthly").select("kiosk_id", { count: "exact", head: true })).count;
-check("the kiosk list and the usage lines are as before", kiosksAfter === kiosksBefore && usageAfter === usageBefore, `${kiosksBefore}/${kiosksAfter} · ${usageBefore}/${usageAfter}`);
+const madeAfter = await made(), now3 = await stand();
+const moved = Object.keys(stood).map((table) => [table, sinceThen(stood[table], now3[table]).changed]).filter(([, n]) => n > 0);
+console.log(`real orders before: ${realBefore}, after: ${now3.rental_orders.size}; made-up after: ${JSON.stringify(madeAfter)}`);
+if (moved.length) console.log(`RUN AGAIN: real rows changed or went while the test ran (${moved.map(([t, n]) => `${t}: ${n}`).join(", ")}); nobody can tell from here who did it.`);
+else check("nothing made-up is left, and no real order, Kiosk or follow-up mark was changed or removed", Object.values(madeAfter).every((n) => n === 0), JSON.stringify(madeAfter));
 console.log(bad ? `${bad} FAILED` : "ALL PASS");
-process.exit(bad ? 1 : 0);
+process.exit(bad || moved.length ? 1 : 0);

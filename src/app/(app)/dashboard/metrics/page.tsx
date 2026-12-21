@@ -12,7 +12,8 @@ import { SaveForm } from "@/components/SaveForm";
 export const metadata = { title: "Business figures" };
 // Typed by hand. Rentals a day, sales a day and repeat customers come from the rental orders (version 1.0.11).
 const METRICS = ["kiosk_locations", "slots_sold", "proposals_waiting", "ad_sales_month"];
-type LastUpload = { file_name: string | null; started_at: string; rows_read: number; rows_new: number; rows_updated: number; rows_bad: number; by: { name: string } | null };
+type LastUpload = { file_name: string | null; started_at: string; rows_read: number; rows_new: number; rows_updated: number; rows_bad: number;
+  rows_missing: number; rows_removed: number; removal: string | null; by: { name: string } | null };
 
 /** The back office's rental order file (Excel) and a few figures typed by hand, Leaders only (owner decisions 10 Dec 2026; spec 4.1). No live Besitter connection in version 1. */
 export default async function MetricsPage({ searchParams }: { searchParams: Promise<{ month?: string; ok?: string; error?: string }> }) {
@@ -26,7 +27,7 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
   const [{ data }, { data: last }, { count: orders }, { data: newest }, { data: target }, { count: listed }, { data: listedLast }] = await Promise.all([
     // (the last two: the back office's kiosk list, version 1.0.16)
     supabase.from("business_metrics").select("metric, value").eq("month", `${month}-01`),
-    supabase.from("rental_uploads").select("file_name, started_at, rows_read, rows_new, rows_updated, rows_bad, by:profiles(name)").order("started_at", { ascending: false }).limit(1).maybeSingle<LastUpload>(),
+    supabase.from("rental_uploads").select("file_name, started_at, rows_read, rows_new, rows_updated, rows_bad, rows_missing, rows_removed, removal, by:profiles(name)").order("started_at", { ascending: false }).limit(1).maybeSingle<LastUpload>(),
     supabase.from("rental_orders").select("order_id", { count: "exact", head: true }),
     supabase.from("rental_orders").select("ordered_at").order("ordered_at", { ascending: false }).limit(1).maybeSingle<{ ordered_at: string }>(),
     supabase.from("rental_targets").select("rentals, sales").eq("month", `${month}-01`).maybeSingle<{ rentals: number | null; sales: number | null }>(),
@@ -43,7 +44,9 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
       <RentalUpload />
       <section data-rental-state className="flex max-w-[640px] flex-col gap-1.5 rounded-[14px] border border-line bg-white p-5 text-sm">
         {orders ? <p>{t("rent.inApp", { n: orders, when: newest ? when(newest.ordered_at) : "—" })}</p> : <p className="text-muted">{t("rent.none")}</p>}
-        {last && <p className="text-muted [overflow-wrap:anywhere]">{t("rent.last", { when: when(last.started_at), who: last.by?.name ?? t("rent.builder"), file: last.file_name ?? "—" })}<br />{t("rent.lastCounts", { read: last.rows_read, added: last.rows_new, updated: last.rows_updated, bad: last.rows_bad })}</p>}
+        {last && <p className="text-muted [overflow-wrap:anywhere]">{t("rent.last", { when: when(last.started_at), who: last.by?.name ?? t("rent.builder"), file: last.file_name ?? "—" })}<br />{t("rent.lastCounts", { read: last.rows_read, added: last.rows_new, updated: last.rows_updated, bad: last.rows_bad })}
+          {last.rows_removed > 0 && <><br /><span data-last-removed={last.rows_removed}>{t("rent.lastRemoved", { n: last.rows_removed })}</span></>}
+          {last.rows_removed === 0 && last.rows_missing > 0 && <><br /><span data-last-kept={last.rows_missing}>{t("rent.lastKept", { n: last.rows_missing })}</span></>}</p>}
         {orders ? <Link href="/dashboard/rentals" className="w-fit font-semibold text-leaf">{t("rent.seeFigures")} →</Link> : null}
       </section>
       <KioskListUpload />

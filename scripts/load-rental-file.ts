@@ -2,8 +2,9 @@
 // upload on Dashboard > Business figures (orders already there are brought up to date, never counted twice).
 // Run:  npx tsx scripts/load-rental-file.ts <file.xlsx> ["name shown in the upload log"]
 // The file itself is never saved in the repo. The upload log shows it without a person's name ("the app builder").
-// At the end it says which orders the app has that the file does not list (a load never removes an order; the owner decides
-// what happens to those). ONLY_COMPARE=1 loads nothing and prints only that comparison.
+// Since version 1.0.29 it ends with the same last step as the upload box: orders the file no longer lists, between its first and
+// last order, are removed unless a safety rule says no (owner's answer of 21 Dec 2026). Then it says which orders the app has that
+// the file does not list at all. ONLY_COMPARE=1 loads nothing and prints only that comparison.
 import { randomUUID } from "crypto";
 import { readFileSync } from "fs";
 import { basename } from "path";
@@ -36,6 +37,10 @@ async function main() {
   if (usage) { console.error(`Orders saved, but the usage by month was not brought up to date: ${usage.message}`); process.exit(1); }
   console.log(`read ${sum.read}, new ${sum.added}, brought up to date ${sum.updated}, not saved ${sum.bad.length}`);
   for (const b of sum.bad.slice(0, 30)) console.log(`  line ${b.n}: ${b.reason}`);
+  const { data: fin, error: finError } = await admin.rpc("rental_orders_sweep", { p_upload: id, p_total: file.rows.length });
+  if (finError) { console.error(`Orders saved, but the last step did not finish: ${finError.message}. Run it again; nothing is counted twice.`); process.exit(1); }
+  console.log(`last step: ${fin.reason}, not in the file between its first and last order ${fin.missing}, removed ${fin.removed} (at most ${fin.limit} at once)`);
+  for (const l of fin.lines) console.log(`  removed: ${l.day} ${l.state} paid ${l.paid}`);
   await notInFile(file.rows as { id: string }[]);
 }
 /** Reads only: the orders in the app that the file does not list, by day and state (no customer data is printed). */

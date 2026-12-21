@@ -359,6 +359,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: ALWAYS build a saving form with the shared `SaveForm`; ALWAYS give a save that adds a line nobody can remove a one-time key that the database checks; ALWAYS empty a typed box after its save; ALWAYS press a new save button several times in its screen test, on a slowed connection.
 - Check: `node scripts/e2e/save-once.mjs` prints ALL PASS (five presses, one send, one line; on the live version before the fix: 5 lines, 20 FAILED) and `bash scripts/db-test.sh scripts/db-tests/cs-send-once.sql` shows no BAD. Guard: `bash scripts/check-changes.sh` stops with "A SAVING FORM IS NOT A SaveForm" (tried with a faulty page).
 
+### L-057 · 2026-12-21 · Release 1.0.29 · [server]
+- What happened: The first build of 1.0.29 stopped: the upload box (it runs in the browser) took the peso formatter from `src/lib/rentals.ts`, a file that also holds the database readers, which only work on the server. The build caught it; nothing was published.
+- Root cause: I took the helper from the file I knew it was in without reading what else that file brings with it.
+- Rule: ALWAYS read the imports at the top of a file before importing from it into a "use client" file; NEVER put a plain helper (a formatter) in a file with server code: give it a file of its own.
+- Check: `npm run build` passes. Fix: the formatter lives in `src/lib/money.ts` (no server code); `rentals.ts` hands it on, so the other pages are unchanged.
+
 ## Cross-project lessons (Office Hub + Sunny Foods + Sunny Foods Recipes, reviewed 2026-12-01 and 2026-12-17)
 
 Patterns found by reading the office apps' lessons, commits and build chats together. The same text is in every office app's LESSONS.md. IDs: X-xxx.

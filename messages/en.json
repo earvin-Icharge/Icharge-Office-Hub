@@ -1677,7 +1677,7 @@
     "byHand": "Figures typed by hand",
     "rent": {
       "title": "Rental orders from the back office",
-      "help": "Choose the rental order Excel file (.xlsx) downloaded from the back office. The iCharge figures on the Dashboard are worked out from it. An order that is already here is brought up to date, never counted twice.",
+      "help": "Choose the rental order Excel file (.xlsx) downloaded from the back office. The iCharge figures on the Dashboard are worked out from it. An order that is already here is brought up to date, never counted twice. An order the file no longer lists, between its first and last order, is removed.",
       "choose": "Choose the Excel file",
       "reading": "Reading the file…",
       "found": "{n, number} orders, from {first} to {last}.",
@@ -1705,11 +1705,29 @@
         "empty": "The file has no orders.",
         "unreadable": "The file could not be read. Download it again from the back office and try once more."
       },
+      "finishing": "Checking for orders the file no longer lists…",
+      "removed": "{n, plural, one {# order that the back office no longer lists was removed:} other {# orders that the back office no longer lists were removed:}}",
+      "removedLine": "{day} · {state} · paid {paid}",
+      "removedMore": "…and {n, number} more.",
+      "kept": {
+        "bad_lines": "{n, plural, one {# order in the app is} other {# orders in the app are}} not in this file. Nothing was removed, because some lines of the file were not saved. Correct those lines in the back office, then upload the file again.",
+        "incomplete": "{n, plural, one {# order in the app is} other {# orders in the app are}} not in this file. Nothing was removed, because not every line of the file arrived. Upload the file again.",
+        "older_file": "{n, plural, one {# order in the app is} other {# orders in the app are}} not in this file. Nothing was removed, because the app already has newer orders than this file. Only the newest file removes orders.",
+        "too_many": "{n, plural, one {# order in the app is} other {# orders in the app are}} not in this file. Nothing was removed, because more than {limit, number} at once looks like a filtered or cut file. Download the full file from the back office and upload it again."
+      },
+      "finishFailed": "The orders were saved, but the check for orders the file no longer lists did not finish. Check the internet connection, then tap Try again.",
+      "state": {
+        "completed": "Completed",
+        "pending": "Pending payment",
+        "renting": "Renting"
+      },
       "stopped": "The upload stopped at {done, number} of {n, number} orders. Check the internet connection, then tap Try again. Nothing is lost and nothing is counted twice.",
       "retry": "Try again",
       "seeFigures": "See the rental figures",
       "last": "Last upload: {when}, by {who} ({file})",
       "lastCounts": "{read, number} lines read · {added, number} new · {updated, number} brought up to date · {bad, number} not saved",
+      "lastRemoved": "{n, number} removed because the file no longer lists them",
+      "lastKept": "{n, number} not in the file, not removed",
       "builder": "the app builder",
       "inApp": "Orders in the app: {n, number}, up to {when}.",
       "none": "No rental orders have been uploaded yet."

@@ -70,7 +70,7 @@ export async function unpaidOrders(age: string, show: string, limit: number, off
   return data as UnpaidList;
 }
 
-export const peso = (n: number, digits = 0) => `₱${Number(n).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+export { peso } from "./money";
 /** "43.1" for an average a day; no decimals from 100 up. */
 export const perDay = (total: number, days: number) => (days > 0 ? (total / days).toLocaleString("en-US", { maximumFractionDigits: total / days >= 100 ? 0 : 1 }) : "—");
 export const daysInMonth = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();

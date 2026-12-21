@@ -1677,7 +1677,7 @@
     "byHand": "手动录入的数据",
     "rent": {
       "title": "后台的租借订单",
-      "help": "请选择从后台下载的租借订单 Excel 文件（.xlsx）。仪表板上的 iCharge 数据由它计算得出。已有的订单会被更新，不会重复计算。",
+      "help": "请选择从后台下载的租借订单 Excel 文件（.xlsx）。仪表板上的 iCharge 数据由它计算得出。已有的订单会被更新，不会重复计算。在文件的第一个和最后一个订单之间、文件中已不再列出的订单会被删除。",
       "choose": "选择 Excel 文件",
       "reading": "正在读取文件…",
       "found": "{n, number} 个订单，{first} 至 {last}。",
@@ -1705,11 +1705,29 @@
         "empty": "文件中没有订单。",
         "unreadable": "无法读取文件。请从后台重新下载后再试一次。"
       },
+      "finishing": "正在检查文件中已不再列出的订单…",
+      "removed": "已删除后台不再列出的订单 {n, number} 个：",
+      "removedLine": "{day} · {state} · 已付 {paid}",
+      "removedMore": "…还有 {n, number} 个。",
+      "kept": {
+        "bad_lines": "应用中有 {n, number} 个订单不在此文件中。由于文件中有些行未保存，没有删除任何订单。请在后台修正这些行，然后重新上传文件。",
+        "incomplete": "应用中有 {n, number} 个订单不在此文件中。由于文件没有全部上传，没有删除任何订单。请重新上传文件。",
+        "older_file": "应用中有 {n, number} 个订单不在此文件中。由于应用中已有比此文件更新的订单，没有删除任何订单。只有最新的文件才会删除订单。",
+        "too_many": "应用中有 {n, number} 个订单不在此文件中。一次超过 {limit, number} 个看起来像是筛选过或不完整的文件，所以没有删除任何订单。请从后台下载完整文件后重新上传。"
+      },
+      "finishFailed": "订单已保存，但对文件中不再列出的订单的检查没有完成。请检查网络连接，然后点“重试”。",
+      "state": {
+        "completed": "已完成",
+        "pending": "待付款",
+        "renting": "租借中"
+      },
       "stopped": "上传停在 {done, number} / {n, number} 个订单。请检查网络连接，然后点“重试”。数据不会丢失，也不会重复计算。",
       "retry": "重试",
       "seeFigures": "查看租借数据",
       "last": "上次上传：{when}，上传人 {who}（{file}）",
       "lastCounts": "读取 {read, number} 行 · 新增 {added, number} · 更新 {updated, number} · 未保存 {bad, number}",
+      "lastRemoved": "{n, number} 个因文件中不再列出而删除",
+      "lastKept": "{n, number} 个不在文件中，未删除",
       "builder": "应用搭建者",
       "inApp": "应用中的订单：{n, number} 个，截至 {when}。",
       "none": "还没有上传租借订单。"
