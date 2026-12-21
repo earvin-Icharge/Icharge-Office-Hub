@@ -68,7 +68,7 @@ export function UnlockForm({ name, email, hasPasskey, hasPin, phoneKey = false }
       {mode === "finger" ? (
         <>
           <button type="button" onClick={finger} disabled={pending} aria-label={t("touchToUnlock")}
-            className="flex h-28 w-28 items-center justify-center rounded-full bg-forest text-charge disabled:opacity-60">
+            className="flex h-28 w-28 items-center justify-center rounded-full bg-forest text-lime disabled:opacity-60">
             <Fingerprint aria-hidden size={60} strokeWidth={1.6} />
           </button>
           <b className="text-[15px]">{t("touchToUnlock")}</b>

@@ -98,7 +98,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                 <li key={m.id}>
                   <SaveForm action={toggleMilestone} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={id} /><input type="hidden" name="milestone" value={m.id} /><input type="hidden" name="done" value={m.done_at ? "0" : "1"} />
-                    <button aria-pressed={!!m.done_at} className={`flex h-6 w-6 items-center justify-center rounded-md border ${m.done_at ? "border-leaf bg-charge" : "border-field bg-white"}`}>{m.done_at ? "✓" : ""}</button>
+                    <button aria-pressed={!!m.done_at} className={`flex h-6 w-6 items-center justify-center rounded-md border ${m.done_at ? "border-leaf bg-button text-white" : "border-field bg-white"}`}>{m.done_at ? "✓" : ""}</button>
                     <span className={`text-sm ${m.done_at ? "text-muted line-through" : ""}`}>{m.title}</span>
                     <span className="text-xs text-muted">· {d(m.due_date)}</span>
                   </SaveForm>

@@ -87,7 +87,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-2.5 rounded-[14px] border border-forest-line bg-forest-2 p-3">
             <Image src="/mascot/thumbs-up.png" alt="" width={46} height={46} className="h-[46px] w-[46px] flex-none object-contain" />
             <span className="text-xs leading-[1.45] text-mist">
-              <b className="text-charge">{t("common.chargeTip")}</b> {t("common.chargeTipText")}
+              <b className="text-lime">{t("common.chargeTip")}</b> {t("common.chargeTipText")}
             </span>
           </div>
           <Link href="/profile" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-mist hover:bg-forest-2">

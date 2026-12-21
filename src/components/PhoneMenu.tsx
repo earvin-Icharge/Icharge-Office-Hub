@@ -35,7 +35,7 @@ export function PhoneMenu({ items, sections, labels, name }: {
       <button type="button" aria-label={labels.open} aria-expanded={open} onClick={() => setOpen(true)}
         className="relative flex h-11 w-11 flex-none items-center justify-center rounded-full text-mist">
         <Menu aria-hidden size={24} />
-        {waiting && <span className="absolute top-2 right-1.5 h-2.5 w-2.5 rounded-full bg-charge" />}
+        {waiting && <span className="absolute top-2 right-1.5 h-2.5 w-2.5 rounded-full bg-lime" />}
       </button>
       {open && createPortal(
         <div role="dialog" aria-modal="true" aria-label={labels.title}
@@ -43,7 +43,7 @@ export function PhoneMenu({ items, sections, labels, name }: {
           className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-forest px-4 pt-[max(12px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] text-white min-[700px]:hidden">
           <div className="flex items-center justify-between gap-2 pb-2">
             <Link href="/profile" className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-2">
-              <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-forest-2 text-charge"><UserRound aria-hidden size={22} /></span>
+              <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-forest-2 text-lime"><UserRound aria-hidden size={22} /></span>
               <span className="min-w-0">
                 <b className="block truncate text-base text-white">{name}</b>
                 <span className="text-xs text-sage">{labels.profile}</span>

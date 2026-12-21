@@ -15,7 +15,7 @@ export function PhoneNav({ left, right, timeIn, label }: { left: Item[]; right: 
     const active = pathname === i.href || pathname.startsWith(i.href + "/");
     return (
       <Link key={i.key} href={i.href} aria-current={active ? "page" : undefined}
-        className={`flex min-w-14 flex-col items-center gap-[3px] text-[11px] font-semibold ${active ? "text-charge" : "text-mist"}`}>
+        className={`flex min-w-14 flex-col items-center gap-[3px] text-[11px] font-semibold ${active ? "text-lime" : "text-mist"}`}>
         <NavIcon name={i.icon} size={22} />
         {i.label}
       </Link>
@@ -25,7 +25,7 @@ export function PhoneNav({ left, right, timeIn, label }: { left: Item[]; right: 
     <nav aria-label={label}
       className="fixed inset-x-0 bottom-0 z-10 flex items-end justify-around gap-1 border-t border-forest-line bg-forest px-2 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] min-[700px]:hidden">
       {left.map(link)}
-      <Link href={timeIn.href} className="flex min-w-16 flex-col items-center gap-[3px] text-[11px] font-bold text-charge">
+      <Link href={timeIn.href} className="flex min-w-16 flex-col items-center gap-[3px] text-[11px] font-bold text-lime">
         <span className="-mt-[30px] flex h-14 w-14 items-center justify-center rounded-full border-4 border-forest bg-button text-white">
           <Zap aria-hidden size={26} fill="currentColor" strokeWidth={0} />
         </span>

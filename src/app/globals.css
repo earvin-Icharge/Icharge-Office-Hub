@@ -2,10 +2,11 @@
 
 /* iCharge theme (spec 2): lime, dark green, iScreen violet; Poppins headings, Inter text. */
 @theme inline {
-  --color-charge: #8fd220;        /* iCharge lime */
-  --color-charge-soft: #f1fadf;   /* lime tint */
-  --color-charge-line: #d6efa6;
-  --color-charge-ring: #b9e27a;
+  --color-lime: #8fd220;          /* iCharge lime: logo and the dark menu only */
+  --color-charge: #437822;        /* bars, tile edges, battery bars (owner's request 21 Dec 2026: no light green on light pages) */
+  --color-charge-soft: #eef3e8;   /* soft sage tint */
+  --color-charge-line: #cfdcc3;
+  --color-charge-ring: #8eab77;
   --color-button: #2f6b0a;        /* buttons and tags: dark leaf green, white text (contrast 6.5:1); owner's request 21 Dec 2026 */
   --color-leaf: #2f6b0a;          /* lime text on light backgrounds (passes contrast) */
   --color-forest: #16210f;        /* menu, headings */

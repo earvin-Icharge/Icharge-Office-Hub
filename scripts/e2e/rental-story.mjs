@@ -21,7 +21,7 @@ async function all(make) { const out = []; for (let from = 0; ; from += 1000) { 
 const num = (n) => Number(n).toLocaleString("en-US");
 const peso = (n) => `₱${Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 const perDay = (total, days) => (total / days).toLocaleString("en-US", { maximumFractionDigits: total / days >= 100 ? 0 : 1 });
-const GREENS = ["rgb(197, 232, 138)", "rgb(166, 220, 75)", "rgb(143, 210, 32)", "rgb(95, 165, 14)", "rgb(47, 107, 10)"];
+const GREENS = ["rgb(169, 195, 147)", "rgb(134, 169, 107)", "rgb(98, 143, 68)", "rgb(67, 120, 34)", "rgb(42, 92, 8)"];
 const TEST_CLIENT = "TEST story client";
 const order = (n, user, sn, site, at, amount, paid, state) => ({ order_id: `990000000000001${n}`, user_id: user, source: "APP", ordered_at: at, duration_seconds: 600, rent_site: site, rent_sn: sn,
   order_amount: amount, payment_amount: paid, state, currency: "PHP" });

@@ -23,7 +23,7 @@ export function Logo({ size = 40, subtitle, wordmarkClass = "text-[23px]" }: Pro
       <LogoMark size={size} />
       <span className="flex flex-col leading-[1.1]">
         <span className={`font-display font-extrabold tracking-[-0.5px] text-white ${wordmarkClass}`}>
-          i<span className="text-charge">charge</span>
+          i<span className="text-lime">charge</span>
         </span>
         {subtitle && <span className="text-[11px] font-semibold tracking-[2px] text-sage">{subtitle}</span>}
       </span>

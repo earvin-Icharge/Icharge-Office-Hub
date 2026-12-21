@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="flex max-w-[420px] flex-col gap-2.5">
           <h1 className="font-display text-[30px] leading-tight font-bold">{t("login.staffOnly")}</h1>
           <p className="text-[15px] leading-relaxed text-mist">
-            {t.rich("login.intro", { b: (c) => <b className="text-charge">{c}</b> })}
+            {t.rich("login.intro", { b: (c) => <b className="text-lime">{c}</b> })}
           </p>
         </div>
         <ul className="flex flex-col gap-2 text-[13px] text-[#C9D9B8]">
