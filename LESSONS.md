@@ -198,24 +198,11 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Repeat 2026-12-17 (1.0.28): two more read-only look-ups failed on a name typed from memory (a date column of the upload list; a way of joining values the language column does not take). Both times I had skipped "list the columns first" to save a step; the guard printed the real names and nothing was changed. A rule that is only remembered was skipped again, so the guard now does the step itself: `scripts/db-read.sh` sends no query on a table whose columns it has not printed in the last 12 hours; it prints them and says "NOT SENT … read them, then send it again" (tried: first send stopped with the list, second send answered).
 - Merged 2026-12-16 (L-051, 1.0.18): made-up cases stayed for a minute because the trail table under the case table is locked against deletion. ALWAYS read the rules (checks and triggers) of every table a test writes to, the tables under it included, and ALWAYS run a test's clean-up once on made-up rows before the timed window. Guard: `scripts/e2e/clean-test-cases.sh`.
 
-### L-018 · 2026-12-01 · Release 1.0.6 · [testing]
-- What happened: Page tests and the text-fit scan signed in as Earvin's real Leader account (nothing was changed, but the rule says never).
-- Root cause: There is no test Leader account, so Leader-only screens were tested with the real one; the scan script even defaulted to it.
-- Rule: NEVER sign a test in as a real person; use TEST- accounts only, and ask Earvin for a test account when a role has none.
-- Check: scripts/check-text-fits.mjs refuses any account that does not start with TEST-.
-- 2026-12-07: Earvin approved a test Leader. TEST-LDR exists; use WHO=TEST-LDR for Leader-only pages.
-
 ### L-019 · 2026-12-07 · Release 1.0.6 · [server]
 - What happened: Failed invite emails were not tried again by themselves, although 1.0.6 said "tried again every hour". Found on the first live check after the site came back.
 - Root cause: The retry rule was changed in the app's delivery route only; the database job that decides whether to call that route still skipped any email that had failed once.
 - Rule: ALWAYS change a rule in every place that decides it (database job and app route) in the same commit, and ALWAYS run a scheduled job end to end on the live site before saying it works.
 - Check: After a release, the database's call log shows a 200 answer from the route and the row's try count goes up.
-
-### L-020 · 2026-12-07 · Uptime alert · [testing]
-- What happened: The "database down" test of the new health address passed twice when it should have failed.
-- Root cause: The old test server was still running (the stop command used the wrong process name), so the new server with the test setting never started and the old one answered.
-- Rule: ALWAYS stop a test server by its real process name (next-server) and confirm the port is free before starting another; a test that passes when it must fail means the test setting did not arrive.
-- Check: The start log has no "address already in use", and the failing case really fails.
 
 ### L-022 · 2026-12-10 · Microsoft sign-in · [other] · repeat of X-009
 - What happened: Switching on Microsoft sign-in took five rounds: "microsoft ready" twice with nothing saved, then the Tenant ID was pasted into the Application ID box, and Earvin had to ask where the IDs are.
@@ -228,13 +215,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: The secret saved in Supabase was not the secret's Value (Entra shows the Value only once, right after making it; the Secret ID beside it looks like the thing to copy). My steps did not warn about this, my set-up check said 8 of 8 PASS though it could not test the secret, and the app did not write Microsoft's reason to its log.
 - Rule: ALWAYS do one real sign-in and read the sign-in log before saying a sign-in method is on; ALWAYS say "copy the Value right after making the secret, never the Secret ID"; NEVER let the team start while a sign-in path they need is still on the to-do list.
 - Check: `bash scripts/check-microsoft.sh` ends with "Last real sign-in try … went through". Guard: the script now reads Supabase's sign-in log and fails with Microsoft's reason; the app logs the reason ("Microsoft sign-in: …").
-
-### L-024 · 2026-12-10 · Test accounts · [security]
-- What happened: A real teammate was using the live app through the Test CS account (signed in since 26 Nov, last used 10 Dec). Earvin asked for it to be removed.
-- Root cause: Trial testers got test accounts by one-time link on 26 Nov, and those sign-ins were never ended; "deactivate the test accounts after the trial" sat on the to-do list with no date.
-- Rule: NEVER lend a TEST- account to a real person on the live app; ALWAYS end the trial sign-ins and switch the lent accounts off on the day the trial ends, and give that to-do a date.
-- Check: No TEST- account has a sign-in used outside the builder's own tests. Guard: scripts/seed.ts and scripts/test-login.ts refuse an account that is switched off.
-- 2026-12-10: Earvin had the other six switched off too. All seven TEST- accounts are off; ask Earvin before reactivating one for a test, and switch it off again after.
 
 ### L-026 · 2026-12-10 · Test accounts · [security]
 - What happened: Earvin approved the Test Leader account for about 10 minutes for a screen test. It stayed switched on for 61 minutes (11:57 am to 12:58 pm) while I chased the fault in L-025.
@@ -253,12 +233,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I published several updates after 1.0.6 without raising the version number or writing What's new (the release steps say to do both); and the app showed the box after every Update tap, even for a version the device had already seen.
 - Rule: ALWAYS raise APP_VERSION and add its app_releases row in the same commit as any publish that changes what people see or a rule; NEVER show What's new for a version the device has already seen; ALWAYS run a test that reads the release note after the note is applied (publish, apply the note, then test), never before (L-050 merged in).
 - Check: `node scripts/e2e/whats-new.mjs` prints ALL PASS (on the old version its checks C and D fail). Guard: that test (it stops with "STOP: the What's new note for version … is not in the database yet" when run too early); README "Releasing a new version" step 2.
-
-### L-030 · 2026-12-10 · Test accounts · [testing]
-- What happened: After Earvin switched Test Leader off in the app, my switch-on did not let the test sign in ("User is banned"). The first signed-in test of the new version failed and used up part of the approved time.
-- Root cause: I switched test accounts on and off with my own database lines, which skip the sign-in block that the app's own switch sets and lifts.
-- Rule: ALWAYS switch a test account with `bash scripts/test-account.sh on|off` (same steps as the app); NEVER with hand-typed database lines.
-- Check: The script's last line shows the account on with sign_in_blocked false, or off with sign_in_blocked true, 0 sign-ins and 0 devices.
 
 ### L-031 · 2026-12-10 · Blank page after Save · [testing]
 - What happened: I wrote "the framework's own handling" as the root cause of L-025 without finding the faulty line, and used three approved test-account windows hunting on signed-in pages. Earvin had to ask twice for the root fix.
@@ -306,18 +280,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER share a test account between two chats at the same time; ALWAYS read the switch-on line (it now warns "ALREADY ON") and the audit log before blaming the app; NEVER accept a scan whose lines say "no heading".
 - Check: `bash scripts/test-account.sh on` prints no "ALREADY ON" line; every scan line shows the page's real heading.
 - Repeat 2026-12-17 (1.0.25, in the test window): to save time I started the whole-app scan and the approval screen test at the same moment, both signed in as Test Leader. The second sign-in ended the first one's, and the approval test stopped waiting for a page that never came. Nothing was wrong in the app, nothing was left behind; run alone it passed (59 checks). The old rule spoke of two chats only. Rule made stricter: NEVER use one test account in two tests at the same time, in one chat either; run them one after the other. Guard: `scripts/e2e/one-at-a-time.mjs`, built into the test helper and the whole-app scan: a second test asking for an account that a running test holds stops at once with "STOP: … is in use by another test"; `node scripts/e2e/one-at-a-time.mjs` proves it (6 checks, no sign-in).
-
-### L-042 · 2026-12-10 · Release 1.0.11 · [deploy]
-- What happened: After publishing, my wait-for-the-live-site check failed 20 times in a row (about 100 seconds lost). The site itself was fine.
-- Root cause: I called the live address straight from the builder's machine, which is not allowed to reach it; only the Vercel connection can. I knew this and did not use it.
-- Rule: ALWAYS check the live site through the Vercel connection (deployment state, then /api/health); NEVER with a plain web call from the builder's machine.
-- Check: The release check shows the production deployment READY and /api/health with the new version, both read through the Vercel connection.
-
-### L-043 · 2026-12-10 · Release 1.0.12 · [database] · repeat of L-027
-- What happened: I applied the 1.0.12 database change about an hour and a half before the new pages were published. It filled the kiosk usage table (9,980 lines); the live Kiosk usage page read only the first 1,000 lines, so its month totals could be too low in that time.
-- Root cause: I only asked "does it remove anything the live pages use?" (L-027) and not "does it change what they read?", and applied it as soon as its tests passed.
-- Rule: NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready; ALWAYS apply and publish back to back.
-- Check: The time between applying and the production deployment being Ready is a few minutes. Guard: `scripts/db-apply.sh` stops while src/ or messages/ differ from the live pages, until LIVE_OK="why the live pages are not affected" is given.
 
 ### L-044 · 2026-12-10 · Release 1.0.12 · [testing] · REPEATED x9 (2026-12-11 twice, 2026-12-14 three times, 2026-12-17 three times; L-036 merged in)
 - What happened: The older rental screen test failed twice although the app was right: it counted every number box on the figures page, and the new targets form added two.
@@ -401,19 +363,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 
 Patterns found by reading the office apps' lessons, commits and build chats together. The same text is in every office app's LESSONS.md. IDs: X-xxx.
 
-### X-001 · 2026-12-01 · Both apps · [deploy]
-- What happened: Both live sites answer "402 Payment required – DEPLOYMENT_DISABLED" (Office Hub since about 30 Nov). It was found by chance while testing Office Hub 1.0.6.
-- Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
-- Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
-- Check: Each live address answers 200; turning a test address off makes the alert fire.
-- Office Hub, 2026-12-07: done. /api/health plus .github/workflows/uptime.yml (every 15 minutes); the test alert fired as issue 1. Cause confirmed: Vercel account block, cleared when Vercel Pro and Supabase Pro were paid on 7 Dec.
-
-### X-002 · 2026-12-01 · Both apps · [testing]
-- What happened: "Guards" were reported as added (openExact, clickTo in the browser test helper), but they are not in either repo. Only check-text-fits.mjs and check-json-params.mjs are saved.
-- Root cause: The browser test helper was kept in the chat's scratch folder, which is lost when the chat or cloud machine ends.
-- Rule: ALWAYS save every test helper and guard in the repo (e.g. scripts/e2e/) and run it from there; a guard that is not in git does not exist.
-- Check: git grep finds the guard's name in the repo before the lesson says "Guard added".
-
 ### X-003 · 2026-12-01 · Both apps · [testing] · REPEATED x7
 - What happened: Browser tests judged the wrong thing 7 times (Sunny L-012, L-013 ×2, OH-007 repeat; Office L-007, L-015, L-018).
 - Root cause: Each app wrote its own test code from scratch: English button text, fixed pauses, "network idle", no address check, real accounts.
@@ -426,12 +375,6 @@ Patterns found by reading the office apps' lessons, commits and build chats toge
 - Rule: ALWAYS test login in Phase 1, and again before go-live, on: a real Android phone browser, the Android app (close and reopen), a link opened from chat/email, and the boss's own device and browser.
 - Check: The login checklist in the build status file is ticked for each of the four.
 
-### X-005 · 2026-12-01 · Both apps · [testing]
-- What happened: Test accounts were missing or wrong: no test Leader, so a real account was used (Office L-018); test logins made in the wrong order (Sunny L-007); test rows broke table rules (Office L-017).
-- Root cause: Test accounts and test data were added late, one role at a time.
-- Rule: ALWAYS seed a TEST- account for every role (boss/Leader included) in Phase 1, and run database tests in a transaction that is rolled back.
-- Check: The seed script lists one TEST- login per role in the spec.
-
 ### X-006 · 2026-12-01 · Both apps · [other] · REPEATED x2 (see L-040; guard: scripts/check-changes.sh)
 - What happened: Scripts rewrote whole files: a migration builder read its own output (Office L-016); adding 2 texts rewrote 4 message files (Sunny L-016).
 - Root cause: Scripts loaded and wrote files back whole instead of changing only the new lines.
@@ -443,12 +386,6 @@ Patterns found by reading the office apps' lessons, commits and build chats toge
 - Root cause: Database tests and screens were checked separately; no one clicked every save end to end when each phase finished.
 - Rule: ALWAYS end each phase with a browser click-through of every save on its screens and read the saved row back, before starting the next phase.
 - Check: The build status file lists each phase's click-through as done, with date.
-
-### X-008 · 2026-12-01 · Both apps · [other]
-- What happened: The Office Hub build chat has run since 25 Nov; each new message re-reads about 286,000 tokens of history, making every step slower and costlier.
-- Root cause: One chat was used for every release instead of one chat per task.
-- Rule: ALWAYS start a new chat for each release or feature (named with the folder number), and keep the build status file current so the new chat resumes cleanly.
-- Check: A new chat can say what is next by reading only the build status file and LESSONS.md.
 
 ### X-009 · 2026-12-08 · All apps · [other] · REPEATED
 - What happened: Earvin had to say again "I am not a programmer, everything should be step by step". The Game Night chats asked for the same OK 2–3 times and gave one-sentence tablet checks full of code words (old archive #150 repeated).
@@ -511,6 +448,79 @@ Patterns found by reading the office apps' lessons, commits and build chats toge
 - Check: Sunny `bash supabase/tests/smoke.sh` ("order of zero OK"); Office Hub "real numbers used up: issues=0 cases=0"; Recipes database test "ING-004".
 
 ## Archive
+
+### X-001 · 2026-12-01 · Both apps · [deploy]
+- What happened: Both live sites answer "402 Payment required – DEPLOYMENT_DISABLED" (Office Hub since about 30 Nov). It was found by chance while testing Office Hub 1.0.6.
+- Root cause: Both apps share one Vercel team (icharge1), so one account block stops both, and nothing watches the live sites. The block's exact cause is not known yet; the move to Vercel Pro was due 1 Dec (Sunny 02-BUILD-STATUS.md).
+- Rule: ALWAYS confirm the paid plans, billing and usage limits (Vercel, Supabase) before go-live, and ALWAYS give every live app an outside uptime check that alerts Earvin.
+- Check: Each live address answers 200; turning a test address off makes the alert fire.
+- Office Hub, 2026-12-07: done. /api/health plus .github/workflows/uptime.yml (every 15 minutes); the test alert fired as issue 1. Cause confirmed: Vercel account block, cleared when Vercel Pro and Supabase Pro were paid on 7 Dec.
+- Archived 2026-12-21: no longer applies as an open lesson: done on 7 Dec 2026 (paid plans confirmed, /api/health and the uptime check every 15 minutes are in place).
+
+### X-002 · 2026-12-01 · Both apps · [testing]
+- What happened: "Guards" were reported as added (openExact, clickTo in the browser test helper), but they are not in either repo. Only check-text-fits.mjs and check-json-params.mjs are saved.
+- Root cause: The browser test helper was kept in the chat's scratch folder, which is lost when the chat or cloud machine ends.
+- Rule: ALWAYS save every test helper and guard in the repo (e.g. scripts/e2e/) and run it from there; a guard that is not in git does not exist.
+- Check: git grep finds the guard's name in the repo before the lesson says "Guard added".
+- Archived 2026-12-21: merged into the Top Rule "ALWAYS save test helpers and guards in the repo" (same rule; it names X-002).
+
+### X-005 · 2026-12-01 · Both apps · [testing]
+- What happened: Test accounts were missing or wrong: no test Leader, so a real account was used (Office L-018); test logins made in the wrong order (Sunny L-007); test rows broke table rules (Office L-017).
+- Root cause: Test accounts and test data were added late, one role at a time.
+- Rule: ALWAYS seed a TEST- account for every role (boss/Leader included) in Phase 1, and run database tests in a transaction that is rolled back.
+- Check: The seed script lists one TEST- login per role in the spec.
+- Archived 2026-12-21: merged into L-017 and X-017 (every role has a TEST- account since 7 Dec 2026; trials that are rolled back are the rule of L-017).
+
+### X-008 · 2026-12-01 · Both apps · [other]
+- What happened: The Office Hub build chat has run since 25 Nov; each new message re-reads about 286,000 tokens of history, making every step slower and costlier.
+- Root cause: One chat was used for every release instead of one chat per task.
+- Rule: ALWAYS start a new chat for each release or feature (named with the folder number), and keep the build status file current so the new chat resumes cleanly.
+- Check: A new chat can say what is next by reading only the build status file and LESSONS.md.
+- Archived 2026-12-21: merged into "Every app: start and finish" (one chat per app and per release; keep the build status file current).
+
+### L-018 · 2026-12-01 · Release 1.0.6 · [testing]
+- What happened: Page tests and the text-fit scan signed in as Earvin's real Leader account (nothing was changed, but the rule says never).
+- Root cause: There is no test Leader account, so Leader-only screens were tested with the real one; the scan script even defaulted to it.
+- Rule: NEVER sign a test in as a real person; use TEST- accounts only, and ask Earvin for a test account when a role has none.
+- Check: scripts/check-text-fits.mjs refuses any account that does not start with TEST-.
+- 2026-12-07: Earvin approved a test Leader. TEST-LDR exists; use WHO=TEST-LDR for Leader-only pages.
+- Archived 2026-12-21: merged into X-003 and its Top Rule (TEST- accounts only; the test helper and the whole-app scan refuse any other account).
+
+### L-020 · 2026-12-07 · Uptime alert · [testing]
+- What happened: The "database down" test of the new health address passed twice when it should have failed.
+- Root cause: The old test server was still running (the stop command used the wrong process name), so the new server with the test setting never started and the old one answered.
+- Rule: ALWAYS stop a test server by its real process name (next-server) and confirm the port is free before starting another; a test that passes when it must fail means the test setting did not arrive.
+- Check: The start log has no "address already in use", and the failing case really fails.
+- Archived 2026-12-21: merged into L-033 and the Top Rule on old-version runs (a test that passes when it must fail means the setting or the server is not the one meant; stop a test server by its real process name and check the port is free).
+
+### L-024 · 2026-12-10 · Test accounts · [security]
+- What happened: A real teammate was using the live app through the Test CS account (signed in since 26 Nov, last used 10 Dec). Earvin asked for it to be removed.
+- Root cause: Trial testers got test accounts by one-time link on 26 Nov, and those sign-ins were never ended; "deactivate the test accounts after the trial" sat on the to-do list with no date.
+- Rule: NEVER lend a TEST- account to a real person on the live app; ALWAYS end the trial sign-ins and switch the lent accounts off on the day the trial ends, and give that to-do a date.
+- Check: No TEST- account has a sign-in used outside the builder's own tests. Guard: scripts/seed.ts and scripts/test-login.ts refuse an account that is switched off.
+- 2026-12-10: Earvin had the other six switched off too. All seven TEST- accounts are off; ask Earvin before reactivating one for a test, and switch it off again after.
+- Archived 2026-12-21: merged into X-017 (never lend a TEST- account; guards `scripts/test-account.sh` and `scripts/check-test-accounts.sh`).
+
+### L-030 · 2026-12-10 · Test accounts · [testing]
+- What happened: After Earvin switched Test Leader off in the app, my switch-on did not let the test sign in ("User is banned"). The first signed-in test of the new version failed and used up part of the approved time.
+- Root cause: I switched test accounts on and off with my own database lines, which skip the sign-in block that the app's own switch sets and lifts.
+- Rule: ALWAYS switch a test account with `bash scripts/test-account.sh on|off` (same steps as the app); NEVER with hand-typed database lines.
+- Check: The script's last line shows the account on with sign_in_blocked false, or off with sign_in_blocked true, 0 sign-ins and 0 devices.
+- Archived 2026-12-21: merged into X-017 (switch a test account only with `bash scripts/test-account.sh on|off`).
+
+### L-042 · 2026-12-10 · Release 1.0.11 · [deploy]
+- What happened: After publishing, my wait-for-the-live-site check failed 20 times in a row (about 100 seconds lost). The site itself was fine.
+- Root cause: I called the live address straight from the builder's machine, which is not allowed to reach it; only the Vercel connection can. I knew this and did not use it.
+- Rule: ALWAYS check the live site through the Vercel connection (deployment state, then /api/health); NEVER with a plain web call from the builder's machine.
+- Check: The release check shows the production deployment READY and /api/health with the new version, both read through the Vercel connection.
+- Archived 2026-12-21: merged into X-015 (check the live site through the Vercel connection).
+
+### L-043 · 2026-12-10 · Release 1.0.12 · [database] · repeat of L-027
+- What happened: I applied the 1.0.12 database change about an hour and a half before the new pages were published. It filled the kiosk usage table (9,980 lines); the live Kiosk usage page read only the first 1,000 lines, so its month totals could be too low in that time.
+- Root cause: I only asked "does it remove anything the live pages use?" (L-027) and not "does it change what they read?", and applied it as soon as its tests passed.
+- Rule: NEVER apply a database change that removes, renames or fills something the live pages read until the new pages are tested and ready; ALWAYS apply and publish back to back.
+- Check: The time between applying and the production deployment being Ready is a few minutes. Guard: `scripts/db-apply.sh` stops while src/ or messages/ differ from the live pages, until LIVE_OK="why the live pages are not affected" is given.
+- Archived 2026-12-21: merged into L-027 (same rule and guard: `scripts/db-apply.sh`).
 
 ### L-005 · 2026-11-26 · Android app · [deploy]
 - What happened: The phone kept reinstalling the old app.
