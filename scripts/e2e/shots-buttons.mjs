@@ -16,7 +16,7 @@ for (const W of [360, 1000]) {
       const [dark, lime] = await pg.evaluate(() => {
         const fill = (e) => getComputedStyle(e).backgroundColor, ink = (e) => getComputedStyle(e).color;
         const all = [...document.querySelectorAll("main a, main button, main span")].filter((e) => !e.closest("[aria-hidden], [role=img]") && e.textContent.trim() !== "");   // chart bars keep their greens
-        return [all.filter((e) => fill(e) === "rgb(70, 130, 15)" && ink(e) === "rgb(255, 255, 255)").length, all.filter((e) => fill(e) === "rgb(143, 210, 32)" && ink(e) === "rgb(22, 33, 15)").length];
+        return [all.filter((e) => fill(e) === "rgb(47, 107, 10)" && ink(e) === "rgb(255, 255, 255)").length, all.filter((e) => fill(e) === "rgb(143, 210, 32)" && ink(e) === "rgb(22, 33, 15)").length];
       });
       console.log(`${lime === 0 ? "PASS" : "FAIL"}  ${W} ${path}: ${dark} dark green with white text, ${lime} still lime with dark text`); if (lime) bad++;
       await pg.screenshot({ path: `${S}/${path.replace(/\//g, "_")}-${W}.png` });
