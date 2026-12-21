@@ -28,4 +28,10 @@ done < <({ git diff --name-only HEAD; git ls-files --others --exclude-standard; 
 plain=$(grep -rnE '<form([^>]*action=\{|[[:space:]]*$)' src --include=*.tsx | grep -v '^src/components/SaveForm.tsx:' \
   | grep -vE 'action=\{(openAttachment|openProof|openDocument|signInWithMicrosoft)\}|action=\{here\} method="get"' || true)
 if [ -n "$plain" ]; then echo "A SAVING FORM IS NOT A SaveForm (use <SaveForm> from src/components/SaveForm.tsx):"; echo "$plain" | cut -c1-160; bad=1; fi
-[ "$bad" = 0 ] && echo "PASS: no kept file was emptied or gutted, every saving form is a SaveForm" || exit 1
+# No bright lime on light pages (owner, 21 Dec 2026: "not really comfortable in the eyes using light green"). The lime lives only in the
+# --color-lime setting (dark menu) and in the Android notification colour; anywhere else, as a class or as a colour typed in style text,
+# is a place a colour change did not reach (LESSONS L-058, repeated: the sign-in-link page kept a lime button after 1.0.30).
+lime=$(grep -rniE '8fd220|143, *210, *32' src public --include=*.tsx --include=*.ts --include=*.css --include=*.svg --include=*.html --include=*.js \
+  | grep -vE '^src/app/globals\.css:[0-9]+:  --color-lime: #8fd220;|^src/lib/push\.ts:' || true)
+if [ -n "$lime" ]; then echo "BRIGHT LIME OUTSIDE THE DARK MENU (use the theme's greens, see src/app/globals.css):"; echo "$lime" | cut -c1-160; bad=1; fi
+[ "$bad" = 0 ] && echo "PASS: no kept file was emptied or gutted, every saving form is a SaveForm, no bright lime outside the dark menu" || exit 1
