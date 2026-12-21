@@ -86,7 +86,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           <section className="overflow-hidden rounded-[14px] border border-line bg-white">
             <div className="flex items-center justify-between px-4 pt-4 pb-3">
               <h2 className="text-base font-bold">{t("tasks")}</h2>
-              <Link href={`/tasks/new?project_id=${id}&return_to=/projects/${id}`} className="inline-flex h-9 items-center rounded-[10px] bg-charge px-3.5 text-[13px] font-semibold text-forest">{t("addTask")}</Link>
+              <Link href={`/tasks/new?project_id=${id}&return_to=/projects/${id}`} className="inline-flex h-9 items-center rounded-[10px] bg-button px-3.5 text-[13px] font-semibold text-white">{t("addTask")}</Link>
             </div>
             <TaskList tasks={(tasks ?? []) as unknown as TaskRow[]} me={viewer.id} empty={<div className="flex items-center gap-3 border-t border-line px-4 py-4"><Image src="/mascot/thumbs-up.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" /><span className="text-sm text-muted">{t("noTasks")}</span></div>} />
           </section>
@@ -129,7 +129,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             {canEdit && isClient && p.status !== "done" && (
               <div className="flex flex-col gap-2 rounded-xl bg-charge-soft p-3" data-finish-box>
                 <span className="text-sm">{t("finishHint")}</span>
-                <Link href={`/projects/${id}/finish`} data-finish-link className="inline-flex h-10 w-fit items-center rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("finish")}</Link>
+                <Link href={`/projects/${id}/finish`} data-finish-link className="inline-flex h-10 w-fit items-center rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("finish")}</Link>
               </div>
             )}
             {canEdit && (

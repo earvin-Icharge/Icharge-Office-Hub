@@ -58,7 +58,7 @@ export default async function UpdatesPage({ searchParams }: { searchParams: Prom
         </div>
         <p className="text-sm"><span className="text-muted">{t("minVersion")}:</span> {minRow?.version ?? t("noMin")}</p>
         <SaveForm action={askEveryoneToUpdate} className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("askEveryone")}</button>
+          <button type="submit" className="h-10 rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("askEveryone")}</button>
           <span className="text-xs text-muted">{t("askEveryoneHelp")}</span>
         </SaveForm>
       </section>

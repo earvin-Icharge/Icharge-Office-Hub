@@ -54,7 +54,7 @@ export async function ProjectForm({ project, me }: { project?: P; me: string }) 
         <PickMany label={t("f.departments")} name="departments" defaultValue={p.departments ?? []} options={depts.map((x) => ({ value: x.id, label: x.name }))} />
       </div>
       <label className={label}>{t("f.description")}<textarea name="description" rows={3} defaultValue={p.description ?? ""} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
-      <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{p.id ? t("save") : t("create")}</button>
+      <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{p.id ? t("save") : t("create")}</button>
     </SaveForm>
   );
 }

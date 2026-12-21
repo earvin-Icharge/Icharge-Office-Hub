@@ -45,7 +45,7 @@ export function AppVersionCard() {
           </p>
         </div>
         {state === "update" ? (
-          <button type="button" disabled={busy} onClick={() => { setBusy(true); updateApp(); }} className="h-11 rounded-[10px] bg-charge px-5 text-sm font-bold text-forest disabled:opacity-60">{t("updateNow")}</button>
+          <button type="button" disabled={busy} onClick={() => { setBusy(true); updateApp(); }} className="h-11 rounded-[10px] bg-button px-5 text-sm font-bold text-white disabled:opacity-60">{t("updateNow")}</button>
         ) : (
           <button type="button" disabled={state === "checking"} onClick={check} className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold disabled:opacity-60">
             <RefreshCw aria-hidden size={16} className={state === "checking" ? "animate-spin" : ""} />{t("check")}
@@ -60,7 +60,7 @@ export function AppVersionCard() {
             ) : t("androidOld", { v: ANDROID_APP.name })}
           </p>
           {android < ANDROID_APP.code && (
-            <Link href="/download" className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest"><Download aria-hidden size={16} />{t("androidGet")}</Link>
+            <Link href="/download" className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-button px-4 text-sm font-bold text-white"><Download aria-hidden size={16} />{t("androidGet")}</Link>
           )}
         </div>
       )}

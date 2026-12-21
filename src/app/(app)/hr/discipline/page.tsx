@@ -59,7 +59,7 @@ export default async function DisciplinePage({ searchParams }: { searchParams: P
           <label className={lab}>{t("employee")}<select name="profile_id" required className={field}>{people.filter((p) => p.id !== viewer.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <label className={lab}>{t("date")}<input type="date" name="case_date" className={field} /></label>
           <label className={`${lab} sm:col-span-2`}>{t("description")}<textarea name="description" required minLength={10} rows={3} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
-          <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("send")}</button>
+          <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("send")}</button>
         </SaveForm>
       )}
       {handler && (
@@ -70,7 +70,7 @@ export default async function DisciplinePage({ searchParams }: { searchParams: P
           <label className={lab}>{t("date")}<input type="date" name="case_date" className={field} /></label>
           <label className={lab}>{t("responseDays")}<input type="number" name="response_days" min="1" defaultValue={5} className={field} /></label>
           <label className={`${lab} sm:col-span-2`}>{t("description")}<textarea name="description" required rows={3} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
-          <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("send")}</button>
+          <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("send")}</button>
         </SaveForm>
       )}
     </>

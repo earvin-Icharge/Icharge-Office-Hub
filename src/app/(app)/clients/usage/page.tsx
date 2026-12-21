@@ -28,7 +28,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
         <p className="text-sm">{t("usageAuto")}</p>
         <p className="text-sm text-muted">{t("usageHelp")}</p>
         <input type="file" name="file" accept=".csv,text/csv" required className="text-sm" />
-        <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("upload")}</button>
+        <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("upload")}</button>
       </SaveForm>
       <section className="max-w-[640px] rounded-[14px] border border-line bg-white p-5">
         <h2 className="mb-2 text-base font-bold">{t("latest")}</h2>

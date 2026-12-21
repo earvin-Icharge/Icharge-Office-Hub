@@ -52,7 +52,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           )}
           {(viewer.level === "leader" || viewer.finance || viewer.headOf.includes("ops")) && <Link href="/clients/usage" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("usage")}</Link>}
           {(viewer.level === "leader" || viewer.finance) && <Link href="/clients/payouts" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("payouts")}</Link>}
-          {(viewer.level === "leader" || bdHead || inBd(viewer)) && <Link href="/clients/new" className="inline-flex h-11 items-center rounded-[10px] bg-charge px-[18px] text-sm font-semibold text-forest">{t("newClient")}</Link>}
+          {(viewer.level === "leader" || bdHead || inBd(viewer)) && <Link href="/clients/new" className="inline-flex h-11 items-center rounded-[10px] bg-button px-[18px] text-sm font-semibold text-white">{t("newClient")}</Link>}
         </div>
       </div>
       <Flash ok={sp.ok && t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`) : null} />

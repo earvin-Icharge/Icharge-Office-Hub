@@ -126,7 +126,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[26px] font-bold min-[700px]:text-[30px]">{t("title")}</h1>
-        <Link href="/tasks/new" className="inline-flex h-11 items-center rounded-[10px] bg-charge px-[18px] text-sm font-semibold text-forest">{t("newTask")}</Link>
+        <Link href="/tasks/new" className="inline-flex h-11 items-center rounded-[10px] bg-button px-[18px] text-sm font-semibold text-white">{t("newTask")}</Link>
       </div>
       <Flash ok={sp.ok ? (t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`) : sp.ok) : null} error={sp.error} />
       <section className="overflow-hidden rounded-[14px] border border-line bg-white">
@@ -182,7 +182,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             )}
           </FilterFold>
           <div className="flex flex-wrap items-center gap-2.5">
-            <button data-task-apply className="h-11 rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("list.apply")}</button>
+            <button data-task-apply className="h-11 rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("list.apply")}</button>
             {(narrowed || sort !== "") && <Link href={`/tasks?tab=${tab}`} data-task-clear className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("list.clear")}</Link>}
             <span data-task-count data-n={matching} data-total={total} className="ml-auto text-[13px] font-semibold text-ink-2">
               {narrowed ? t("list.countOf", { n: matching, total }) : t("list.count", { n: total })}

@@ -33,7 +33,7 @@ export default async function PendingPage() {
       <>
         <h1 className="font-display text-2xl font-bold">{t("pendingRequest.noRequestTitle")}</h1>
         <p className="text-sm leading-relaxed text-ink-2">{t.rich("pendingRequest.noRequestBody", { email: user.email ?? "", b: (c) => <b>{c}</b> })}</p>
-        <Link href="/welcome" className="inline-flex h-12 items-center rounded-xl bg-charge px-6 text-base font-bold text-forest">{t("pendingRequest.fillForm")}</Link>
+        <Link href="/welcome" className="inline-flex h-12 items-center rounded-xl bg-button px-6 text-base font-bold text-white">{t("pendingRequest.fillForm")}</Link>
       </>
     );
   } else if (req.status === "declined") {
@@ -41,7 +41,7 @@ export default async function PendingPage() {
       <>
         <h1 className="font-display text-2xl font-bold">{t("pendingRequest.declinedTitle")}</h1>
         <p className="text-sm leading-relaxed text-ink-2">{t("pendingRequest.declinedBody", { reason: req.decline_reason ?? "—" })}</p>
-        <Link href="/welcome" className="inline-flex h-12 items-center rounded-xl bg-charge px-6 text-base font-bold text-forest">{t("pendingRequest.newRequest")}</Link>
+        <Link href="/welcome" className="inline-flex h-12 items-center rounded-xl bg-button px-6 text-base font-bold text-white">{t("pendingRequest.newRequest")}</Link>
       </>
     );
   } else {

@@ -41,7 +41,7 @@ export default async function IssuesPage({ searchParams }: { searchParams: Promi
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/issues/report" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("weekly")}</Link>
           {viewer.level === "leader" && <Link href="/issues/types" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("types")}</Link>}
-          <Link href="/issues/new" className="inline-flex h-11 items-center rounded-[10px] bg-charge px-[18px] text-sm font-semibold text-forest">{t("report")}</Link>
+          <Link href="/issues/new" className="inline-flex h-11 items-center rounded-[10px] bg-button px-[18px] text-sm font-semibold text-white">{t("report")}</Link>
         </div>
       </div>
       <Flash ok={sp.ok && t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`) : null} />

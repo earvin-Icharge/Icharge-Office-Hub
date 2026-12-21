@@ -45,7 +45,7 @@ async function TargetRows({ story }: { story: RentalStory }) {
 /** The story in a few sentences, with a one-word verdict. */
 export async function StoryCard({ story, children }: { story: RentalStory; children?: React.ReactNode }) {
   const t = await getTranslations("dash.s");
-  const chip = story.trend === "up" ? "bg-charge text-forest" : story.trend === "down" ? "bg-danger-soft text-danger" : "bg-white text-muted ring-1 ring-line";
+  const chip = story.trend === "up" ? "bg-button text-white" : story.trend === "down" ? "bg-danger-soft text-danger" : "bg-white text-muted ring-1 ring-line";
   return (
     <section data-story aria-label={t("story")} className="flex flex-col gap-3 rounded-[14px] border border-charge-line bg-gradient-to-br from-charge-soft to-white p-[18px]">
       <div className="flex flex-wrap items-center gap-2">

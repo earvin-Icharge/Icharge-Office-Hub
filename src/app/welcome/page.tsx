@@ -58,7 +58,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         </div>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#2F6B0A]" />
           <span>{tp("consentWelcome")} — <a href="/privacy?view=1" target="_blank" className="font-semibold text-leaf underline">{tp("title")}</a></span></label>
-        <button type="submit" className="mt-1 h-12 rounded-xl bg-charge text-base font-bold text-forest">{t("submit")}</button>
+        <button type="submit" className="mt-1 h-12 rounded-xl bg-button text-base font-bold text-white">{t("submit")}</button>
       </SaveForm>
     </div>
   );

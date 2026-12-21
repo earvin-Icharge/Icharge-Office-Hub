@@ -31,13 +31,13 @@ export function SideNav({ items, sections, big = false }: { items: SideNavItem[]
                   href={i.href}
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-2.5 rounded-lg px-3 ${big ? "py-3 text-base" : "py-2.5 text-sm"} ${
-                    active ? "bg-charge font-semibold text-forest" : "text-mist hover:bg-forest-2"
+                    active ? "bg-button font-semibold text-white" : "text-mist hover:bg-forest-2"
                   }`}
                 >
                   <NavIcon name={i.icon} />
                   {i.label}
                   {!!i.badge && (
-                    <span className="ml-auto min-w-5 rounded-[10px] bg-charge px-[7px] py-px text-center text-[11px] font-bold text-forest">
+                    <span className="ml-auto min-w-5 rounded-[10px] bg-button px-[7px] py-px text-center text-[11px] font-bold text-white">
                       {i.badge}
                     </span>
                   )}

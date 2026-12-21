@@ -60,7 +60,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         {a.flags.map((f) => <Pill key={f} tone="bad">{t.has(`flags.${f}`) ? t(`flags.${f}`) : f}</Pill>)}
         {a.corrected && <Pill>{t("corrected")}</Pill>}
         {opts.hr && <form action={openProof}><input type="hidden" name="id" value={a.id} /><button className="h-8 rounded-lg border border-field bg-white px-2.5 text-xs font-semibold">{t("viewProof")}</button></form>}
-        {opts.hr && !a.reviewed_at && a.flags.length > 0 && <SaveForm action={reviewAttendance}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="tab" value={sp.tab ?? "flags"} /><button className="h-8 rounded-lg bg-charge px-2.5 text-xs font-bold text-forest">{t("review")}</button></SaveForm>}
+        {opts.hr && !a.reviewed_at && a.flags.length > 0 && <SaveForm action={reviewAttendance}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="tab" value={sp.tab ?? "flags"} /><button className="h-8 rounded-lg bg-button px-2.5 text-xs font-bold text-white">{t("review")}</button></SaveForm>}
         {opts.hr && (
           <details className="w-full"><summary className="cursor-pointer text-xs font-semibold text-leaf">{t("correct")}</summary>
             <SaveForm action={correctAttendance} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-4"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="tab" value={sp.tab ?? "all"} /><input type="hidden" name="month" value={month} />

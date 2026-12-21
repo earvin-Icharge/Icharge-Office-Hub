@@ -12,7 +12,7 @@ export function TaskTabs({ tabs, panels, initial = "today" }: { tabs: { key: str
           <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)}
             className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] ${tab === t.key ? "bg-forest font-semibold text-white" : "border border-[#D5DCCB] bg-white font-medium text-forest"}`}>
             {t.label}
-            <span className={`rounded-full px-1.5 text-[11px] ${tab === t.key ? "bg-charge text-forest" : "bg-company-soft"}`}>{t.count}</span>
+            <span className={`rounded-full px-1.5 text-[11px] ${tab === t.key ? "bg-button text-white" : "bg-company-soft"}`}>{t.count}</span>
           </button>
         ))}
       </div>

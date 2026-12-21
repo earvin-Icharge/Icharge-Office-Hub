@@ -38,7 +38,7 @@ export default async function IssueTypesPage({ searchParams }: { searchParams: P
       <label className={label}>{tb("label")}<select name="business" defaultValue={x.business ?? "icharge"} className={field}><option value="icharge">{tb("icharge")}</option><option value="iscreen">{tb("iscreen")}</option><option value="company">{tb("company")}</option></select></label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_finance" defaultChecked={!!x.is_finance} className="h-4 w-4 accent-[#2F6B0A]" />{t("isFinance")}</label>
       {x.id && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={x.active !== false} className="h-4 w-4 accent-[#2F6B0A]" />{t("active")}</label>}
-      <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{x.id ? t("save") : t("addType")}</button>
+      <button className="h-10 w-fit rounded-[10px] bg-button px-4 text-sm font-bold text-white">{x.id ? t("save") : t("addType")}</button>
     </SaveForm>
   );
   return (

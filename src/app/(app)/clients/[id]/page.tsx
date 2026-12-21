@@ -76,7 +76,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           <option value="">—</option>{["gross_rental_sales", "gross_operating_profit", "ad_contract_first_3_months"].map((b) => <option key={b} value={b}>{t(`bases.${b}`)}</option>)}</select></label>
         <label className={lab}>{kind === "client_price" ? t("termText") : t("payout")}<input name={kind === "client_price" ? "term_text" : "payout_timing"} className={field} /></label>
         <label className={`${lab} sm:col-span-2`}>{t("reason")}<input name="reason" className={field} /></label>
-        <button className={`${btn} bg-charge font-bold text-forest`}>{t("save")}</button>
+        <button className={`${btn} bg-button font-bold text-white`}>{t("save")}</button>
       </SaveForm>
     </details>
   );
@@ -109,7 +109,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 <span className="text-xs text-muted">{t("approvedBy")}</span>
                 {canDecide && x.set_by !== viewer.id && (
                   <SaveForm action={decideTerm} className="flex gap-2"><input type="hidden" name="client_id" value={id} /><input type="hidden" name="term_id" value={x.id} />
-                    <button name="decision" value="approve" className={`${btn} bg-charge font-bold text-forest`}>{t("approve")}</button>
+                    <button name="decision" value="approve" className={`${btn} bg-button font-bold text-white`}>{t("approve")}</button>
                     <button name="decision" value="reject" className={`${btn} border border-[#FCA5A5] bg-white text-danger`}>{t("reject")}</button></SaveForm>
                 )}
               </div>
@@ -143,7 +143,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 <div className="flex flex-wrap gap-2">
                   <input type="date" name="noted_on" aria-label="Date" className={field} />
                   <select name="tag" aria-label={t("tag")} className={field}><option value="">{t("tag")}…</option>{["asked", "offered", "agreed", "changed"].map((x) => <option key={x} value={x}>{t(`tags.${x}`)}</option>)}</select>
-                  <button className={`${btn} bg-charge font-bold text-forest`}>{t("addNote")}</button>
+                  <button className={`${btn} bg-button font-bold text-white`}>{t("addNote")}</button>
                 </div>
                 <p className="text-xs text-muted">{t("editHelp")}</p>
               </SaveForm>
@@ -184,7 +184,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                   <label className={lab}>{t("amountBox")}<input type="number" name="amount" inputMode="decimal" step="0.01" min="0" className={field} /></label>
                   <label className={lab}>{t("special")}<textarea name="special_terms" rows={2} className="rounded-[10px] border border-field px-3 py-2 text-sm" /></label>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="auto_renew" className="h-4 w-4 accent-[#2F6B0A]" />{t("autoRenew")}</label>
-                  <button className={`${btn} bg-charge font-bold text-forest`}>{t("addContract")}</button></SaveForm></details>
+                  <button className={`${btn} bg-button font-bold text-white`}>{t("addContract")}</button></SaveForm></details>
             )}
           </section>
           <section className={card}>

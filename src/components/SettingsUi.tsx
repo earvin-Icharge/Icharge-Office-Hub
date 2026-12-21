@@ -54,7 +54,7 @@ export function Switch({ name, on, label }: { name: string; on: boolean; label: 
 }
 
 export function SaveButton({ label }: { label: string }) {
-  return <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{label}</button>;
+  return <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{label}</button>;
 }
 
 /** A text box that wraps long text onto more lines instead of cutting it (for names and short texts). Enter is turned into a space when saved. */

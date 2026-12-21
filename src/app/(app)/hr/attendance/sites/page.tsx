@@ -33,7 +33,7 @@ export default async function SitesPage({ searchParams }: { searchParams: Promis
       <input name="lng" type="number" step="any" required defaultValue={x.lng ?? ""} placeholder={t("lng")} aria-label={t("lng")} className={field} />
       <input name="radius_m" type="number" defaultValue={x.radius_m ?? 200} aria-label={t("radius")} title={t("radius")} className={field} />
       {x.id && <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="active" defaultChecked={x.active} className="h-4 w-4 accent-[#2F6B0A]" />Active</label>}
-      <button className="h-10 rounded-[10px] bg-charge px-3 text-sm font-bold text-forest">{x.id ? t("save") : t("addSite")}</button>
+      <button className="h-10 rounded-[10px] bg-button px-3 text-sm font-bold text-white">{x.id ? t("save") : t("addSite")}</button>
     </SaveForm>
   );
   return (
@@ -48,7 +48,7 @@ export default async function SitesPage({ searchParams }: { searchParams: Promis
           <input name="lat" type="number" step="any" required defaultValue={pin.lat ?? ""} placeholder={t("lat")} aria-label={t("lat")} className={field} />
           <input name="lng" type="number" step="any" required defaultValue={pin.lng ?? ""} placeholder={t("lng")} aria-label={t("lng")} className={field} />
           <input name="radius_m" type="number" defaultValue={radius} aria-label={t("radius")} title={t("radius")} className={field} />
-          <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("save")}</button>
+          <button className="h-10 w-fit rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("save")}</button>
         </SaveForm>
       )}
       <section className="flex max-w-[860px] flex-col gap-2 rounded-[14px] border border-line bg-white p-[18px]">

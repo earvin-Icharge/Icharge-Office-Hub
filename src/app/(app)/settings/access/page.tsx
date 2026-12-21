@@ -91,7 +91,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
           <Link key={k} href={`/settings/access?tab=${k}`} aria-current={tab === k ? "page" : undefined}
             className={`inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold ${tab === k ? "bg-forest text-white" : "border border-[#D5DCCB] bg-white text-forest"}`}>
             {tabLabel[k]}
-            <span className={`rounded-full px-1.5 text-[11px] ${tab === k ? "bg-charge text-forest" : "bg-company-soft"}`}>{counts[k]}</span>
+            <span className={`rounded-full px-1.5 text-[11px] ${tab === k ? "bg-button text-white" : "bg-company-soft"}`}>{counts[k]}</span>
           </Link>
         ))}
       </nav>

@@ -97,7 +97,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                     </div>
                     <DayChips name="shift_days" days={(rec?.shift_days ?? [1, 2, 3, 4, 5]).map(Number)} labels={dayLabels} />
                   </fieldset>
-                  <button className={`${btn} bg-charge font-bold text-forest`}>{t("save")}</button>
+                  <button className={`${btn} bg-button font-bold text-white`}>{t("save")}</button>
                 </SaveForm>
               ) : (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
@@ -131,7 +131,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                   <label className={`${lab} sm:col-span-2`}>{t("f.wfh")}<input name="wfh_address" defaultValue={priv?.wfh_address ?? ""} className={field} /></label>
                   <label className={lab}>{t("f.lat")}<input name="wfh_lat" type="number" step="any" defaultValue={priv?.wfh_lat ?? ""} className={field} /></label>
                   <label className={lab}>{t("f.lng")}<input name="wfh_lng" type="number" step="any" defaultValue={priv?.wfh_lng ?? ""} className={field} /></label>
-                  <button className={`${btn} bg-charge font-bold text-forest`}>{t("save")}</button>
+                  <button className={`${btn} bg-button font-bold text-white`}>{t("save")}</button>
                 </SaveForm>
               ) : (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
@@ -143,7 +143,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
               {showPrivate && priv?.wfh_pending && canEdit && (
                 <SaveForm action={decideWfh} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#FCD34D] bg-[#FFFBEB] p-3 text-sm">
                   <input type="hidden" name="id" value={id} />{t("wfhPending", { address: priv.wfh_pending.address })}
-                  <button name="decision" value="approve" className={`${btn} bg-charge font-bold text-forest`}>{t("approve")}</button>
+                  <button name="decision" value="approve" className={`${btn} bg-button font-bold text-white`}>{t("approve")}</button>
                   <button name="decision" value="reject" className={`${btn} border border-field bg-white`}>{t("reject")}</button>
                 </SaveForm>
               )}

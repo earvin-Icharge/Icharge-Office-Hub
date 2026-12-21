@@ -106,7 +106,7 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
           {(viewer.finance || lead || viewer.level === "leader") && <Link href="/cs/refunds" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("refunds")}</Link>}
           {(lead || viewer.level === "leader") && <Link href="/cs/quality" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("quality")}</Link>}
           {(lead || viewer.level === "leader") && <Link href="/cs/settings" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("settings")}</Link>}
-          {csPerson && <Link href="/cs/new" className="inline-flex h-11 items-center rounded-[10px] bg-charge px-[18px] text-sm font-semibold text-forest">{t("newCase")}</Link>}
+          {csPerson && <Link href="/cs/new" className="inline-flex h-11 items-center rounded-[10px] bg-button px-[18px] text-sm font-semibold text-white">{t("newCase")}</Link>}
         </div>
       </div>
       <Flash ok={sp.ok && t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`, { dept }) : null} />
@@ -146,7 +146,7 @@ export default async function CsPage({ searchParams }: { searchParams: Promise<{
           )}
           <div className="flex flex-wrap items-center gap-2 min-[1100px]:pt-[22px]">
             <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" name="due" value="overdue" defaultChecked={overdueOnly} className="h-5 w-5 accent-[#3F6212]" />{t("v.overdueOnly")}</label>
-            <button data-cs-search className="h-11 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("v.search")}</button>
+            <button data-cs-search className="h-11 rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("v.search")}</button>
             {filtered && <Link href={href({ q: undefined, type: undefined, who: undefined, due: undefined })} data-cs-clear className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("v.clear")}</Link>}
           </div>
         </form>

@@ -34,7 +34,7 @@ export async function ClientForm({ client, canChangeOwner, canSetKey }: { client
       {canSetKey
         ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_key_account" defaultChecked={!!c.is_key_account} className="h-4 w-4 accent-[#2F6B0A]" />{t("f.key")}</label>
         : <p className="text-xs text-muted">{c.is_key_account ? t("f.keyYes") : t("f.keyLeader")}</p>}
-      <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{c.id ? t("save") : t("create")}</button>
+      <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{c.id ? t("save") : t("create")}</button>
     </SaveForm>
   );
 }

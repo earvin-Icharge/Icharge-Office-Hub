@@ -96,7 +96,7 @@ export function PushToggle() {
       {(state === "off" || state === "on") && (
         <div className="flex flex-wrap items-center gap-2">
           {state === "off" ? (
-            <button type="button" disabled={pending} onClick={turnOn} className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("turnOn")}</button>
+            <button type="button" disabled={pending} onClick={turnOn} className="h-10 rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("turnOn")}</button>
           ) : (
             <>
               <span className="rounded-full bg-charge-soft px-2.5 py-0.5 text-xs font-bold text-leaf">{t("on")}</span>
@@ -128,7 +128,7 @@ export function InstallApp() {
   if (installed) return <p className="text-sm text-leaf">{t("installed")}</p>;
   return (
     <div className="flex flex-col gap-2">
-      {evt && <button type="button" onClick={async () => { await evt.prompt(); setEvt(null); }} className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("button")}</button>}
+      {evt && <button type="button" onClick={async () => { await evt.prompt(); setEvt(null); }} className="h-10 w-fit rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("button")}</button>}
       <p className="text-sm text-muted">{t("iphone")}</p>
       <p className="text-sm text-muted">{t("android")}</p>
       <Link href="/download" className="text-sm font-semibold text-leaf underline">{t("androidApp")}</Link>

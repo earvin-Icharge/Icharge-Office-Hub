@@ -36,7 +36,7 @@ export default async function NewIssuePage({ searchParams }: { searchParams: Pro
           <label className={label}>{t("f.amount")}<input name="amount" type="number" min="0" step="0.01" className={field} /></label>
         </div>
         <label className={label}>{t("f.notes")}<textarea name="notes" rows={3} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
-        <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("send")}</button>
+        <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("send")}</button>
       </SaveForm>
     </>
   );

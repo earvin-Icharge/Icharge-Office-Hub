@@ -23,7 +23,7 @@ export function QuickPrompt() {
         <span className="text-sm text-ink-2">{t("promptBody")}</span>
       </div>
       <div className="flex gap-2">
-        <Link href="/profile#quick" className="inline-flex h-10 items-center rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("promptSetUp")}</Link>
+        <Link href="/profile#quick" className="inline-flex h-10 items-center rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("promptSetUp")}</Link>
         <button type="button" onClick={() => { try { localStorage.setItem(KEY, "1"); } catch {} setShow(false); }} className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{t("promptSkip")}</button>
       </div>
     </section>

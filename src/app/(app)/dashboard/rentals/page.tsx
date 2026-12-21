@@ -52,7 +52,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
         {back}
         <h1 className="font-display text-[26px] font-bold min-[700px]:text-[30px]">{t("title")}</h1>
         <p className="text-sm text-muted">{td("rent.none")}</p>
-        <Link href="/dashboard/metrics" className="inline-flex min-h-11 w-fit items-center rounded-[10px] bg-charge px-5 py-2 text-sm font-bold text-forest">{t("goUpload")}</Link>
+        <Link href="/dashboard/metrics" className="inline-flex min-h-11 w-fit items-center rounded-[10px] bg-button px-5 py-2 text-sm font-bold text-white">{t("goUpload")}</Link>
       </>
     );
   }
@@ -196,7 +196,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
                   <PickOne name="to" label={ts("pickTopLabel")} options={people} empty={ts("pickPerson")} required compact />
                 </span>
               )}
-              <button className="min-h-11 w-fit rounded-[10px] bg-charge px-4 py-2 text-left text-sm font-bold text-forest">{ts(topNeedsPick ? "sendTopPick" : "sendTop", { n: nextTop.length })}</button>
+              <button className="min-h-11 w-fit rounded-[10px] bg-button px-4 py-2 text-left text-sm font-bold text-white">{ts(topNeedsPick ? "sendTopPick" : "sendTop", { n: nextTop.length })}</button>
               <span className="text-xs text-muted">{ts("sendHelp", { days: QUIET_CHECK_DAYS })}</span>
             </SaveForm>
           )}

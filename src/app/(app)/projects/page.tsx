@@ -74,7 +74,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               <Link key={v} href={`/projects?view=${v}`} aria-current={view === v ? "page" : undefined} className={`inline-flex h-[34px] items-center rounded-full px-3.5 text-[13px] font-bold ${view === v ? "bg-forest text-white" : "text-ink-2"}`}>{t(v)}</Link>
             ))}
           </nav>
-          <Link href="/projects/new" className="inline-flex h-11 items-center rounded-[10px] bg-charge px-[18px] text-sm font-semibold text-forest">{t("newProject")}</Link>
+          <Link href="/projects/new" className="inline-flex h-11 items-center rounded-[10px] bg-button px-[18px] text-sm font-semibold text-white">{t("newProject")}</Link>
         </div>
       </div>
       <Flash ok={sp.ok ? (t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`) : null) : null} error={sp.error} />

@@ -104,7 +104,7 @@ export function QuickSignIn({ hasPasskey, hasPin }: { hasPasskey: boolean; hasPi
         <span className="flex items-center gap-2">
           {status(hasPasskey)}
           {canPasskey === false ? <span className="text-xs text-muted">{phone && phoneState === "not-enrolled" ? t("notEnrolled") : t("notAvailable")}</span>
-            : <button type="button" disabled={pending || canPasskey === null} onClick={addPasskey} className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest disabled:opacity-60">{hasPasskey ? t("change") : t("setUp")}</button>}
+            : <button type="button" disabled={pending || canPasskey === null} onClick={addPasskey} className="h-10 rounded-[10px] bg-button px-4 text-sm font-bold text-white disabled:opacity-60">{hasPasskey ? t("change") : t("setUp")}</button>}
         </span>
       </div>
 
@@ -123,7 +123,7 @@ export function QuickSignIn({ hasPasskey, hasPin }: { hasPasskey: boolean; hasPi
               <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={pin} onChange={(e) => setPinValue(e.target.value.replace(/\D/g, "").slice(0, 6))} className={pinInput} /></label>
             <label className="flex flex-col gap-1 text-xs font-semibold">{t("confirmPin")}
               <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={confirm} onChange={(e) => setConfirm(e.target.value.replace(/\D/g, "").slice(0, 6))} className={pinInput} /></label>
-            <button type="submit" disabled={pending} className="h-12 rounded-xl bg-charge px-5 text-sm font-bold text-forest">{t("savePin")}</button>
+            <button type="submit" disabled={pending} className="h-12 rounded-xl bg-button px-5 text-sm font-bold text-white">{t("savePin")}</button>
           </form>
         )}
       </div>

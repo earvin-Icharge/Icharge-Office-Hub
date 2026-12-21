@@ -21,7 +21,7 @@ import { SaveForm } from "@/components/SaveForm";
 export const metadata = { title: "Task" };
 const card = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
 const btn = "h-10 rounded-[10px] px-4 text-sm font-semibold";
-const primary = `${btn} bg-charge font-bold text-forest`;
+const primary = `${btn} bg-button font-bold text-white`;
 const plain = `${btn} border border-field bg-white`;
 const danger = `${btn} border border-[#FCA5A5] bg-white text-danger`;
 const field = "h-10 rounded-[10px] border border-field bg-white px-3 text-sm min-w-0";
@@ -179,7 +179,7 @@ export default async function TaskPage({ params, searchParams }: { params: Promi
                 <li key={c.id}>
                   <SaveForm action={toggleChecklist} className="flex items-center gap-2">
                     <input type="hidden" name="id" value={task.id} /><input type="hidden" name="item" value={c.id} /><input type="hidden" name="done" value={c.done ? "0" : "1"} />
-                    <button aria-pressed={c.done} className={`flex h-6 w-6 items-center justify-center rounded-md border ${c.done ? "border-leaf bg-charge text-forest" : "border-field bg-white"}`}>{c.done ? "✓" : ""}</button>
+                    <button aria-pressed={c.done} className={`flex h-6 w-6 items-center justify-center rounded-md border ${c.done ? "border-leaf bg-button text-white" : "border-field bg-white"}`}>{c.done ? "✓" : ""}</button>
                     <span className={`text-sm ${c.done ? "text-muted line-through" : ""}`}>{c.text}</span>
                   </SaveForm>
                 </li>

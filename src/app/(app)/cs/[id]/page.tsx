@@ -50,7 +50,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
   const fixDue = new Date(new Date(c.created_at).getTime() + (ty?.fix_minutes ?? 1440) * 60000).toISOString();
   const statusBtn = (status: string, text: string, primary = false) => (
     <SaveForm action={setCaseStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status} />
-      <button className={`${btn} ${primary ? "bg-charge font-bold text-forest" : "border border-field bg-white"}`}>{text}</button></SaveForm>
+      <button className={`${btn} ${primary ? "bg-button font-bold text-white" : "border border-field bg-white"}`}>{text}</button></SaveForm>
   );
   return (
     <>
@@ -82,7 +82,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
               {canWork ? <QuickReplyBox key={myLatest} replies={replies ?? []} placeholder={t("reply")} quickLabel={t("quick")} />
                 : <textarea name="text" required rows={2} aria-label={t("addNote")} className="rounded-[10px] border border-field px-3 py-2 text-sm" />}
               <div className="flex flex-wrap gap-2">
-                {canWork && <button name="kind" value="reply" className={`${btn} bg-charge font-bold text-forest`}>{t("sendReply")}</button>}
+                {canWork && <button name="kind" value="reply" className={`${btn} bg-button font-bold text-white`}>{t("sendReply")}</button>}
                 {canWork && <button name="kind" value="customer" className={`${btn} border border-field bg-white`}>{t("addCustomer")}</button>}
                 <button name="kind" value="note" className={`${btn} border border-field bg-white`}>{t("addNote")}</button>
               </div>
@@ -102,7 +102,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
                     <SaveForm action={requestRefund} className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="id" value={id} />
                       <label className="flex flex-col gap-1 text-xs font-semibold">{t("f.amount")}<input name="amount" type="number" min="1" step="0.01" required defaultValue={c.amount ?? ""} className={field} /></label>
                       <label className="flex flex-col gap-1 text-xs font-semibold">{t("method")}<input name="method" required placeholder="GCash / Maya / card" className={field} /></label>
-                      <button className={`${btn} bg-charge font-bold text-forest`}>{t("requestRefund")}</button></SaveForm></details>
+                      <button className={`${btn} bg-button font-bold text-white`}>{t("requestRefund")}</button></SaveForm></details>
                   {!c.issue_id && <SaveForm action={sendToOps}><input type="hidden" name="id" value={id} /><button className="min-h-10 rounded-[10px] border border-field bg-white px-4 py-2 text-left text-sm leading-snug font-semibold">{t("ops", { dept })}</button></SaveForm>}
                 </div>
               )}

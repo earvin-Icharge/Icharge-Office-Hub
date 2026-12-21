@@ -41,13 +41,13 @@ export default async function RefundsPage({ searchParams }: { searchParams: Prom
               <span className="text-sm"><b>#{r.case_ref ?? "—"}</b> · ₱{r.amount} · {r.payment_method} · {r.order_no ?? "—"} · <span className="text-muted">{format.dateTime(new Date(r.created_at), { day: "numeric", month: "short" })}</span> · <b>{r.status}</b>{r.reference_no ? ` · ${r.reference_no}` : ""}</span>
               {canAct && r.requested_by !== viewer.id && r.status === "requested" && (
                 <SaveForm action={decideRefund} className="flex gap-2"><input type="hidden" name="id" value={r.id} />
-                  <button name="decision" value="approve" className={`${btn} bg-charge font-bold text-forest`}>{t("approve")}</button>
+                  <button name="decision" value="approve" className={`${btn} bg-button font-bold text-white`}>{t("approve")}</button>
                   <button name="decision" value="reject" className={`${btn} border border-[#FCA5A5] bg-white text-danger`}>{t("reject")}</button></SaveForm>
               )}
               {canAct && r.requested_by !== viewer.id && r.status === "approved" && (
                 <SaveForm action={markPaid} data-paid-form className="flex w-full flex-wrap gap-2"><input type="hidden" name="id" value={r.id} />
                   <input name="reference" required minLength={3} aria-label={t("reference")} placeholder={t("reference")} className={`${field} max-w-sm flex-1 basis-52`} />
-                  <button className={`${btn} shrink-0 whitespace-nowrap bg-charge font-bold text-forest`}>{t("paid")}</button></SaveForm>
+                  <button className={`${btn} shrink-0 whitespace-nowrap bg-button font-bold text-white`}>{t("paid")}</button></SaveForm>
               )}
             </li>
           ))}

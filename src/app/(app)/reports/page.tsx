@@ -30,7 +30,7 @@ export default async function ReportsPage() {
         <label className={lab}>{t("person")}<select name="person" className={field}><option value="">{t("all")}</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label className={lab}>{t("from")}<input type="date" name="from" defaultValue={from} className={field} /></label>
         <label className={lab}>{t("to")}<input type="date" name="to" defaultValue={now} className={field} /></label>
-        <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("download")}</button>
+        <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("download")}</button>
       </form>
     </>
   );

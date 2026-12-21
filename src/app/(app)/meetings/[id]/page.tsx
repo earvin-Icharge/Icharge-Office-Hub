@@ -61,7 +61,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
               <label className="flex flex-col gap-1 text-xs font-semibold">{tt("f.business")}
                 <select name="business" required defaultValue={viewer.defaultBusiness === "all" ? "company" : viewer.defaultBusiness} className={field}>
                   <option value="icharge">{tb("icharge")}</option><option value="iscreen">{tb("iscreen")}</option><option value="company">{tb("company")}</option></select></label>
-              <button className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("addAction")}</button>
+              <button className="h-10 rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("addAction")}</button>
             </SaveForm>
           </section>
         </div>
@@ -69,7 +69,7 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
           <section className={card}>
             <h2 className="text-base font-bold">{t("f.attendees")}</h2>
             <p className="text-sm">{attendees.map(name).join(", ")}</p>
-            <SaveForm action={sendNotes}><input type="hidden" name="id" value={id} /><button className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("send")}</button></SaveForm>
+            <SaveForm action={sendNotes}><input type="hidden" name="id" value={id} /><button className="h-10 rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("send")}</button></SaveForm>
             {m.notes_sent_at && <p className="text-xs text-muted">{t("sentAt", { date: format.dateTime(new Date(m.notes_sent_at), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })}</p>}
           </section>
           <details className={card}>

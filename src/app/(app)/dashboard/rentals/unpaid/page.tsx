@@ -10,9 +10,9 @@ import { SaveForm } from "@/components/SaveForm";
 export const metadata = { title: "Waiting for payment" };
 const PER_PAGE = 50;
 const chip = "inline-flex min-h-11 items-center rounded-[10px] px-3 py-2 text-sm";
-const on = `${chip} bg-charge font-bold text-forest`;
+const on = `${chip} bg-button font-bold text-white`;
 const off = `${chip} border border-field bg-white font-semibold`;
-const MARK_TONE: Record<string, string> = { contacted: "bg-charge-soft text-leaf", promised: "bg-charge text-forest", no_answer: "bg-warn-soft text-warn", stopped: "bg-paper text-muted" };
+const MARK_TONE: Record<string, string> = { contacted: "bg-charge-soft text-leaf", promised: "bg-button text-white", no_answer: "bg-warn-soft text-warn", stopped: "bg-paper text-muted" };
 
 /**
  * Orders waiting for payment: the follow-up list (version 1.0.12). Leaders only, by the owner's choice of 10 Dec 2026.
@@ -87,7 +87,7 @@ export default async function UnpaidPage({ searchParams }: { searchParams: Promi
                   ))}
                 </fieldset>
                 <label className="flex flex-col gap-1 text-xs font-semibold">{t("note")}<input name="note" maxLength={500} defaultValue={o.note ?? ""} className="h-11 min-w-0 rounded-[10px] border border-field px-3 text-[15px] font-normal" /></label>
-                <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("save")}</button>
+                <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("save")}</button>
               </SaveForm>
             </details>
           </li>

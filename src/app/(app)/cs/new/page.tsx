@@ -39,7 +39,7 @@ export default async function NewCasePage({ searchParams }: { searchParams: Prom
           {(lead || viewer.level === "leader") && <label className={label}>{t("f.owner")}<select name="owner_id" defaultValue={viewer.id} className={field}>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
         </div>
         <label className={label}>{t("f.message")}<textarea name="message" rows={3} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
-        <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("create")}</button>
+        <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("create")}</button>
       </SaveForm>
     </>
   );

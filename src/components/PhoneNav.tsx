@@ -26,7 +26,7 @@ export function PhoneNav({ left, right, timeIn, label }: { left: Item[]; right: 
       className="fixed inset-x-0 bottom-0 z-10 flex items-end justify-around gap-1 border-t border-forest-line bg-forest px-2 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] min-[700px]:hidden">
       {left.map(link)}
       <Link href={timeIn.href} className="flex min-w-16 flex-col items-center gap-[3px] text-[11px] font-bold text-charge">
-        <span className="-mt-[30px] flex h-14 w-14 items-center justify-center rounded-full border-4 border-forest bg-charge text-forest">
+        <span className="-mt-[30px] flex h-14 w-14 items-center justify-center rounded-full border-4 border-forest bg-button text-white">
           <Zap aria-hidden size={26} fill="currentColor" strokeWidth={0} />
         </span>
         {timeIn.label}

@@ -156,7 +156,7 @@ export function ClockPanel({ mode: initialMode, sites, timedIn, selfieRequired }
           ) : camOn ? (
             <div className="flex flex-col gap-2">
               <video ref={video} playsInline muted className="aspect-[3/4] w-full max-w-[320px] rounded-xl bg-forest object-cover [transform:scaleX(-1)]" />
-              <button type="button" onClick={capture} className={`${btn} w-fit bg-charge font-bold text-forest`}>{t("capture")}</button>
+              <button type="button" onClick={capture} className={`${btn} w-fit bg-button font-bold text-white`}>{t("capture")}</button>
             </div>
           ) : (
             <button type="button" onClick={startCamera} className={`${btn} inline-flex w-fit items-center gap-2 border border-field bg-white`}><Camera aria-hidden size={18} />{t("startCamera")}</button>
@@ -166,7 +166,7 @@ export function ClockPanel({ mode: initialMode, sites, timedIn, selfieRequired }
       )}
 
       <label className="flex flex-col gap-1 text-xs font-semibold">{t("reason")}<input value={reason} onChange={(e) => setReason(e.target.value)} className="h-11 rounded-[10px] border border-field px-3 text-sm" /></label>
-      <button type="button" disabled={!ready || busy} onClick={submit} className="h-14 rounded-2xl bg-charge text-lg font-bold text-forest disabled:opacity-50">
+      <button type="button" disabled={!ready || busy} onClick={submit} className="h-14 rounded-2xl bg-button text-lg font-bold text-white disabled:opacity-50">
         {busy ? t("saving") : out ? t("confirmOut") : t("confirm")}
       </button>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-[10px] px-3 py-2.5 text-sm font-semibold ${msg.ok ? "bg-charge-soft" : "bg-danger-soft text-danger"}`}>{msg.text}</p>}

@@ -17,7 +17,7 @@ export default async function OfflinePage() {
         <p className="text-sm text-ink-2">{t("body")}</p>
         {/* A full page load on purpose: the app may need fresh files after being offline. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/today" className="inline-flex h-12 items-center rounded-xl bg-charge px-6 text-base font-bold text-forest">{t("retry")}</a>
+        <a href="/today" className="inline-flex h-12 items-center rounded-xl bg-button px-6 text-base font-bold text-white">{t("retry")}</a>
       </div>
     </div>
   );

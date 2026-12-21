@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { SaveForm } from "@/components/SaveForm";
 
 export const fieldCls = "h-10 rounded-[10px] border border-field bg-white px-2.5 text-sm min-w-0";
-export const btnPrimary = "h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest";
+export const btnPrimary = "h-10 rounded-[10px] bg-button px-4 text-sm font-bold text-white";
 export const btnPlain = "h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold";
 export const btnDanger = "h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger";
 

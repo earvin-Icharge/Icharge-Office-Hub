@@ -80,7 +80,7 @@ export function UnlockForm({ name, email, hasPasskey, hasPin, phoneKey = false }
           <input id="oh-pin" type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={pin}
             onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
             className="h-14 rounded-xl border border-field text-center text-[28px] tracking-[12px]" placeholder="••••••" />
-          <button type="submit" disabled={pending || pin.length !== 6} className="h-12 rounded-xl bg-charge text-base font-bold text-forest disabled:opacity-60">{t("unlock")}</button>
+          <button type="submit" disabled={pending || pin.length !== 6} className="h-12 rounded-xl bg-button text-base font-bold text-white disabled:opacity-60">{t("unlock")}</button>
           {hasPasskey && <button type="button" onClick={() => setMode("finger")} className="text-sm font-semibold text-leaf">{t("useFingerprint")}</button>}
         </form>
       )}

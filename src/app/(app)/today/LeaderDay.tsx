@@ -41,7 +41,7 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
 
   // The story: one verdict, then a few sentences.
   const verdict = s.overdue > 0 || s.projects_late > 0 ? "act" : s.follow > 0 || s.projects_risk > 0 ? "watch" : "good";
-  const chip = { act: "bg-danger-soft text-danger", watch: "bg-warn-soft text-warn", good: "bg-charge text-forest" }[verdict];
+  const chip = { act: "bg-danger-soft text-danger", watch: "bg-warn-soft text-warn", good: "bg-button text-white" }[verdict];
   const parts = [
     s.overdue > 0 && t("pOverdue", { n: s.overdue }), s.stale > 0 && t("pStale", { n: s.stale, days }), s.waiting > 0 && t("pWaiting", { n: s.waiting }),
     count.accept > 0 && t("pAccept", { n: count.accept }), s.review > 0 && t("pReview", { n: s.review }),
@@ -83,7 +83,7 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
         <span className="text-xs text-muted [overflow-wrap:anywhere]">{tp("due", { date: dayTime(f.due_at) })}{f.reasons[0] !== "review" && ` · ${t("quietSince", { date: day(f.last_at) })}`}</span>
       </div>
       {f.can_approve && f.approval === "leader"
-        ? <Link href={`/tasks/${f.id}`} data-approve className="inline-flex min-h-11 items-center rounded-[10px] bg-charge px-3.5 py-2 text-sm font-bold text-forest [overflow-wrap:anywhere]">{t("approve")}</Link>
+        ? <Link href={`/tasks/${f.id}`} data-approve className="inline-flex min-h-11 items-center rounded-[10px] bg-button px-3.5 py-2 text-sm font-bold text-white [overflow-wrap:anywhere]">{t("approve")}</Link>
         : (f.ask || f.asked_at) && (
         <div className="flex min-w-0 flex-col items-start gap-1">
           {f.asked_today
@@ -181,9 +181,9 @@ export async function LeaderDayView({ business, sp }: { business: BusinessFilter
         <Flash ok={sp.nudged ? t("nudged", { name: sp.nudged }) : sp.again ? t("again", { name: sp.again }) : null} error={sp.error} />
         {d.follow.length > 0 && (
           <nav aria-label={t("filter")} className="flex flex-wrap gap-2">
-            <Link href="/today#follow" aria-current={why ? undefined : "true"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] ${why ? "border border-[#D5DCCB] bg-white font-medium text-forest" : "bg-forest font-semibold text-white"}`}>{t("f.all")}<span className={`rounded-full px-1.5 text-[11px] ${why ? "bg-company-soft" : "bg-charge text-forest"}`}>{d.follow.length}</span></Link>
+            <Link href="/today#follow" aria-current={why ? undefined : "true"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] ${why ? "border border-[#D5DCCB] bg-white font-medium text-forest" : "bg-forest font-semibold text-white"}`}>{t("f.all")}<span className={`rounded-full px-1.5 text-[11px] ${why ? "bg-company-soft" : "bg-button text-white"}`}>{d.follow.length}</span></Link>
             {FOLLOW_FILTERS.filter((k) => count[k] > 0).map((k) => (
-              <Link key={k} href={`/today?why=${k}#follow`} data-filter={k} aria-current={why === k ? "true" : undefined} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] ${why === k ? "bg-forest font-semibold text-white" : "border border-[#D5DCCB] bg-white font-medium text-forest"}`}>{t(`f.${k}`)}<span className={`rounded-full px-1.5 text-[11px] ${why === k ? "bg-charge text-forest" : "bg-company-soft"}`}>{count[k]}</span></Link>
+              <Link key={k} href={`/today?why=${k}#follow`} data-filter={k} aria-current={why === k ? "true" : undefined} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] ${why === k ? "bg-forest font-semibold text-white" : "border border-[#D5DCCB] bg-white font-medium text-forest"}`}>{t(`f.${k}`)}<span className={`rounded-full px-1.5 text-[11px] ${why === k ? "bg-button text-white" : "bg-company-soft"}`}>{count[k]}</span></Link>
             ))}
           </nav>
         )}

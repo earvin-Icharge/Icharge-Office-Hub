@@ -79,7 +79,7 @@ export default async function KioskModelsPage({ searchParams }: { searchParams: 
           <label className="flex min-w-0 flex-[1_1_220px] flex-col gap-1 text-xs font-semibold">{t("find")}
             <input name="q" defaultValue={q} maxLength={60} className="h-11 min-w-0 rounded-[10px] border border-field bg-white px-3 text-sm" />
           </label>
-          <button className={`${chip} bg-charge font-bold text-forest`}>{t("search")}</button>
+          <button className={`${chip} bg-button font-bold text-white`}>{t("search")}</button>
           {(kind || q) && <Link href="/dashboard/rentals/kiosks" className={`${chip} border border-field bg-white font-semibold`}>{t("clear")}</Link>}
         </form>
         <p className="text-sm font-semibold" data-kiosk-showing={`${shown.length}/${found.length}`}>

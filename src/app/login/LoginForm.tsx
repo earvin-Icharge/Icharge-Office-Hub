@@ -102,7 +102,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
           />
         </div>
         {errorBox}
-        <button type="submit" disabled={pending || !email} className="h-12 rounded-xl bg-charge text-base font-bold text-forest disabled:opacity-60">
+        <button type="submit" disabled={pending || !email} className="h-12 rounded-xl bg-button text-base font-bold text-white disabled:opacity-60">
           {pending ? t("sending") : t("sendCode")}
         </button>
       </form>
@@ -134,7 +134,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
       <p className="text-[13px] text-muted">
         {expiresIn > 0 ? t.rich("expiresIn", { time: mmss(expiresIn), tries, b: (c) => <b className="text-forest">{c}</b> }) : t("codeExpired")}
       </p>
-      <button type="submit" disabled={pending || code.length !== 6 || tries <= 0} className="h-12 rounded-xl bg-charge text-base font-bold text-forest disabled:opacity-60">
+      <button type="submit" disabled={pending || code.length !== 6 || tries <= 0} className="h-12 rounded-xl bg-button text-base font-bold text-white disabled:opacity-60">
         {pending ? t("verifying") : t("verify")}
       </button>
       <div className="flex flex-wrap justify-between gap-2 text-[13px]">

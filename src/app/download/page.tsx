@@ -22,7 +22,7 @@ export default async function DownloadPage() {
           </div>
         </div>
         <a href="/download/office-hub-2.2.apk" download="office-hub-2.2.apk"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-charge px-6 text-base font-bold text-forest">
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-button px-6 text-base font-bold text-white">
           <Download aria-hidden size={20} />
           {t("button")}
         </a>

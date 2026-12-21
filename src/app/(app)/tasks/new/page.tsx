@@ -72,7 +72,7 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
           <span className="text-xs text-muted">{t("f.needsApprovalHelp")}</span>
         </div>
         <div className="flex gap-2">
-          <button type="submit" className="h-11 rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("create")}</button>
+          <button type="submit" className="h-11 rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("create")}</button>
           <Link href="/tasks" className="inline-flex h-11 items-center rounded-[10px] border border-field bg-white px-5 text-sm font-semibold">{t("cancel")}</Link>
         </div>
       </SaveForm>

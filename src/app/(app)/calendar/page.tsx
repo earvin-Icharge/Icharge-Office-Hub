@@ -180,7 +180,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                     <input type="hidden" name="day" value={selected} /><input type="hidden" name="back" value={href(selected)} />
                     <input name="name" required placeholder={t("holidayName")} aria-label={t("holidayName")} className={inputCls} />
                     <select name="kind" aria-label={t("holidayKind")} className={inputCls}><option value="regular">{t("regular")}</option><option value="special">{t("special")}</option></select>
-                    <button className="h-11 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("add")}</button>
+                    <button className="h-11 w-fit rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("add")}</button>
                   </SaveForm>
                 </details>
               )

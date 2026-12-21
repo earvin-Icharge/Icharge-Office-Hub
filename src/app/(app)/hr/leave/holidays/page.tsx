@@ -67,7 +67,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
           <input type="date" name="day" required aria-label={t("holidayDate")} className={inputCls} />
           <input name="name" required placeholder={t("holidayName")} aria-label={t("holidayName")} className={inputCls} />
           <select name="kind" aria-label={t("holidayKind")} className={inputCls}><option value="regular">{t("regular")}</option><option value="special">{t("special")}</option></select>
-          <button className="h-11 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("add")}</button>
+          <button className="h-11 rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("add")}</button>
         </SaveForm>
       </section>
 

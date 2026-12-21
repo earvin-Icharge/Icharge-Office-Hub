@@ -9,7 +9,7 @@ type Value = "all" | "icharge" | "iscreen";
 
 const ON: Record<Value, string> = {
   all: "bg-forest text-white",
-  icharge: "bg-charge text-forest",
+  icharge: "bg-button text-white",
   iscreen: "bg-screen text-white",
 };
 

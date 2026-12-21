@@ -88,7 +88,7 @@ export function KioskListUpload() {
           <b>{picked.name}</b><br />{t("found", { n: picked.rows.length, withScreen: picked.withScreen, without: picked.withoutScreen })}
         </p>
       )}
-      {stage === "ready" && picked && <button type="button" onClick={send} data-kiosk-send className={`${btn} bg-charge text-forest`}>{t("uploadN", { n: picked.rows.length })}</button>}
+      {stage === "ready" && picked && <button type="button" onClick={send} data-kiosk-send className={`${btn} bg-button text-white`}>{t("uploadN", { n: picked.rows.length })}</button>}
       {stage === "saving" && picked && <p role="status" className="text-sm font-semibold">{t("saving", { n: picked.rows.length })}<br /><span className="text-xs font-normal text-muted">{tr("keepOpen")}</span></p>}
       {error && <p role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2.5 text-sm font-semibold text-danger">{error}</p>}
       {stage === "done" && sum && (

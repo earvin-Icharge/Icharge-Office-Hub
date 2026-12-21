@@ -30,7 +30,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-[26px] font-bold min-[700px]:text-[30px]">{t("title")}</h1>
-        <Link href="/meetings/new" className="inline-flex h-11 items-center rounded-[10px] bg-charge px-[18px] text-sm font-semibold text-forest">{t("newMeeting")}</Link>
+        <Link href="/meetings/new" className="inline-flex h-11 items-center rounded-[10px] bg-button px-[18px] text-sm font-semibold text-white">{t("newMeeting")}</Link>
       </div>
       <Flash ok={sp.ok && t.has(`ok.${sp.ok}`) ? t(`ok.${sp.ok}`) : null} />
       <section className="overflow-hidden rounded-[14px] border border-line bg-white"><h2 className="px-4 pt-4 pb-2 text-base font-bold">{t("upcoming")}</h2>{list(upcoming)}</section>

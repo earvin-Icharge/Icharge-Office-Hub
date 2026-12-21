@@ -45,7 +45,7 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
   const open = !["resolved", "closed"].includes(i.status);
   const statusBtn = (status: string, text: string, primary = false) => (
     <SaveForm action={setIssueStatus}><input type="hidden" name="id" value={id} /><input type="hidden" name="status" value={status} />
-      <button className={`${btn} ${primary ? "bg-charge font-bold text-forest" : "border border-field bg-white"}`}>{text}</button></SaveForm>
+      <button className={`${btn} ${primary ? "bg-button font-bold text-white" : "border border-field bg-white"}`}>{text}</button></SaveForm>
   );
   return (
     <>
@@ -76,7 +76,7 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
                 <SaveForm action={setIssueStatus} className="flex flex-wrap items-end gap-2">
                   <input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="resolved" />
                   <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-semibold">{t("resolveNote")}<input name="note" required className={field} /></label>
-                  <button className={`${btn} bg-charge font-bold text-forest`}>{t("resolve")}</button>
+                  <button className={`${btn} bg-button font-bold text-white`}>{t("resolve")}</button>
                 </SaveForm>
               )}
             </section>
@@ -84,7 +84,7 @@ export default async function IssuePage({ params, searchParams }: { params: Prom
           {i.notes && <section className={card}><p className="whitespace-pre-wrap text-sm">{i.notes}</p></section>}
           <section className="overflow-hidden rounded-[14px] border border-line bg-white">
             <div className="flex items-center justify-between px-4 pt-4 pb-3"><h2 className="text-base font-bold">{t("tasks")}</h2>
-              <Link href={`/tasks/new?issue_id=${id}&business=${i.business}&title=${encodeURIComponent(`ISS-${i.ref}: ${i.title}`)}&return_to=/issues/${id}`} className="inline-flex h-9 items-center rounded-[10px] bg-charge px-3.5 text-[13px] font-semibold text-forest">{t("addTask")}</Link></div>
+              <Link href={`/tasks/new?issue_id=${id}&business=${i.business}&title=${encodeURIComponent(`ISS-${i.ref}: ${i.title}`)}&return_to=/issues/${id}`} className="inline-flex h-9 items-center rounded-[10px] bg-button px-3.5 text-[13px] font-semibold text-white">{t("addTask")}</Link></div>
             <TaskList tasks={(tasks ?? []) as unknown as TaskRow[]} me={viewer.id} empty={<span />} />
           </section>
           <section className={card}>

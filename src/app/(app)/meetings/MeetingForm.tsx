@@ -24,7 +24,7 @@ export async function MeetingForm({ meeting, me }: { meeting?: M; me: string }) 
       <PickMany label={t("f.attendees")} name="attendees" defaultValue={m.attendees ?? [me]} options={people.map((p) => ({ value: p.id, label: p.name }))} help={t("f.multiHelp")} />
       <label className={label}>{t("f.agenda")}<textarea name="agenda" rows={3} defaultValue={m.agenda ?? ""} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
       <label className={label}>{t("f.notes")}<textarea name="notes" rows={6} defaultValue={m.notes ?? ""} className="rounded-[10px] border border-field px-3 py-2 text-[15px]" /></label>
-      <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{m.id ? t("save") : t("create")}</button>
+      <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{m.id ? t("save") : t("create")}</button>
     </SaveForm>
   );
 }

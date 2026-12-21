@@ -149,7 +149,7 @@ export default async function FinishProjectPage({ params, searchParams }: { para
             <KioskPicker kiosks={kiosks.map((k) => ({ id: k.kiosk_id, name: k.name }))} defaultValue={d?.kiosks ?? (chosenKiosks ?? []).map((k) => k.kiosk_id)}
               labels={{ label: tc("f.kiosks"), find: tc("f.kiosksFind"), none: tc("f.kiosksNone"), add: tc.raw("f.kiosksAdd"), remove: tc.raw("f.kiosksRemove"), help: tc("f.kiosksHelp"), chosen: tc.raw("f.kiosksChosen") }} />
             <p className="text-sm text-muted" data-fin-owner>{t("fin.owner", { name: owner })}</p>
-            <button className="h-11 w-fit max-w-full rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("fin.finishYes")}</button>
+            <button className="h-11 w-fit max-w-full rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("fin.finishYes")}</button>
           </SaveForm>
         )}
       </section>

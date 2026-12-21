@@ -59,7 +59,7 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
       <SaveForm action={saveMetrics} className="grid max-w-[640px] grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
         <input type="hidden" name="month" value={month} />
         {METRICS.map((m) => <label key={m} className="flex flex-col gap-1 text-xs font-semibold">{t(`metric.${m}`)}<input name={m} type="number" step="0.01" defaultValue={val(m)} className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>)}
-        <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("save")}</button>
+        <button className="h-10 w-fit rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("save")}</button>
       </SaveForm>
       <h2 id="targets" className="scroll-mt-4 text-base font-bold">{t("t.title")}</h2>
       <SaveForm action={saveTarget} className="grid max-w-[640px] grid-cols-1 gap-2.5 rounded-[14px] border border-line bg-white p-5 sm:grid-cols-2">
@@ -67,7 +67,7 @@ export default async function MetricsPage({ searchParams }: { searchParams: Prom
         <p className="text-sm text-muted sm:col-span-2">{t("t.help", { month: format.dateTime(new Date(`${month}-15T00:00:00Z`), { month: "long", year: "numeric" }) })}</p>
         <label className="flex flex-col gap-1 text-xs font-semibold">{t("t.rentals")}<input name="rentals" type="number" min="1" step="1" defaultValue={target?.rentals ?? ""} data-target-input="rentals" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
         <label className="flex flex-col gap-1 text-xs font-semibold">{t("t.sales")}<input name="sales" type="number" min="1" step="0.01" defaultValue={target?.sales ?? ""} data-target-input="sales" className="h-10 rounded-[10px] border border-field px-3 text-sm" /></label>
-        <button className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("t.save")}</button>
+        <button className="h-10 w-fit rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("t.save")}</button>
       </SaveForm>
     </>
   );

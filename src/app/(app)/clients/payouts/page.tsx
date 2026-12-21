@@ -25,7 +25,7 @@ export default async function PayoutsPage({ searchParams }: { searchParams: Prom
       <form className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-semibold">{t("month")}<input type="month" name="month" defaultValue={month} className="h-10 rounded-[10px] border border-field bg-white px-3 text-sm" /></label>
         <button className="h-10 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">OK</button>
-        <a href={`/api/export/payouts?month=${month}`} className="inline-flex h-10 items-center rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("export")}</a>
+        <a href={`/api/export/payouts?month=${month}`} className="inline-flex h-10 items-center rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("export")}</a>
       </form>
       <SwipeHint className="-mb-3" />
       <div className="overflow-x-auto rounded-[14px] border border-line bg-white">

@@ -114,7 +114,7 @@ export function RentalUpload() {
       {picked && stage !== "done" && (
         <p className="text-sm [overflow-wrap:anywhere]"><b>{picked.name}</b><br />{t("found", { n: picked.rows.length, first: day(picked.first), last: day(picked.last) })}</p>
       )}
-      {stage === "ready" && picked && <button type="button" onClick={() => send(0)} className={`${btn} bg-charge text-forest`}>{t("uploadN", { n: picked.rows.length })}</button>}
+      {stage === "ready" && picked && <button type="button" onClick={() => send(0)} className={`${btn} bg-button text-white`}>{t("uploadN", { n: picked.rows.length })}</button>}
       {stage === "saving" && picked && (
         <div className="flex flex-col gap-1.5">
           <p role="status" className="text-sm font-semibold">{t("saving", { done: sent, n: picked.rows.length })}</p>

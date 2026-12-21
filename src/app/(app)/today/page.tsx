@@ -112,7 +112,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               <span className="font-display text-[17px] font-bold">{t("l.mine")}</span>
               <span className="text-[13px] text-muted">{t("l.mineSub", { today: lists.today.length, overdue: lists.overdue.length })}</span>
             </summary>
-            <div className="flex px-4 pb-1"><Link href="/tasks/new" className="inline-flex h-9 items-center rounded-[10px] bg-charge px-3.5 text-[13px] font-semibold text-forest">{t("newTask")}</Link></div>
+            <div className="flex px-4 pb-1"><Link href="/tasks/new" className="inline-flex h-9 items-center rounded-[10px] bg-button px-3.5 text-[13px] font-semibold text-white">{t("newTask")}</Link></div>
             {tabs}
           </details>
           {access}
@@ -153,7 +153,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <section aria-label={t("myTasks")} className="min-w-0 flex-[2_1_520px] overflow-hidden rounded-[14px] border border-line bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 pt-4">
             <h2 className="font-display text-[17px] font-bold">{t("myTasks")}</h2>
-            <Link href="/tasks/new" className="inline-flex h-9 items-center rounded-[10px] bg-charge px-3.5 text-[13px] font-semibold text-forest">{t("newTask")}</Link>
+            <Link href="/tasks/new" className="inline-flex h-9 items-center rounded-[10px] bg-button px-3.5 text-[13px] font-semibold text-white">{t("newTask")}</Link>
             <BusinessSwitch value={viewer.defaultBusiness} />
           </div>
           {tabs}

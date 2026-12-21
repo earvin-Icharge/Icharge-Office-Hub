@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { RentalFigures } from "@/lib/rentals";
 
 const chip = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] px-3 py-2 text-sm";
-const on = `${chip} bg-charge font-bold text-forest`;
+const on = `${chip} bg-button font-bold text-white`;
 const off = `${chip} border border-field bg-white font-semibold`;
 const part = `${chip} border border-charge-ring bg-charge-soft font-semibold text-leaf`;
 const dead = `${chip} border border-line text-field`;

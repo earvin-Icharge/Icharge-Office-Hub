@@ -66,7 +66,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
         {opts.decide && (
           <SaveForm action={decideLeave} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={r.id} />
-            <button name="decision" value="approve" className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("approve")}</button>
+            <button name="decision" value="approve" className="h-10 rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("approve")}</button>
             <input name="reason" placeholder={t("declineReason")} aria-label={t("declineReason")} className="h-10 min-w-[180px] flex-1 rounded-[10px] border border-field px-3 text-sm" />
             <button name="decision" value="decline" className="h-10 rounded-[10px] border border-[#FCA5A5] bg-white px-4 text-sm font-semibold text-danger">{t("decline")}</button>
           </SaveForm>
@@ -99,7 +99,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
               </h2>
               <p className="text-sm text-muted">{t("silHrHelp")}</p>
             </div>
-            <a href={`/api/export/leave-unused?year=${listYear}`} className="inline-flex h-11 items-center rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("exportUnused")}</a>
+            <a href={`/api/export/leave-unused?year=${listYear}`} className="inline-flex h-11 items-center rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("exportUnused")}</a>
           </div>
           <ul className="overflow-hidden rounded-[14px] border border-line bg-white">
             {unused.map((u) => {
@@ -154,7 +154,7 @@ export default async function LeavePage({ searchParams }: { searchParams: Promis
             <label className={lab}>{t("start")}<input type="date" name="start_date" required className={field} /></label>
             <label className={lab}>{t("end")}<input type="date" name="end_date" className={field} /></label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="half_day" className="h-4 w-4 accent-[#2F6B0A]" />{t("half")}</label>
-            <button className="h-11 w-fit rounded-[10px] bg-charge px-5 text-sm font-bold text-forest">{t("send")}</button>
+            <button className="h-11 w-fit rounded-[10px] bg-button px-5 text-sm font-bold text-white">{t("send")}</button>
           </SaveForm>
           {pending.length > 0 && (
             <section className="overflow-hidden rounded-[14px] border border-line bg-white">

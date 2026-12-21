@@ -126,7 +126,7 @@ export function AppRuntime() {
       {updateReady && !mustUpdate && !busyNow && (
         <div role="status" className="fixed inset-x-3 bottom-24 z-30 mx-auto flex max-w-[520px] flex-wrap items-center justify-between gap-3 rounded-[14px] bg-forest px-4 py-3 text-white shadow-lg min-[700px]:bottom-6">
           <span className="text-sm font-semibold">{t("newVersion")}</span>
-          <button type="button" onClick={doUpdate} className="h-10 rounded-[10px] bg-charge px-4 text-sm font-bold text-forest">{t("updateNow")}</button>
+          <button type="button" onClick={doUpdate} className="h-10 rounded-[10px] bg-button px-4 text-sm font-bold text-white">{t("updateNow")}</button>
         </div>
       )}
       {mustUpdate && !busyNow && (
@@ -134,7 +134,7 @@ export function AppRuntime() {
           <div className="flex w-full max-w-[400px] flex-col items-center gap-3 rounded-[20px] bg-white p-6 text-center">
             <h2 id="oh-must-update" className="font-display text-xl font-bold">{t("mustUpdateTitle")}</h2>
             <p className="text-sm text-ink-2">{t("mustUpdateBody")}</p>
-            <button type="button" onClick={doUpdate} className="h-12 w-full rounded-xl bg-charge text-base font-bold text-forest">{t("updateNow")}</button>
+            <button type="button" onClick={doUpdate} className="h-12 w-full rounded-xl bg-button text-base font-bold text-white">{t("updateNow")}</button>
           </div>
         </div>
       )}
@@ -145,7 +145,7 @@ export function AppRuntime() {
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-2">
               {whatsNew.text.split("\n").filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}
             </ul>
-            <button type="button" onClick={() => { store("set", SEEN_VERSION, APP_VERSION); setWhatsNew(null); }} className="mt-1 h-11 rounded-xl bg-charge text-base font-bold text-forest">{t("gotIt")}</button>
+            <button type="button" onClick={() => { store("set", SEEN_VERSION, APP_VERSION); setWhatsNew(null); }} className="mt-1 h-11 rounded-xl bg-button text-base font-bold text-white">{t("gotIt")}</button>
           </div>
         </div>
       )}

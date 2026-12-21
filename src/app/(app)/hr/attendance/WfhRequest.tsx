@@ -14,7 +14,7 @@ export function WfhRequest() {
       <summary className="cursor-pointer text-sm font-semibold text-leaf">{t("wfhChange")}</summary>
       <p className="text-xs text-muted">{t("wfhHelp")}</p>
       <input value={address} onChange={(e) => setAddress(e.target.value)} aria-label={t("wfhAddress")} placeholder={t("wfhAddress")} className="h-10 rounded-[10px] border border-field px-3 text-sm" />
-      <button type="button" disabled={busy || address.trim().length < 5} className="h-10 w-fit rounded-[10px] bg-charge px-4 text-sm font-bold text-forest disabled:opacity-50"
+      <button type="button" disabled={busy || address.trim().length < 5} className="h-10 w-fit rounded-[10px] bg-button px-4 text-sm font-bold text-white disabled:opacity-50"
         onClick={() => { setBusy(true); navigator.geolocation.getCurrentPosition(async (p) => {
           const r = await requestWfh(address, p.coords.latitude, p.coords.longitude); setMsg(r.ok ? t("ok.wfh") : r.error); setBusy(false);
         }, () => { setMsg(t("locOff")); setBusy(false); }, { enableHighAccuracy: true, timeout: 20000 }); }}>{t("wfhSend")}</button>
