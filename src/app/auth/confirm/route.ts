@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>Office Hub</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F6F8F1;color:#16210F;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:24px;box-sizing:border-box}
 .card{max-width:380px;width:100%;background:#fff;border:1px solid #E3E8DA;border-radius:20px;padding:28px;text-align:center}h1{font-size:22px;margin:0 0 8px}p{color:#3D4734;font-size:15px;line-height:1.5;margin:0 0 20px}
-button{width:100%;height:52px;border:0;border-radius:12px;background:#8FD220;color:#16210F;font-size:17px;font-weight:700;cursor:pointer}</style></head>
+button{width:100%;height:52px;border:0;border-radius:12px;background:#2F6B0A;color:#FFFFFF;font-size:17px;font-weight:700;cursor:pointer}</style></head>
 <body><form class="card" method="post" action="/auth/confirm"><h1>${zh ? "登录 Office Hub" : "Sign in to Office Hub"}</h1>
 <p>${zh ? "点下面的按钮完成登录。此链接只能使用一次。" : "Tap the button to finish signing in. This link works once."}</p>
 <input type="hidden" name="token_hash" value="${esc(tokenHash)}"><input type="hidden" name="type" value="${esc(type)}">

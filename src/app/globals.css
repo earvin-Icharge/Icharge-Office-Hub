@@ -2,7 +2,8 @@
 
 /* iCharge theme (spec 2): lime, dark green, iScreen violet; Poppins headings, Inter text. */
 @theme inline {
-  --color-lime: #8fd220;          /* iCharge lime: logo and the dark menu only */
+  --color-lime: #8fd220;          /* iCharge lime: icons and highlights on the dark menu only */
+  --color-logo: #4f8f1c;          /* logo circle and wordmark, medium dark green (owner's choice 21 Dec 2026, version 1.0.33) */
   --color-charge: #437822;        /* bars, tile edges, battery bars (owner's request 21 Dec 2026: no light green on light pages) */
   --color-charge-soft: #eef3e8;   /* soft sage tint */
   --color-charge-line: #cfdcc3;
