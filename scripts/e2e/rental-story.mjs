@@ -5,8 +5,10 @@
 // Run against a local build:  npm run build && npx next start -p 3107   then   node scripts/e2e/rental-story.mjs
 // Signs in as TEST-LDR, TEST-FIN and TEST-BD (ask the owner before switching them on).
 // Its made-up data: 4 orders of January 2001 (order IDs start with 9900, kiosks T9000001 and T9000002), a target for January 2001 and
-// one client named "TEST story client", a second one ("TEST story client quiet", owned by TEST-BD) that holds one real quiet kiosk, and two
-// made-up tasks (numbers -9201 and -9202, owned by TEST-FIN) on two other real quiet kiosks. All of it is removed at the end.
+// one client named "TEST story client"; four made-up quiet kiosks (T9Q00001 to T9Q00004, one ₱0 order each, dated 45 days before the newest
+// real order, order IDs 9900000000000021 to 24), a client ("TEST story client quiet", owned by TEST-BD) that holds the first of them, and two
+// made-up tasks (numbers -9201 and -9202, owned by TEST-FIN) on the second and third. All of it is removed at the end.
+// The test leans on no real quiet kiosk: every expected number is worked out from the tables after the made-up rows are in (LESSONS L-053).
 // No real task is ever sent: the send button is tried with a kiosk that is not on the list, so nobody real is asked anything and no task
 // number is used (LESSONS L-037). The sending itself is proven in the database trial scripts/db-tests/rental-story.sql (S11).
 import { BASE, admin, chromium, clickAndWaitResult, openExact, redrawn, signIn, sinceThen, standing, testAccount } from "./helper.mjs";
@@ -31,6 +33,8 @@ const ORDERS = [
 ];
 const UNPAID = ORDERS[1].order_id;
 const QUIET_TASKS = [-9201, -9202];
+const [QA, QB, QC, QD] = ["T9Q00001", "T9Q00002", "T9Q00003", "T9Q00004"];
+const NOT_LISTED = "T-NOT-ON-THE-LIST";
 
 const ldr = await testAccount("TEST-LDR"), fin = await testAccount("TEST-FIN"), bd = await testAccount("TEST-BD");
 const clean = async () => {
@@ -42,17 +46,15 @@ const clean = async () => {
   await must(admin.from("kiosk_usage_monthly").delete().like("kiosk_id", "T9%").select("kiosk_id"));
   await must(admin.from("rental_kiosks").delete().like("kiosk_id", "T9%").select("kiosk_id"));
 };
-const real = async () => ({
-  orders: await count(admin.from("rental_orders").select("order_id", { count: "exact", head: true })),
-  issues: await count(admin.from("issues").select("id", { count: "exact", head: true })),
-  tasks: await count(admin.from("tasks").select("id", { count: "exact", head: true })),
-  lastTask: (await must(admin.from("tasks").select("ref").order("ref", { ascending: false }).limit(1)))[0]?.ref ?? 0,
-  marks: await count(admin.from("rental_followups").select("order_id", { count: "exact", head: true })),
-  targets: await count(admin.from("rental_targets").select("month", { count: "exact", head: true })),
-  clients: await count(admin.from("clients").select("id", { count: "exact", head: true })),
-  kiosks: await count(admin.from("rental_kiosks").select("kiosk_id", { count: "exact", head: true })),
-  usage: await count(admin.from("kiosk_usage_monthly").select("kiosk_id", { count: "exact", head: true })),
+// What a quiet-kiosk send would make, counted on the test accounts and the made-up kiosks only (LESSONS L-052), and the task numbers used.
+const sends = async () => ({
+  tasks: await count(admin.from("tasks").select("id", { count: "exact", head: true }).in("owner_id", [ldr.id, fin.id, bd.id]).not("ref", "in", `(${QUIET_TASKS.join(",")})`)),
+  onKiosks: await count(admin.from("tasks").select("id", { count: "exact", head: true }).in("quiet_kiosk", [QA, QB, QC, QD, NOT_LISTED])),
+  issues: await count(admin.from("issues").select("id", { count: "exact", head: true }).or(`reported_by.eq.${ldr.id},kiosk_id.in.(${[QA, QB, QC, QD, NOT_LISTED].join(",")})`)),
 });
+const promisedNow = async () => (await all(() => admin.from("rental_followups").select("order_id, rental_orders!inner(state, is_office)").eq("status", "promised").order("order_id")))
+  .filter((m) => /^pending payment$/i.test(m.rental_orders.state) && !m.rental_orders.is_office).length;
+const lastRef = async () => (await must(admin.from("tasks").select("ref").order("ref", { ascending: false }).limit(1)))[0]?.ref ?? 0;
 
 // What only this test can make: its made-up orders, tasks, target month, clients and Kiosk lines. All 0 before and after.
 const made = async () => ({
@@ -68,28 +70,47 @@ const STOOD = [["tasks", "id", "updated_at"], ["issues", "id", "updated_at"], ["
 const stand = async () => Object.fromEntries(await Promise.all(STOOD.map(async ([table, key, mark]) => [table, await standing(table, key, mark)])));
 
 await clean();
-const before = await real(), madeBefore = await made(), stood = await stand();
-console.log("before:", JSON.stringify(before), "| made-up:", JSON.stringify(madeBefore));
+const madeBefore = await made(), stood = await stand(), sentBefore = await sends(), refBefore = await lastRef();
+console.log("before, made-up:", JSON.stringify(madeBefore), "| test accounts:", JSON.stringify(sentBefore));
 if (process.env.CLEAN_TRIAL) {
   // No sign-in: every look-up of the before/after check is run once (L-017).
   const moved = Object.entries(await stand()).map(([table, rows]) => [table, sinceThen(stood[table], rows).changed]);
   check("trial: nothing made-up is there, and the look-ups of the before/after check work", Object.values(madeBefore).every((n) => n === 0) && moved.every(([, n]) => n === 0), JSON.stringify(moved));
-  console.log(bad ? `TRIAL FAILED (${bad})` : "TRIAL PASS");
-  process.exit(bad ? 1 : 0);
+  console.log("trial: now the set-up with the made-up rows, its start check and the look-ups of the signed-in part, then the clean-up (no sign-in)");
 }
 
-// What the real orders must show, worked out here from the table itself (not by the app's own figures rule).
+// The newest and oldest real order, read before anything made-up is put in (the made-up orders are all older than the newest).
 const newest = (await must(admin.from("rental_orders").select("day").order("ordered_at", { ascending: false }).limit(1)))[0].day;
 const oldest = (await must(admin.from("rental_orders").select("day").order("ordered_at").limit(1)))[0].day;
 const year = newest.slice(0, 4);
-const inYear = await all(() => admin.from("rental_orders").select("user_id, rent_sn, payment_amount, month").gte("day", `${year}-01-01`).lte("day", `${year}-12-31`).eq("is_office", false).order("order_id"));
 const dayNo = (d) => Math.round(Date.parse(`${d}T00:00:00Z`) / 86400000);
+const dayOf = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+// Four made-up quiet kiosks: one ₱0 order each, 45 days before the newest order (quiet means: rentals in the last 90 days, none in the last 30).
+const quietDay = dayOf(dayNo(newest) - 45), quietMonth = `${quietDay.slice(0, 7)}-01`;
+const QUIET_ORDERS = [QA, QB, QC, QD].map((sn, i) => ({ order_id: `990000000000002${i + 1}`, user_id: "UTQ001", source: "APP", ordered_at: `${quietDay}T12:00:00+08:00`, duration_seconds: 600,
+  rent_site: `TEST quiet kiosk ${i + 1}`, rent_sn: sn, order_amount: 0, payment_amount: 0, state: "Completed", currency: "PHP" }));
+
+// The made-up orders, put in the way the builder's loader does, and the kiosk list brought up to date.
+await must(admin.from("rental_orders").insert([...ORDERS, ...QUIET_ORDERS]).select("order_id"));
+{ const { error } = await admin.rpc("rental_usage_refresh", { p_months: ["2001-01-01", quietMonth] }); if (error) throw error; }
+// Quiet kiosks: an account manager for A (a client owned by TEST-BD), an open task for B and a finished one for C (both owned by TEST-FIN).
+const quietClient = (await must(admin.from("clients").insert({ name: `${TEST_CLIENT} quiet`, type: "other", business: "icharge", status: "active", owner_id: bd.id, created_by: ldr.id }).select("id")))[0].id;
+await must(admin.from("client_kiosks").insert({ client_id: quietClient, kiosk_id: QA }).select("kiosk_id"));
+const soon = new Date(Date.now() + 3 * 86400000).toISOString(), nowIso = new Date().toISOString();
+const quietTask = (ref, sn, more) => ({ ref, title: `TEST check quiet kiosk ${ref}`, description: "TEST", owner_id: fin.id, assigned_by: ldr.id, business: "icharge", priority: "normal", due_at: soon,
+  status: "todo", assign_state: "accepted", acknowledged_at: nowIso, created_at: nowIso, updated_at: nowIso, waiting_on: null, needs_approval: false, approval_state: "none",
+  completion_note: null, completed_at: null, quiet_kiosk: sn, ...more });                    // every row names every field (LESSONS L-017)
+const madeTasks = await must(admin.from("tasks").insert([quietTask(QUIET_TASKS[0], QB, {}), quietTask(QUIET_TASKS[1], QC, { status: "done", completion_note: "TEST note: unplugged by the venue", completed_at: nowIso })]).select("id, ref"));
+const taskB = madeTasks.find((t) => t.ref === QUIET_TASKS[0]).id;
+
+// What the orders must show now, worked out here from the table itself (not by the app's own figures rule), made-up rows included.
+const inYear = await all(() => admin.from("rental_orders").select("user_id, rent_sn, payment_amount, month").gte("day", `${year}-01-01`).lte("day", `${year}-12-31`).eq("is_office", false).order("order_id"));
 const yearDays = dayNo(newest) - dayNo(oldest > `${year}-01-01` ? oldest : `${year}-01-01`) + 1;
 const yearSales = inYear.reduce((s, r) => s + Number(r.payment_amount), 0);
 const yearMonths = new Set(inYear.map((r) => r.month)).size;
 const pending = await all(() => admin.from("rental_orders").select("order_id, order_amount, day").ilike("state", "pending payment").eq("is_office", false).order("order_id"));
-const cut = new Date(Date.parse(`${newest}T00:00:00Z`) - 90 * 86400000).toISOString().slice(0, 10);
-const cut30 = new Date(Date.parse(`${newest}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10);
+const unpaidAll = pending.length, unpaidAmount = pending.reduce((s, r) => s + Number(r.order_amount), 0);
+const cut = dayOf(dayNo(newest) - 90), cut30 = dayOf(dayNo(newest) - 30);
 const recent = await all(() => admin.from("rental_orders").select("rent_sn, day, payment_amount").gt("day", cut).eq("is_office", false).order("order_id"));
 const lastOf = new Map(), paidOf = new Map(), rentalsOf = new Map();
 for (const r of recent) {
@@ -99,37 +120,33 @@ for (const r of recent) {
 // The quiet kiosks in the page's order: what they earned before, then their rentals, then the serial number.
 const quietList = [...lastOf].filter(([, d]) => d <= cut30).map(([sn]) => sn).sort((a, b2) => paidOf.get(b2) - paidOf.get(a) || rentalsOf.get(b2) - rentalsOf.get(a) || (a < b2 ? -1 : 1));
 const quiet = quietList.length;
-// Who is already dealing with a real quiet kiosk, read from the tables (not by the app's own rule): account managers and tasks.
-const realLinks = await must(admin.from("client_kiosks").select("kiosk_id, clients!inner(owner_id, business, status, deleted_at)"));
+// Who is dealing with each quiet kiosk, read from the tables (not by the app's own rule): account managers and tasks, the made-up ones included.
+const links = await must(admin.from("client_kiosks").select("kiosk_id, clients!inner(owner_id, business, status, deleted_at)"));
 const activePeople = new Set((await must(admin.from("profiles").select("id").eq("active", true))).map((x) => x.id));
-const hasManager = new Set(realLinks.filter((l) => l.clients.business === "icharge" && l.clients.status !== "ended" && !l.clients.deleted_at && activePeople.has(l.clients.owner_id)).map((l) => l.kiosk_id));
-const realTasks = await must(admin.from("tasks").select("quiet_kiosk, status, created_at").not("quiet_kiosk", "is", null).is("deleted_at", null).neq("status", "cancelled"));
+const hasManager = new Set(links.filter((l) => l.clients.business === "icharge" && l.clients.status !== "ended" && !l.clients.deleted_at && activePeople.has(l.clients.owner_id)).map((l) => l.kiosk_id));
+const quietTasks = await must(admin.from("tasks").select("quiet_kiosk, status, created_at").not("quiet_kiosk", "is", null).is("deleted_at", null).neq("status", "cancelled"));
 const manilaDay = (at) => new Date(at).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
-const openTask = (sn) => realTasks.some((t) => t.quiet_kiosk === sn.toUpperCase() && t.status !== "done");
-const doneTask = (sn) => !openTask(sn) && realTasks.some((t) => t.quiet_kiosk === sn.toUpperCase() && t.status === "done" && manilaDay(t.created_at) > lastOf.get(sn));
-// Four real quiet kiosks nobody deals with yet, from the top of the list: A gets an account manager, B an open task, C a finished one, D stays as it is.
-const free = quietList.filter((sn) => !hasManager.has(sn.toUpperCase()) && !openTask(sn) && !doneTask(sn));
-const [QA, QB, QC, QD] = free;
-const want = {
-  open: quietList.filter(openTask).length + 1, checked: quietList.filter(doneTask).length + 1,
-  none: quietList.filter((sn) => !hasManager.has(sn.toUpperCase()) && !openTask(sn)).length - 2,       // A has a manager now, B an open task; C (finished) still has nobody
-};
-console.log(`real orders: ${before.orders}, newest ${newest}, ${year}: ${inYear.length} rentals in ${yearDays} days, waiting for payment ${pending.length}, quiet kiosks ${quiet} (${free.length} with nobody yet)`);
-if (free.length < 4 || quietList.indexOf(QD) > 4) throw new Error("This test needs four quiet kiosks with nobody yet among the first five of the list.");
-
-// The made-up orders, put in the way the builder's loader does, and the kiosk list brought up to date.
-await must(admin.from("rental_orders").insert(ORDERS).select("order_id"));
-{ const { error } = await admin.rpc("rental_usage_refresh", { p_months: ["2001-01-01"] }); if (error) throw error; }
-const unpaidAll = pending.length + 2, unpaidAmount = pending.reduce((s, r) => s + Number(r.order_amount), 0) + 649;
-// Quiet kiosks: an account manager for A (a client owned by TEST-BD), an open task for B and a finished one for C (both owned by TEST-FIN).
-const quietClient = (await must(admin.from("clients").insert({ name: `${TEST_CLIENT} quiet`, type: "other", business: "icharge", status: "active", owner_id: bd.id, created_by: ldr.id }).select("id")))[0].id;
-await must(admin.from("client_kiosks").insert({ client_id: quietClient, kiosk_id: QA.toUpperCase() }).select("kiosk_id"));
-const soon = new Date(Date.now() + 3 * 86400000).toISOString(), nowIso = new Date().toISOString();
-const quietTask = (ref, sn, more) => ({ ref, title: `TEST check quiet kiosk ${ref}`, description: "TEST", owner_id: fin.id, assigned_by: ldr.id, business: "icharge", priority: "normal", due_at: soon,
-  status: "todo", assign_state: "accepted", acknowledged_at: nowIso, created_at: nowIso, updated_at: nowIso, waiting_on: null, needs_approval: false, approval_state: "none",
-  completion_note: null, completed_at: null, quiet_kiosk: sn.toUpperCase(), ...more });                    // every row names every field (LESSONS L-017)
-const madeTasks = await must(admin.from("tasks").insert([quietTask(QUIET_TASKS[0], QB, {}), quietTask(QUIET_TASKS[1], QC, { status: "done", completion_note: "TEST note: unplugged by the venue", completed_at: nowIso })]).select("id, ref"));
-const taskB = madeTasks.find((t) => t.ref === QUIET_TASKS[0]).id;
+const openTask = (sn) => quietTasks.some((t) => t.quiet_kiosk === sn.toUpperCase() && t.status !== "done");
+const doneTask = (sn) => !openTask(sn) && quietTasks.some((t) => t.quiet_kiosk === sn.toUpperCase() && t.status === "done" && manilaDay(t.created_at) > lastOf.get(sn));
+const want = { open: quietList.filter(openTask).length, checked: quietList.filter(doneTask).length, none: quietList.filter((sn) => !hasManager.has(sn.toUpperCase()) && !openTask(sn)).length };
+const folded = [QA, QB, QC, QD].some((sn) => quietList.indexOf(sn) > 4);
+console.log(`orders: newest ${newest}, ${year}: ${inYear.length} rentals in ${yearDays} days, waiting for payment ${pending.length}, quiet kiosks ${quiet} (made-up ones on ${quietDay}${folded ? ", in the fold" : ""})`);
+// The test's own start check: its four made-up kiosks are on the list as made, and nobody else deals with them.
+const mine = [QA, QB, QC, QD].map((sn) => [quietList.includes(sn), hasManager.has(sn), openTask(sn), doneTask(sn)].map(Number).join(""));
+// A switched-off account is nobody's account manager (the app's rule): TEST-BD is off in the trial without sign-in.
+const asMade = `1${activePeople.has(bd.id) ? 1 : 0}00 1010 1001 1000`;
+if (mine.join(" ") !== asMade) await clean().then(() => { throw new Error(`The made-up quiet kiosks are not as made (on the list, manager, open task, finished task): ${mine.join(" ")}`); });
+if (process.env.CLEAN_TRIAL) {
+  try {
+    const looked = [await sends(), await promisedNow(), (await must(admin.from("tasks").select("ref").gt("ref", refBefore))).length];
+    check("trial: the set-up works, its start check passes, and the look-ups of the signed-in part work", true, JSON.stringify(looked));
+  } finally { await clean(); }
+  const left = await made(), now = await stand();
+  const moved = Object.entries(now).map(([table, rows]) => [table, sinceThen(stood[table], rows).changed]).filter(([, n]) => n > 0);
+  check("trial: the clean-up removed every made-up row, and no real row changed", Object.values(left).every((n) => n === 0) && moved.length === 0, `${JSON.stringify(left)} ${JSON.stringify(moved)}`);
+  console.log(bad ? `TRIAL FAILED (${bad})` : "TRIAL PASS");
+  process.exit(bad ? 1 : 0);
+}
 const names = Object.fromEntries((await must(admin.from("profiles").select("id, name").in("id", [bd.id, fin.id]))).map((x) => [x.id, x.name]));
 
 const b = await chromium.launch();
@@ -221,6 +238,8 @@ try {
       check(`${W} Rentals: five quiet kiosks are open, the fold names the right number of others`, quiet <= 5 || (await text("#quiet details summary")).includes(String(quiet - 5)), await text("#quiet details summary").catch(() => "no fold"));
       check(`${W} Rentals: four things to do are open, the rest is one tap away`, await pg.locator("[data-actions] > ul > [data-action]").count() <= 4 && await pg.locator("[data-actions-more] [data-action]").count() === await pg.locator("[data-actions] [data-action]").count() - await pg.locator("[data-actions] > ul > [data-action]").count());
       const quietRow = (sn) => `[data-quiet-sn="${sn}"]`;
+      // The made-up kiosks earned ₱0, so they may sit in the fold: open it before reading or pressing anything there (LESSONS L-044).
+      if (folded) { await pg.click("#quiet details summary"); for (const sn of [QA, QB, QC, QD]) await pg.waitForSelector(quietRow(sn), { state: "visible", timeout: 10000 }); }
       check(`${W} Rentals: with a person, checked, no account manager yet: counted from the tables`, await pg.locator("[data-quiet-count]").getAttribute("data-quiet-count") === `${want.open}/${want.checked}/${want.none}`, `${await pg.locator("[data-quiet-count]").getAttribute("data-quiet-count")} / ${want.open}/${want.checked}/${want.none}`);
       check(`${W} Rentals: a kiosk on a client names the client's owner as account manager, and its button sends to that person without a list`,
         await pg.locator(quietRow(QA)).getAttribute("data-quiet-manager") === "yes" && (await text(`${quietRow(QA)} [data-quiet-who]`)).includes(names[bd.id]) && (await text(`${quietRow(QA)} form button`)).includes(names[bd.id]) && await pg.locator(`${quietRow(QA)} [data-quiet-pick]`).count() === 0, await text(`${quietRow(QA)} [data-quiet-who]`));
@@ -244,8 +263,9 @@ try {
       const sent = await clickAndWaitResult(pg, send);
       check(`${W} Rentals: sending a kiosk that is not on the list is refused with the reason`, sent.get("error") === "This kiosk is not on the quiet list any more." && !sent.get("sent"), sent.toString());
       check(`${W} Rentals: the page itself shows the reason`, await redrawn(pg) && await pg.locator("#quiet p[role=alert]").isVisible());
-      const now2 = await real();
-      check(`${W} Rentals: no task and no issue was made`, now2.tasks === before.tasks + 2 && now2.lastTask === before.lastTask && now2.issues === before.issues, `${now2.tasks} tasks, last T-${now2.lastTask}`);
+      const sent2 = await sends(), refs = (await must(admin.from("tasks").select("ref").gt("ref", refBefore))).map((r) => r.ref).sort((x, y) => x - y);
+      check(`${W} Rentals: no task and no issue was made, and no task number was used up`,
+        JSON.stringify(sent2) === JSON.stringify({ ...sentBefore, onKiosks: sentBefore.onKiosks + 2 }) && refs.every((r, i) => r === refBefore + i + 1), `${JSON.stringify(sent2)} | numbers after T-${refBefore}: ${refs.join(",") || "none"}`);
       await shot("story-rentals-quiet");
       // What the page says after a send (the address a real send comes back to), and the task opens from the list.
       await openExact(pg, `/dashboard/rentals?sent=${QUIET_TASKS[0]}&to=${encodeURIComponent(names[fin.id])}&due=${manilaDay(soon)}`, "#quiet p[role=status]");
@@ -328,7 +348,9 @@ try {
       const row = (await must(admin.from("rental_followups").select("status, note, by_id").eq("order_id", UNPAID)))[0];
       check(`${W} unpaid: the mark is in the table`, row?.status === "promised" && row?.note === "TEST note: pays on Friday" && row?.by_id === ldr.id, JSON.stringify(row));
       await openExact(pg, "/dashboard/rentals/unpaid?show=promised", "[data-unpaid-shown]");
-      check(`${W} unpaid: the "Promised to pay" view shows that one order`, await pg.locator("[data-order]").count() === 1 + before.marks && (await text("[data-unpaid-shown]")).includes("₱499"), await text("[data-unpaid-shown]"));
+      // Orders waiting for payment marked "Promised to pay", read from the tables now (real marks too), the test's own one included.
+      const promised = await promisedNow();
+      check(`${W} unpaid: the "Promised to pay" view shows the promised orders, this one included`, await pg.locator("[data-order]").count() === Math.min(50, promised) && await pg.locator(`[data-order="${UNPAID}"]`).count() === (promised <= 50 ? 1 : 0) && (await text("[data-unpaid-shown]")).startsWith(`${num(promised)} order`), `${await pg.locator("[data-order]").count()} / ${promised} · ${await text("[data-unpaid-shown]")}`);
       const csv = await pg.evaluate(async () => { const r = await fetch("/api/export/unpaid?age=&show=promised"); return { status: r.status, name: r.headers.get("content-disposition"), text: await r.text() }; });
       check(`${W} download: the same view, the 16-digit order number kept whole`, csv.status === 200 && csv.name.includes(`${newest}_Unpaid-orders.csv`) && csv.text.includes(`"=""${UNPAID}"""`) && csv.text.includes("Promised to pay") && csv.text.includes("TEST note: pays on Friday") && csv.text.includes("TEST Clinic"),
         `${csv.status} ${csv.name} ${csv.text.split("\n").length} lines`);
