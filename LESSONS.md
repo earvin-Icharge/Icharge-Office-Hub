@@ -315,13 +315,6 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Rule: NEVER type the author for a commit; ALWAYS let git use the project's own setting, and read `git log -1 --format=%an,%ae` before pushing.
 - Check: `git config user.email` shows the builder address; the last commit's author matches it.
 
-### L-049 · 2026-12-11 · Microsoft sign-in · [login] · repeat of X-004
-- What happened: A Leader with two Microsoft accounts on one device (his own and a shared mailbox) could not get in: "Sign in with Microsoft" used the shared mailbox by itself, which has no employee record, and gave him no way to choose.
-- Root cause: The button never asked Microsoft to show its account list, so Microsoft silently used the account the browser was already signed in to. Sign-in was only tried by people with one account.
-- Rule: ALWAYS ask a sign-in service to show its account list (`prompt=select_account`); ALWAYS try sign-in in a browser already signed in to a second account; read a redirect's address in a test from the browser's request event.
-- Check: `node scripts/e2e/microsoft-button.mjs` prints ALL PASS; `bash scripts/check-microsoft.sh` has the line "asks Microsoft to show the account list" (both fail on the old code).
-- Proven 2026-12-11: after the fix, the person with two accounts signed out, chose his own account in Microsoft's list and got in (the sign-in log shows the shared mailbox at 09:35 and his own account at 09:36, Manila time).
-
 ### L-052 · 2026-12-14 · Release 1.0.18 · [testing] · REPEATED x4 (guards: `standing()` and `sinceThen()` in the test helper, asked for by `scripts/check-changes.sh`; `DRY=1` in `scripts/db-read.sh`; the "runs alone" rule in `scripts/e2e/one-at-a-time.mjs`)
 - What happened: The My day test failed 2 checks although the app was right: a real task fell due in the very minute between the test's "before" and "after" readings. And my screenshot helper opened the "Delete permanently" question on a real Trash item (I pressed Cancel; nothing changed).
 - Root cause: The test compared counts that include real data without checking that the real data stood still, and the helper pressed a button on whatever item came first instead of on a made-up one.
@@ -367,6 +360,12 @@ From the pack "Earvin-App-Lessons-2026-11-28" (≈190 lessons from 15 apps). Kep
 - Root cause: I took the helper from the file I knew it was in without reading what else that file brings with it.
 - Rule: ALWAYS read the imports at the top of a file before importing from it into a "use client" file; NEVER put a plain helper (a formatter) in a file with server code: give it a file of its own.
 - Check: `npm run build` passes. Fix: the formatter lives in `src/lib/money.ts` (no server code); `rentals.ts` hands it on, so the other pages are unchanged.
+
+### L-058 · 2026-12-21 · Releases 1.0.30–1.0.32 · [ui]
+- What happened: Earvin asked for "a darker green, not light green, for comfort viewing". It took three releases in one morning: buttons only (1.0.30), one step darker (1.0.31), then bars, tiles, charts and pale boxes (1.0.32), each after he sent a new picture.
+- Root cause: My question offered "buttons and tags" as the recommended choice and showed no picture of the other places the light green was used, so the first release changed only part of what bothered him.
+- Rule: ALWAYS list every place a colour is used, with one picture of each kind (buttons, bars, tiles, charts, pale boxes), before asking the owner about a look change, and recommend the whole set when his reason ("comfort viewing") covers it.
+- Check: `node scripts/e2e/shots-buttons.mjs` counts anything still lime on the light pages (must be 0); its screenshots go with the question.
 
 ## Cross-project lessons (Office Hub + Sunny Foods + Sunny Foods Recipes, reviewed 2026-12-01 and 2026-12-17)
 
@@ -457,6 +456,14 @@ Patterns found by reading the office apps' lessons, commits and build chats toge
 - Check: Sunny `bash supabase/tests/smoke.sh` ("order of zero OK"); Office Hub "real numbers used up: issues=0 cases=0"; Recipes database test "ING-004".
 
 ## Archive
+
+### L-049 · 2026-12-11 · Microsoft sign-in · [login] · repeat of X-004
+- What happened: A Leader with two Microsoft accounts on one device (his own and a shared mailbox) could not get in: "Sign in with Microsoft" used the shared mailbox by itself, which has no employee record, and gave him no way to choose.
+- Root cause: The button never asked Microsoft to show its account list, so Microsoft silently used the account the browser was already signed in to. Sign-in was only tried by people with one account.
+- Rule: ALWAYS ask a sign-in service to show its account list (`prompt=select_account`); ALWAYS try sign-in in a browser already signed in to a second account; read a redirect's address in a test from the browser's request event.
+- Check: `node scripts/e2e/microsoft-button.mjs` prints ALL PASS; `bash scripts/check-microsoft.sh` has the line "asks Microsoft to show the account list" (both fail on the old code).
+- Proven 2026-12-11: after the fix, the person with two accounts signed out, chose his own account in Microsoft's list and got in (the sign-in log shows the shared mailbox at 09:35 and his own account at 09:36, Manila time).
+- Archived 2026-12-21: merged into X-016 (try a device with two accounts; guards `scripts/e2e/microsoft-button.mjs` and `scripts/check-microsoft.sh` stay).
 
 ### X-001 · 2026-12-01 · Both apps · [deploy]
 - What happened: Both live sites answer "402 Payment required – DEPLOYMENT_DISABLED" (Office Hub since about 30 Nov). It was found by chance while testing Office Hub 1.0.6.
